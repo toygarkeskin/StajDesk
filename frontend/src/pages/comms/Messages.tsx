@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, MessagesSquare, Send } from 'lucide-react'
+import { ArrowLeft, Lock, MessagesSquare, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Avatar, EmptyState, Spinner, UserPicker } from '@/components/ui'
+import { useConfirm } from '@/components/confirm'
+import { Avatar, Drawer, EmptyState, Spinner, UserPicker } from '@/components/ui'
 import { api, errorMessage } from '@/lib/api'
+import { E2eeEngine } from '@/lib/e2ee/engine'
+import { e2eeSupported, useE2ee } from '@/lib/e2ee/useE2ee'
 import { fmt } from '@/lib/format'
 import { usePollInterval } from '@/lib/realtime'
 import type { Conversation, DirectoryEntry, Message } from '@/lib/types'
@@ -12,14 +15,54 @@ import { cn } from '@/lib/utils'
 import { useUnsavedChanges } from '@/lib/unsaved'
 import { useAuth } from '@/store/auth'
 
+interface E2eeConversation { user: Conversation['user']; jobTitle?: string | null; lastAt: string; unread: number; lastFromMe: boolean; lastMessageId: number }
+interface ViewMessage { key: string; id: number; senderId: string; body: string; createdAt: string; readAt?: string | null; legacy?: boolean; failed?: boolean }
+
 export default function Messages() {
   const me = useAuth((s) => s.user)!
   const qc = useQueryClient()
+  const confirm = useConfirm()
   const [sp, setSp] = useSearchParams()
   const other = sp.get('u')
   const poll = usePollInterval(10000)
-  const convs = useQuery({ queryKey: ['conversations'], queryFn: () => api.get<Conversation[]>('/messages/conversations'), refetchInterval: poll })
-  const thread = useQuery({ queryKey: ['thread', other], queryFn: () => api.get<Message[]>(`/messages/${other}`), enabled: !!other, refetchInterval: poll })
+  const e2ee = useE2ee()
+  const client = e2ee.data ?? null
+  const [security, setSecurity] = useState(false)
+
+  // Sohbet listesi: eski düz metin sohbetler + şifreli sohbetler. Şifreli mesajın önizlemesi yalnızca bu cihazda çözülmüş metindir.
+  const convs = useQuery({
+    queryKey: ['conversations', !!client],
+    refetchInterval: poll,
+    queryFn: async (): Promise<Conversation[]> => {
+      const [legacy, enc] = await Promise.all([api.get<Conversation[]>('/messages/conversations'), api.get<E2eeConversation[]>('/e2ee/conversations')])
+      const byUser = new Map<string, Conversation>(legacy.map((c) => [c.user.id, c]))
+      for (const c of enc) {
+        const preview = (client && (await client.preview(c.user.id))) || '🔒 Şifreli mesaj'
+        const old = byUser.get(c.user.id)
+        const merged: Conversation = { user: c.user, jobTitle: c.jobTitle ?? old?.jobTitle, lastMessage: preview, lastAt: c.lastAt, unread: c.unread + (old?.unread ?? 0), lastFromMe: c.lastFromMe }
+        byUser.set(c.user.id, old && new Date(old.lastAt) > new Date(c.lastAt) ? { ...old, unread: merged.unread } : merged)
+      }
+      return [...byUser.values()].sort((a, b) => +new Date(b.lastAt) - +new Date(a.lastAt))
+    },
+  })
+
+  // Sohbet: eski düz metin mesajlar (salt okunur) + bu cihazda çözülen şifreli mesajlar
+  const thread = useQuery({
+    queryKey: ['thread', other, !!client],
+    enabled: !!other,
+    refetchInterval: poll,
+    queryFn: async (): Promise<ViewMessage[]> => {
+      const legacy = await api.get<Message[]>(`/messages/${other}`)
+      const out: ViewMessage[] = legacy.map((m) => ({ key: `l${m.id}`, id: m.id, senderId: m.senderId, body: m.body, createdAt: m.createdAt, readAt: m.readAt, legacy: true }))
+      if (client) {
+        const t = await client.sync(other!)
+        const receipt = await client.receipt(other!)
+        out.push(...t.messages.map((m) => ({ key: `e${m.id}`, id: m.id, senderId: m.senderId, body: m.body, createdAt: m.createdAt, readAt: m.senderId === me.id && m.id <= receipt ? 'x' : null, failed: m.failed })))
+      }
+      return out.sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt))
+    },
+  })
+
   const otherInfo = useQuery({
     queryKey: ['msg-user', other], enabled: !!other && !convs.data?.some((c) => c.user.id === other),
     queryFn: () => api.get<DirectoryEntry>(`/directory/${other}`),
@@ -40,16 +83,23 @@ export default function Messages() {
   }, [thread.data, other])
   useEffect(() => { if (thread.data) { qc.invalidateQueries({ queryKey: ['msg-count'] }); qc.invalidateQueries({ queryKey: ['conversations'] }) } }, [thread.data?.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const send = useMutation({
-    mutationFn: () => api.post<Message>('/messages', { recipientId: other, body }),
+    mutationFn: () => client!.send(other!, body.trim()),
     onSuccess: () => { setBody(''); qc.invalidateQueries({ queryKey: ['thread', other] }); qc.invalidateQueries({ queryKey: ['conversations'] }) },
     onError: (e) => toast.error(errorMessage(e)),
   })
+
+  const unsupported = !e2eeSupported()
+  const composerOff = !client || send.isPending
+  const notice = unsupported
+    ? 'Şifreli mesajlaşma için güvenli bağlantı (HTTPS) ve güncel bir tarayıcı gerekir. Mesaj gönderemezsiniz; eski mesajlarınızı okuyabilirsiniz.'
+    : e2ee.isError ? `Şifreleme başlatılamadı: ${errorMessage(e2ee.error)}` : null
 
   return (
     <div className="card grid h-[calc(100dvh-9.5rem)] min-h-[520px] overflow-hidden md:grid-cols-[320px_1fr]">
       <aside className={cn('flex flex-col border-r border-ink-100 dark:border-white/[0.06]', other && 'hidden md:flex')}>
         <div className="border-b border-ink-100 p-4 dark:border-white/[0.06]">
-          <h1 className="mb-3 text-lg font-bold">Mesajlar</h1>
+          <div className="mb-3 flex items-center justify-between"><h1 className="text-lg font-bold">Mesajlar</h1>
+            <span className="inline-flex items-center gap-1 text-[11px] muted"><Lock className="h-3 w-3" />Uçtan uca şifreli</span></div>
           <UserPicker value={null} onChange={(u) => u && setSp({ u: u.id })} placeholder="Yeni sohbet: çalışan ara…" />
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto scroll-thin">
@@ -57,7 +107,7 @@ export default function Messages() {
           {convs.data?.map((c) => (
             <li key={c.user.id}>
               <button onClick={() => setSp({ u: c.user.id })} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-ink-50 dark:hover:bg-white/[0.03]', other === c.user.id && 'bg-ink-50 dark:bg-white/[0.05]')}>
-                <Avatar name={c.user.fullName} size={38} />
+                <Avatar name={c.user.fullName} size={38} userId={c.user.id} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-ink-900 dark:text-white">{c.user.fullName}</span><span className="shrink-0 text-[11px] muted">{fmt.smart(c.lastAt)}</span></span>
                   <span className="flex items-center gap-2"><span className={cn('truncate text-xs', c.unread ? 'font-semibold text-ink-800 dark:text-ink-100' : 'muted')}>{c.lastFromMe && 'Siz: '}{c.lastMessage}</span>{c.unread > 0 && <span className="ml-auto rounded-full bg-brand-600 px-1.5 text-[10px] font-bold leading-[18px] text-white">{c.unread}</span>}</span>
@@ -72,28 +122,77 @@ export default function Messages() {
           <>
             <header className="flex items-center gap-3 border-b border-ink-100 px-4 py-3 dark:border-white/[0.06]">
               <button className="btn-ghost btn-icon md:hidden" onClick={() => setSp({})} aria-label="Geri"><ArrowLeft className="h-4 w-4" /></button>
-              {name && <Avatar name={name} size={34} />}<div><div className="font-semibold text-ink-900 dark:text-white">{name}</div><div className="text-xs muted">{current?.jobTitle ?? otherInfo.data?.jobTitle}</div></div>
+              {name && <Avatar name={name} size={34} userId={other} />}<div className="min-w-0 flex-1"><div className="truncate font-semibold text-ink-900 dark:text-white">{name}</div><div className="truncate text-xs muted">{current?.jobTitle ?? otherInfo.data?.jobTitle}</div></div>
+              <button className="btn-ghost text-xs" onClick={() => setSecurity(true)} disabled={!client}><ShieldCheck className="h-4 w-4" /> Güvenlik</button>
             </header>
+            {notice && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">{notice}</div>}
             <div ref={list} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-ink-50/50 p-4 scroll-thin dark:bg-transparent">
-              {thread.isLoading && <div className="grid place-items-center p-6"><Spinner /></div>}
+              {(thread.isLoading || e2ee.isLoading) && <div className="grid place-items-center p-6"><Spinner /></div>}
               {thread.data?.map((m) => {
                 const mine = m.senderId === me.id
                 return (
-                  <div key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-                    <div className={cn('max-w-[75%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-white text-ink-800 shadow-soft dark:bg-ink-800 dark:text-ink-100')}>
+                  <div key={m.key} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+                    <div className={cn('max-w-[75%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-white text-ink-800 shadow-soft dark:bg-ink-800 dark:text-ink-100', m.failed && 'italic opacity-80')}>
                       <p className="whitespace-pre-wrap">{m.body}</p>
-                      <div className={cn('mt-0.5 text-right text-[10px]', mine ? 'text-white/70' : 'muted')}>{fmt.time(m.createdAt)}{mine && m.readAt && ' · okundu'}</div>
+                      <div className={cn('mt-0.5 flex items-center justify-end gap-1 text-right text-[10px]', mine ? 'text-white/70' : 'muted')}>
+                        {m.legacy ? <span title="Bu mesaj uçtan uca şifrelemeden önce gönderildi ve sunucuda düz metin olarak durur">şifresiz (eski)</span> : <Lock className="h-2.5 w-2.5" aria-label="Uçtan uca şifreli" />}
+                        {fmt.time(m.createdAt)}{mine && m.readAt && ' · okundu'}
+                      </div>
                     </div>
                   </div>
                 )
               })}
             </div>
-            <form className="flex gap-2 border-t border-ink-100 p-3 dark:border-white/[0.06]" onSubmit={(e) => { e.preventDefault(); if (body.trim()) send.mutate() }}>
-              <input className="input" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Mesaj yazın…" aria-label="Mesaj" maxLength={4000} />
-              <button className="btn-primary" disabled={!body.trim() || send.isPending} aria-label="Gönder">{send.isPending ? <Spinner /> : <Send className="h-4 w-4" />}</button>
+            <form className="flex gap-2 border-t border-ink-100 p-3 dark:border-white/[0.06]" onSubmit={(e) => { e.preventDefault(); if (body.trim() && !composerOff) send.mutate() }}>
+              <input className="input" value={body} onChange={(e) => setBody(e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
+              <button className="btn-primary" disabled={!body.trim() || composerOff} aria-label="Gönder">{send.isPending ? <Spinner /> : <Send className="h-4 w-4" />}</button>
             </form>
           </>
         )}
+      </section>
+      {client && other && (
+        <Drawer open={security} onClose={() => setSecurity(false)} title="Güvenlik" subtitle="Uçtan uca şifreleme" width="max-w-md">
+          <SecurityPanel otherId={other} otherName={name} confirm={confirm} onWiped={() => { setSecurity(false); qc.removeQueries({ queryKey: ['e2ee-client'] }); qc.invalidateQueries() }} />
+        </Drawer>
+      )}
+    </div>
+  )
+}
+
+function SecurityPanel({ otherId, otherName, confirm, onWiped }: { otherId: string; otherName: string; confirm: ReturnType<typeof useConfirm>; onWiped: () => void }) {
+  const { data: client } = useE2ee()
+  const qc = useQueryClient()
+  const theirs = useQuery({ queryKey: ['e2ee-devices', otherId], queryFn: () => client!.devicesOf(otherId), enabled: !!client })
+  const mine = useQuery({ queryKey: ['e2ee-my-devices'], queryFn: () => client!.myDevices(), enabled: !!client })
+  const revoke = useMutation({
+    mutationFn: async (id: string) => { await client!.revoke(id); return id === client!.deviceId },
+    onSuccess: (self) => { toast.success('Cihaz kaldırıldı.'); if (self) onWiped(); else qc.invalidateQueries({ queryKey: ['e2ee-my-devices'] }) },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  if (!client) return null
+  return (
+    <div className="space-y-6 text-sm">
+      <p className="muted">Bu sohbetteki mesajlar yalnızca sizin ve {otherName}'in cihazlarında okunabilir; sunucu içeriği göremez. Karşınızdaki kişinin gerçekten o olduğundan emin olmak için aşağıdaki güvenlik kodlarını başka bir kanaldan (yüz yüze ya da telefonla) karşılaştırın.</p>
+      <section>
+        <h3 className="mb-2 font-semibold">{otherName} — cihaz güvenlik kodları</h3>
+        {theirs.isLoading ? <Spinner /> : theirs.data?.length === 0 ? <p className="muted">Henüz şifreli mesaj alabilen bir cihazı yok.</p> : (
+          <ul className="space-y-2">{theirs.data?.map((d) => (
+            <li key={d.id} className="rounded-lg border border-ink-100 p-3 dark:border-white/10"><div className="text-xs font-medium">{d.name}</div><code className="mt-1 block break-words font-mono text-xs">{E2eeEngine.fingerprint(d.identityKey)}</code></li>
+          ))}</ul>
+        )}
+      </section>
+      <section>
+        <h3 className="mb-2 font-semibold">Cihazlarınız</h3>
+        <ul className="space-y-2">{mine.data?.map((d) => (
+          <li key={d.id} className="flex items-start justify-between gap-2 rounded-lg border border-ink-100 p-3 dark:border-white/10">
+            <div className="min-w-0"><div className="text-xs font-medium">{d.name}{d.id === client.deviceId && <span className="ml-1.5 rounded bg-brand-50 px-1 text-[10px] text-brand-700 dark:bg-brand-400/10 dark:text-brand-300">bu cihaz</span>}</div>
+              <code className="mt-1 block break-words font-mono text-xs">{E2eeEngine.fingerprint(d.identityKey)}</code></div>
+            <button className="p-1 text-ink-400 hover:text-red-600" aria-label={`${d.name} cihazını kaldır`} disabled={revoke.isPending}
+              onClick={async () => { if (await confirm({ title: 'Cihaz kaldırılsın mı?', message: d.id === client.deviceId ? 'Bu cihazdaki şifreleme anahtarları ve çözülmüş mesajlar silinir; eski şifreli mesajları bir daha okuyamazsınız.' : 'Bu cihaz yeni şifreli mesajları artık alamaz.', confirmText: 'Kaldır', danger: true })) revoke.mutate(d.id) }}>
+              <Trash2 className="h-4 w-4" /></button>
+          </li>
+        ))}</ul>
+        <p className="mt-2 text-xs muted">Ortak bir bilgisayar kullandıysanız çıkmadan önce bu cihazı kaldırın. Yeni bir cihaz eski şifreli mesajları göremez; yalnızca eklendikten sonraki mesajları alır.</p>
       </section>
     </div>
   )
