@@ -55,6 +55,19 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
         return Ok(res);
     }
 
+    /// <summary>Passkey girişi, 1. adım: meydan okuma ve seçenekler (kullanıcı adı gerekmez).</summary>
+    [AllowAnonymous, EnableRateLimiting("public"), HttpPost("passkey/options")]
+    public async Task<IActionResult> PasskeyOptions([FromServices] PasskeyService passkeys, CancellationToken ct) => Ok(await passkeys.BeginLoginAsync(ct));
+
+    /// <summary>Passkey girişi, 2. adım: imza doğrulanırsa oturum açılır (ek e-posta kodu istenmez).</summary>
+    [AllowAnonymous, EnableRateLimiting("public"), HttpPost("passkey/login")]
+    public async Task<IActionResult> PasskeyLogin(PasskeyLoginFinish req, CancellationToken ct)
+    {
+        var (res, refresh) = await auth.LoginWithPasskeyAsync(req, Ip, ct);
+        SetCookie(refresh);
+        return Ok(res);
+    }
+
     /// <summary>Yeni doğrulama kodu (bekleme süresi ve gönderim sınırı uygulanır).</summary>
     [AllowAnonymous, EnableRateLimiting("public"), HttpPost("login/resend")]
     public async Task<IActionResult> ResendCode(ResendLoginCodeRequest req, CancellationToken ct) =>
