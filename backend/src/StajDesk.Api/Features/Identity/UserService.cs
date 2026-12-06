@@ -14,7 +14,7 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
-public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBus events, ICacheService cache, ISessionRevocation sessions, TimeProvider clock, ILogger<UserService> logger)
+public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBus events, ICacheService cache, ISessionRevocation sessions, AccountHandover handover, TimeProvider clock, ILogger<UserService> logger)
 {
     private static readonly string[] PrivilegedRoles = [RoleCodes.SuperAdmin, RoleCodes.Admin];
 
@@ -90,11 +90,22 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         return await GetAsync(id, ct);
     }
 
+    public Task<HandoverPreview> HandoverPreviewAsync(Guid id, CancellationToken ct) => handover.PreviewAsync(id, ct);
+
     public async Task<UserDetail> DeactivateAsync(Guid id, DeactivateRequest req, UserContext actor, CancellationToken ct)
     {
         if (id == actor.Id) throw AppException.BadRequest("Kendi hesabınızı devre dışı bırakamazsınız.");
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
         if (!user.IsActive) throw AppException.BadRequest("Hesap zaten devre dışı.");
+        // Devir: açık işler ve sorumluluklar sahipsiz kalmasın. Devredilecek kayıt varsa devralan zorunlu; hiçbir şey değişmeden önce denetlenir.
+        var preview = await handover.PreviewAsync(id, ct);
+        if (req.HandoverToUserId is { } target)
+        {
+            if (target == id) throw AppException.BadRequest("Devralan kişi ayrılan kişiyle aynı olamaz.");
+            if (!await db.Users.AnyAsync(u => u.Id == target && u.IsActive, ct)) throw AppException.BadRequest("Devralan kişi bulunamadı ya da aktif değil.");
+        }
+        else if (preview.Transferable > 0)
+            throw new AppException(System.Net.HttpStatusCode.BadRequest, $"Bu kullanıcının devredilmesi gereken {preview.Transferable} kaydı var (açık talep, görev, onay, ekip vb.). Devralacak kişiyi seçin.", "HANDOVER_REQUIRED");
         user.IsActive = false;
         user.DeactivatedAt = clock.GetUtcNow().UtcDateTime;
         user.DeactivationReason = string.IsNullOrWhiteSpace(req.Reason) ? "İşten ayrılış" : req.Reason.Trim();
@@ -112,6 +123,15 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
             UserId = actor.Id, UserName = actor.Name, Action = "AccessRevoked", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
             Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count, e2eeDevices = devices.Count }), // sütun jsonb
         });
+        if (req.HandoverToUserId is { } to)
+        {
+            var moved = await handover.ApplyAsync(id, to, actor.Id, now, ct);
+            db.AuditLogs.Add(new AuditLog
+            {
+                UserId = actor.Id, UserName = actor.Name, Action = "AccountHandover", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+                Changes = System.Text.Json.JsonSerializer.Serialize(new { to, moved }), // sütun jsonb
+            });
+        }
         var itStaff = await db.Users.Where(u => u.IsActive && u.Roles.Any(r => r.Role.Code == RoleCodes.It)).Select(u => u.Id).ToListAsync(ct);
         events.Enqueue(new AccountEvent("account_deactivated", user.FullName, user.Id, itStaff) { ActorId = actor.Id, ActorName = actor.Name });
         await db.SaveChangesAsync(ct);

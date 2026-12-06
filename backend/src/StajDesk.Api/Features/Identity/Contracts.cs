@@ -47,7 +47,8 @@ public record CreatedUserResponse(UserDetail User, string TemporaryPassword);
 
 public record SetRolesRequest(List<string> RoleCodes);
 
-public record DeactivateRequest(string Reason);
+/// <param name="HandoverToUserId">Açık iş ve sorumlulukları devralacak aktif kullanıcı. Devredilecek kayıt varsa zorunludur.</param>
+public record DeactivateRequest(string Reason, Guid? HandoverToUserId = null);
 
 public record DirectoryEntry(Guid Id, string FullName, string Email, string? Phone, string? JobTitle, DeptRef? Department, string? Location, Ref? Manager, DateOnly? HireDate, Guid? PhotoFileId);
 

@@ -21,7 +21,7 @@ public class LeaverTests
         public Task<bool> IsRevokedAsync(Guid userId, DateTime issuedAt) => Task.FromResult(Revoked.TryGetValue(userId, out var at) && at >= issuedAt);
     }
 
-    private UserService Svc => new(w.Db, new PasswordHasher<User>(), w.Events, new NullCache(), sessions, w.Clock, NullLogger<UserService>.Instance);
+    private UserService Svc => new(w.Db, new PasswordHasher<User>(), w.Events, new NullCache(), sessions, new AccountHandover(w.Db), w.Clock, NullLogger<UserService>.Instance);
 
     private async Task Seed()
     {
@@ -71,5 +71,71 @@ public class LeaverTests
         await Svc.ActivateAsync(w.Employee.Id, default);
         Assert.False(await sessions.IsRevokedAsync(w.Employee.Id, TestWorld.Now.AddMinutes(1)));
         Assert.True((await w.Db.Users.FindAsync(w.Employee.Id))!.IsActive);
+    }
+
+    private async Task SeedWork()
+    {
+        var ticket = new Ticket { Title = "Açık", Description = "x", CategoryId = w.Category.Id, RequesterId = w.OtherEmployee.Id, AssigneeId = w.Employee.Id, Status = TicketStatus.InProgress };
+        var closed = new Ticket { Title = "Kapalı", Description = "x", CategoryId = w.Category.Id, RequesterId = w.OtherEmployee.Id, AssigneeId = w.Employee.Id, Status = TicketStatus.Closed };
+        w.Db.Tickets.AddRange(ticket, closed);
+        w.Db.Tasks.Add(new WorkTask { Title = "Görev", AssigneeId = w.Employee.Id, CreatedById = w.Manager.Id, Status = WorkTaskStatus.Todo });
+        w.Db.Tasks.Add(new WorkTask { Title = "Biten", AssigneeId = w.Employee.Id, CreatedById = w.Manager.Id, Status = WorkTaskStatus.Done });
+        w.Db.Projects.Add(new Project { Code = "P1", Name = "Proje", OwnerId = w.Employee.Id });
+        var form = new FormDefinition { Key = "k", Name = "F", Module = "m" };
+        w.Db.FormSubmissions.Add(new FormSubmission { Number = "N1", FormDefinition = form, SubmitterId = w.OtherEmployee.Id, Status = SubmissionStatus.Pending, PendingApproverIds = [w.Employee.Id, w.Agent.Id] });
+        w.Db.Assets.Add(new Asset { AssetTag = "A1", Name = "Laptop", AssignedToId = w.Employee.Id });
+        w.OtherEmployee.Manager = w.Employee; // doğrudan rapor
+        await w.Db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Devredilecek_kayit_varken_devralan_secilmeden_devre_disi_birakilamaz()
+    {
+        await SeedWork();
+        var ex = await Assert.ThrowsAsync<AppException>(() => Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x"), w.ManagerCtx, default));
+        Assert.Equal("HANDOVER_REQUIRED", ex.Code);
+        Assert.True((await w.Db.Users.FindAsync(w.Employee.Id))!.IsActive); // hiçbir şey değişmedi
+        var p = await Svc.HandoverPreviewAsync(w.Employee.Id, default);
+        Assert.Equal((1, 1, 1, 1, 1), (p.OpenTickets, p.OpenTasks, p.OwnedProjects, p.PendingApprovals, p.DirectReports));
+        Assert.Equal(1, p.AssignedAssets);
+    }
+
+    [Fact]
+    public async Task Devir_acik_isleri_ve_sorumluluklari_aktarir_kapali_olanlara_dokunmaz()
+    {
+        await SeedWork();
+        await Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x", w.Agent.Id), w.ManagerCtx, default);
+        var me = w.Employee.Id; var to = w.Agent.Id;
+
+        Assert.Equal(to, (await w.Db.Tickets.SingleAsync(t => t.Title == "Açık")).AssigneeId);
+        Assert.Equal(me, (await w.Db.Tickets.SingleAsync(t => t.Title == "Kapalı")).AssigneeId);
+        Assert.Equal(to, (await w.Db.Tasks.SingleAsync(t => t.Title == "Görev")).AssigneeId);
+        Assert.Equal(me, (await w.Db.Tasks.SingleAsync(t => t.Title == "Biten")).AssigneeId);
+        Assert.Equal(to, (await w.Db.Projects.SingleAsync()).OwnerId);
+        var approvers = (await w.Db.FormSubmissions.SingleAsync()).PendingApproverIds;
+        Assert.Equal([to], approvers); // devralan zaten onaycıydı: tekrar eklenmez
+        Assert.Equal(to, (await w.Db.Users.FindAsync(w.OtherEmployee.Id))!.ManagerId);
+        Assert.Equal(me, (await w.Db.Assets.SingleAsync()).AssignedToId); // zimmet devredilmez, iade edilir
+        Assert.Contains(await w.Db.AuditLogs.ToListAsync(), a => a.Action == "AccountHandover");
+    }
+
+    [Fact]
+    public async Task Devralan_gecersizse_hicbir_sey_degismez()
+    {
+        await SeedWork();
+        await Assert.ThrowsAsync<AppException>(() => Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x", w.Employee.Id), w.ManagerCtx, default)); // kendisi
+        await Assert.ThrowsAsync<AppException>(() => Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x", Guid.NewGuid()), w.ManagerCtx, default)); // yok
+        w.OtherEmployee.IsActive = false; await w.Db.SaveChangesAsync();
+        await Assert.ThrowsAsync<AppException>(() => Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x", w.OtherEmployee.Id), w.ManagerCtx, default)); // pasif
+        Assert.True((await w.Db.Users.FindAsync(w.Employee.Id))!.IsActive);
+        Assert.Equal(w.Employee.Id, (await w.Db.Tickets.SingleAsync(t => t.Title == "Açık")).AssigneeId);
+    }
+
+    [Fact]
+    public async Task Devralan_ayrilanin_raporuysa_ayrilanin_yoneticisine_baglanir()
+    {
+        await SeedWork();
+        await Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x", w.OtherEmployee.Id), w.ManagerCtx, default);
+        Assert.Equal(w.Manager.Id, (await w.Db.Users.FindAsync(w.OtherEmployee.Id))!.ManagerId); // kendi yöneticisi olamaz
     }
 }

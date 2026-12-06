@@ -11,6 +11,7 @@ import { api, ApiError, errorMessage } from '@/lib/api'
 import { employmentLabel, fmt, roleLabel, toInputDate } from '@/lib/format'
 import { useDepartments, useRoles, useTitles } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
+import { DeactivateModal } from './DeactivateModal'
 import type { Paged, UserDetail, UserListItem } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useCan } from '@/store/auth'
@@ -71,7 +72,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
     onError: (e) => { if (e instanceof ApiError && e.errors) Object.entries(e.errors).forEach(([k, m]) => setError(k as keyof V, { message: m[0] })); toast.error(errorMessage(e)) },
   })
   const saveRoles = useMutation({ mutationFn: () => api.put(`/users/${userId}/roles`, { roleCodes: currentRoles }), onSuccess: () => { refresh(); toast.success('Roller güncellendi.') }, onError: (e) => toast.error(errorMessage(e)) })
-  const deactivate = useMutation({ mutationFn: (reason: string) => api.post(`/users/${userId}/deactivate`, { reason }), onSuccess: () => { refresh(); toast.success('Hesap devre dışı bırakıldı.') }, onError: (e) => toast.error(errorMessage(e)) })
+  const [deactivating, setDeactivating] = useState(false)
   const activate = useMutation({ mutationFn: () => api.post(`/users/${userId}/activate`), onSuccess: () => { refresh(); toast.success('Hesap etkinleştirildi.') } })
   const reset = useMutation({ mutationFn: () => api.post<{ temporaryPassword: string }>(`/users/${userId}/reset-password`), onSuccess: (r) => setTemp({ name: d!.fullName, password: r.temporaryPassword }), onError: (e) => toast.error(errorMessage(e)) })
   const privileged = ['SUPER_ADMIN', 'ADMIN']
@@ -86,7 +87,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
         <div className="mb-5 flex flex-wrap gap-2 rounded-xl bg-ink-50 p-3 dark:bg-white/[0.03]">
           <button className="btn-secondary btn-sm" onClick={async () => (await confirm({ title: 'Parolayı sıfırla', message: 'Yeni geçici parola oluşturulacak ve kullanıcının tüm oturumları kapatılacak.', confirmText: 'Sıfırla' })) && reset.mutate()}><KeyRound className="h-3.5 w-3.5" /> Parola sıfırla</button>
           {d.isActive
-            ? <button className="btn-secondary btn-sm text-red-600" disabled={d.id === me?.id} onClick={async () => { const r = await confirm({ title: `${d.fullName} hesabını devre dışı bırak`, message: <>Kullanıcı sisteme giriş yapamayacak, açık oturumları kapatılacak. Zimmetli <b>{d.assignedAssetCount}</b> cihaz için IT'ye bildirim gider.</>, danger: true, confirmText: 'Devre dışı bırak', input: { label: 'Gerekçe', required: true, placeholder: 'ör. İşten ayrılış (istifa)' } }); if (r) deactivate.mutate(r) }}><UserX className="h-3.5 w-3.5" /> Devre dışı bırak</button>
+            ? <button className="btn-secondary btn-sm text-red-600" disabled={d.id === me?.id} onClick={() => setDeactivating(true)}><UserX className="h-3.5 w-3.5" /> Devre dışı bırak</button>
             : <button className="btn-secondary btn-sm text-emerald-600" onClick={() => activate.mutate()}><UserCheck className="h-3.5 w-3.5" /> Etkinleştir</button>}
           <span className="ml-auto self-center text-xs muted">Son giriş: {fmt.relative(d.lastLoginAt)} · {d.assignedAssetCount} zimmet · {d.openTicketCount} açık talep</span>
           {!d.isActive && d.deactivationReason && <p className="w-full text-xs text-red-600">Pasif: {d.deactivationReason} ({fmt.date(d.deactivatedAt)})</p>}
@@ -124,6 +125,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
         </div>
       )}
       <TempPasswordModal value={temp} onClose={() => { setTemp(null); if (isNew) onClose() }} />
+      {deactivating && d && <DeactivateModal userId={d.id} name={d.fullName} onClose={() => setDeactivating(false)} onDone={() => { setDeactivating(false); refresh() }} />}
     </Drawer>
   )
 }
