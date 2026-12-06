@@ -153,6 +153,7 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **İletişim** | Duyuru, etkinlik ve katılım, doğum günleri, çalışan başarıları, anonim anket, mesajlaşma, doküman, iş ilanı, nöbetçi, mağazalar, proje ve görev panosu |
 | **Raporlar** | Talep, iş akışı, envanter, İK; tarih/departman/kategori/durum filtresi, CSV |
 | **Genel site** | Yönetilebilir banner'lar, herkese açık haberler ve ilanlar; **gerçek** TCMB kurları, gram altın ve hava durumu. Kaynak erişilemezse değer uydurulmaz, hata gösterilir |
+| **Sürümler** | Altlıkta ve kullanıcı menüsünde sürüm numarası, **Sürüm Geçmişi** sayfası; yeni sürüm yayımlanınca ekranın üstünde "Sistem güncellendi! Güncellemek ister misiniz?" şeridi (kaydedilmemiş veri korunur). [Yayınlama rehberi](docs/guides/releases.md) |
 | **Arayüz** | Açık/koyu tema, komut paleti (Ctrl K), Escape ile katmanlı pencere kapatma, 375 px'e kadar duyarlı düzen |
 
 **Henüz yok:** Ciro, Vardiya, İzin, Avans ve Masraf dışındaki 38 departman uygulaması ortak form +
@@ -234,9 +235,9 @@ aynı klasördedir.
 ## Testler
 
 ```bash
-cd backend && dotnet test        # 51 xUnit: talep, iş akışı, ciro/vardiya, doğrulama kodu, mimari kuralları
-cd frontend && npm test          # 37 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi
-cd frontend && npm run e2e       # 27 Playwright: çalışan sisteme karşı uçtan uca (yerleşim ve menü dahil)
+cd backend && dotnet test        # 63 xUnit: talep, iş akışı, ciro/vardiya, doğrulama kodu, mimari kuralları
+cd frontend && npm test          # 86 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
+cd frontend && npm run e2e       # 37 Playwright: çalışan sisteme karşı uçtan uca (yerleşim, menü, sürüm bildirimi dahil)
 ```
 
 Uçtan uca testler gerçek girişi (e-posta kodu Mailpit'ten okunur), **7 rol × 40 sayfa** taramasını,

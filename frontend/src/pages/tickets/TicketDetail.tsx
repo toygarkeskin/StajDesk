@@ -10,6 +10,7 @@ import { fmt, historyFieldLabel, priorityMeta, statusMeta } from '@/lib/format'
 import { useCategories, useGroups } from '@/lib/queries'
 import type { FileDto, TicketDetail as T, TicketPriority, TicketStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useUnsavedChanges } from '@/lib/unsaved'
 import { useCan } from '@/store/auth'
 
 export default function TicketDetail() {
@@ -22,6 +23,7 @@ export default function TicketDetail() {
   const groups = useGroups()
   const categories = useCategories()
   const [reply, setReply] = useState('')
+  useUnsavedChanges(reply.trim() !== '')
   const [internal, setInternal] = useState(false)
   const [files, setFiles] = useState<FileDto[]>([])
   const [editing, setEditing] = useState(false)

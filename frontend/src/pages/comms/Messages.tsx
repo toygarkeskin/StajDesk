@@ -9,6 +9,7 @@ import { fmt } from '@/lib/format'
 import { usePollInterval } from '@/lib/realtime'
 import type { Conversation, DirectoryEntry, Message } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useUnsavedChanges } from '@/lib/unsaved'
 import { useAuth } from '@/store/auth'
 
 export default function Messages() {
@@ -26,6 +27,7 @@ export default function Messages() {
   const current = convs.data?.find((c) => c.user.id === other)
   const name = current?.user.fullName ?? otherInfo.data?.fullName ?? ''
   const [body, setBody] = useState('')
+  useUnsavedChanges(body.trim() !== '')
   // Yalnızca mesaj listesi kaydırılır (scrollIntoView tüm sayfayı da kaydırıyordu). Sohbet değişince anında, yeni mesajda yumuşak.
   const list = useRef<HTMLDivElement>(null)
   const lastOther = useRef<string | null>(null)

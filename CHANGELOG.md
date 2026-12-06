@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.1.0] - 2026-12-06
+
 ### Güvenlik
 
 - Redis artık parolalı; `setup-secrets` eski `.env` dosyalarına eksik parolayı kendisi ekler.
@@ -16,6 +18,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Eklendi
 
+- **Yeni sürüm bildirimi:** yayımlanmış sürüm `/version.json`'dan okunur; çalışandan kesin yeniyse ekranın üstünde tam genişlikte şerit çıkar ("Sistem güncellendi! Güncellemek ister misiniz?" · Evet / Hayır). Evet: kaydedilmemiş veri varsa önce onay, sonra yenileme ve yeni sürümün yüklendiğinin doğrulanması (en fazla 2 deneme, döngü yok). Hayır: o sürüm hatırlanır, diğer sekmelerde de kapanır, daha yeni sürümde yeniden çıkar. Ağ hatası sessizce yok sayılır.
+- **Sürüm Geçmişi** sayfası (`/releases`, kullanıcı menüsü ve altlıktaki sürüm numarasından): en yeniden eskiye, yayın tarihi, "Güncel sürüm" / "Kullandığınız sürüm" etiketleri, Yenilikler / İyileştirmeler / Düzeltmeler. Kayıtlar `frontend/src/releases/releases.json`'dan gelir; sürüm, bu dosya ve CHANGELOG tutarlılığı testle denetlenir.
+- Ortak sayfa altlığı: logo, marka adı, ince ayırıcı çizgi, sürüm numarası.
+- CI "Sürüm hatırlatması": arayüz son sürüm etiketinden beri değişip sürüm artırılmadıysa `main`'e her push'ta (engellemeyen) uyarı verir.
+- Sürüm tek kaynağı `frontend/package.json`; derlemede `__APP_VERSION__` ve `dist/version.json` üretilir. Sürüm etiketi ile `package.json` uyuşmazsa sürüm iş akışı imajları basmaz.
 - Mimari testleri: katman bağımlılıkları ve adlandırma kuralları derlemede denetlenir.
 - README için gerçek arayüzden, kurgusal veriyle ekran görüntüsü alan betik (`npm run screenshots`).
 - Belgeler: karar kayıtları (ADR), demo, ayarlar, test ve yedekleme rehberleri.
@@ -66,5 +73,6 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.0.0...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/toygarkeskin/StajDesk-New/releases/tag/v1.0.0

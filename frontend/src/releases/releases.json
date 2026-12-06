@@ -1,0 +1,44 @@
+{
+  "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-06",
+      "features": [
+        "Yeni sürüm bildirimi: sistem güncellendiğinde ekranın üstünde bir bildirim çıkar; güncellemeyi isterseniz hemen, isterseniz daha sonra yapabilirsiniz.",
+        "Sürüm Geçmişi sayfası: hangi sürümde neyin değiştiğini görebilirsiniz.",
+        "Her sayfanın altında StajDesk altlığı ve kullandığınız sürüm numarası.",
+        "Tanıtım sayfası kendiliğinden güncellenir: haber, banner, ilan ve etkinlikler dakikada bir, hava durumu 10 dakikada bir yenilenir."
+      ],
+      "improvements": [
+        "Geniş ekranlarda içerik ekranın tamamını kullanır; ana sayfa kartları boşluk bırakmadan ve eşit yükseklikte dizilir.",
+        "Daha derin siyah (OLED esintili) koyu tema; üst çubukta ve seçili menü öğesinde ince renkli çizgiler.",
+        "Sol menü: daraltılmış menüde ikon ipuçları, klavye ve ekran okuyucu desteği; telefonda menü Escape ile kapanır.",
+        "Sistem güvenliği güçlendirildi: güvenlik başlıkları eklendi, yazı tipleri sistemin kendisinden sunuluyor, yönetim arayüzlerine ağdan erişim kapatıldı."
+      ],
+      "fixes": [
+        "Adında İ ya da I geçen mağazalar (İstanbul, İzmir, Isparta, Iğdır…) ciro bildiremiyordu.",
+        "Gece 00:00–03:00 arasında günün cirosu \"ileri tarihli\" sayılıyordu; tüm tarihler artık Türkiye saatine göre hesaplanıyor.",
+        "Raporlardaki ve ana sayfadaki günlük grafikler günü 3 saat kaydırıyordu; doğum günleri bir gün geç görünüyordu.",
+        "Yoğun saatlerde döviz kurları tanıtım sayfasında gösterilemiyordu.",
+        "Edge tarayıcısında parola kutusunda iki göz düğmesi görünüyordu.",
+        "Masaüstünde menü daraltılmışken telefondaki menü yalnızca ikonlarla açılıyordu.",
+        "Koyu temada bazı küçük yazıların okunabilirliği düşüktü."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-11-15",
+      "features": [
+        "Destek talepleri: öncelik bazlı SLA, otomatik yönlendirme, grup ve kişiye atama, iç not, dosya eki, pano görünümü, CSV dışa aktarım.",
+        "Envanter: donanım, yazılım lisansı ve zimmet geçmişi.",
+        "Form tasarımcısı ve çok adımlı onay akışı; formda seçilen kişiye onay.",
+        "Departman uygulamaları: izin, avans, masraf, ciro, vardiya ve 38 standart form.",
+        "E-posta doğrulama kodlu iki adımlı giriş.",
+        "Anlık bildirim ve e-posta bildirimi.",
+        "İletişim modülleri, raporlar ve genel tanıtım sitesi."
+      ],
+      "improvements": [],
+      "fixes": []
+    }
+  ]
+}

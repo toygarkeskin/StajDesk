@@ -6,13 +6,15 @@ import { Field, FileUploader, Spinner, UserPicker } from '@/components/ui'
 import { buildSchema } from '@/lib/formSchema'
 import type { FileDto, FormField } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 export function DynamicForm({ fields, onSubmit, submitting, serverErrors, submitLabel = 'Başvuruyu gönder', extra }: {
   fields: FormField[]; onSubmit: (data: Record<string, unknown>) => void; submitting?: boolean; serverErrors?: Record<string, string[]> | null; submitLabel?: string
   extra?: (values: Record<string, unknown>) => React.ReactNode
 }) {
   const schema = useMemo(() => buildSchema(fields), [fields])
-  const { register, control, handleSubmit, formState: { errors } } = useForm<Record<string, unknown>>({ resolver: zodResolver(schema), mode: 'onTouched' })
+  const { register, control, handleSubmit, formState: { errors, isDirty } } = useForm<Record<string, unknown>>({ resolver: zodResolver(schema), mode: 'onTouched' })
+  useUnsavedChanges(isDirty)
   const values = useWatch({ control }) as Record<string, unknown>
   const err = (k: string) => (errors[k]?.message as string | undefined) ?? serverErrors?.[k]?.[0]
 

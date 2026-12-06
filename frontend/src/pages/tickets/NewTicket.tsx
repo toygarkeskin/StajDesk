@@ -12,6 +12,7 @@ import { assetTypeLabel, priorityMeta } from '@/lib/format'
 import { useCategories } from '@/lib/queries'
 import type { ArticleListItem, Asset, FileDto, Paged, TicketDetail } from '@/lib/types'
 import { cn, tint } from '@/lib/utils'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const schema = z.object({
   title: z.string().trim().min(5, 'Başlık en az 5 karakter olmalıdır.').max(200, 'Başlık en fazla 200 karakter olabilir.'),
@@ -28,9 +29,10 @@ export default function NewTicket() {
   const categories = useCategories()
   const myAssets = useQuery({ queryKey: ['my-assets'], queryFn: () => api.get<Paged<Asset>>('/assets', { mine: true, pageSize: 50 }) })
   const [files, setFiles] = useState<FileDto[]>([])
-  const { register, control, handleSubmit, setError, formState: { errors } } = useForm<Values>({
+  const { register, control, handleSubmit, setError, formState: { errors, isDirty } } = useForm<Values>({
     resolver: zodResolver(schema), mode: 'onTouched', defaultValues: { priority: 'Medium', type: 'Incident', categoryId: 0, assetId: null },
   })
+  useUnsavedChanges(isDirty)
   const title = useWatch({ control, name: 'title' }) ?? ''
   const [term, setTerm] = useState('')
   useEffect(() => { const t = setTimeout(() => setTerm(title.trim()), 500); return () => clearTimeout(t) }, [title])
