@@ -7,7 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Eklendi
 
-- Profil fotoğrafı (yalnızca İK): yeni `users.photo_manage` yetkisi yalnızca İK rolündedir; çalışan, IT, Admin ve Super Admin fotoğraf yükleyemez/değiştiremez. Fotoğraf Çalışan Rehberi'nden yüklenir (PNG/JPG/WEBP, en çok 2 MB, imza doğrulamalı); herkes görüntüleyebilir. Veritabanı: `users.photo_file_id` (boş olabilir, ek yönlü migration `AddUserPhoto`; dosya silinirse boşalır).
+- Profil fotoğrafı (yalnızca İK): yeni `users.photo_manage` yetkisi yalnızca İK rolündedir; çalışan, IT, Admin ve Super Admin fotoğraf yükleyemez/değiştiremez. Fotoğraf Çalışan Rehberi'nden yüklenir (PNG/JPG/WEBP, en çok 2 MB, imza doğrulamalı); herkes görüntüleyebilir. Veritabanı: `users."PhotoFileId"` (boş olabilir, ek yönlü migration `AddUserPhoto`; dosya silinirse boşalır).
 
 ## [1.1.0] - 2026-12-06
 
