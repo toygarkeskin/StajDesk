@@ -28,7 +28,7 @@ Bu iki iş aynı ürün kapsamına ait olmayabilir. Çalışma protokolü gereğ
 - ~~Erişim belirteci (JWT) 15 dk açık kalıyordu~~ **Doğrulandı ve kapatıldı (2026-12-07):** istek başına `IsActive` denetimi yoktu. Artık devre dışı bırakınca Redis'te kullanıcı başına iptal işareti yazılır; belirteç `iat` değeri işaretten önceyse reddedilir (`ISessionRevocation`). Canlıda doğrulandı: eski belirteç 401, yeniden girişle gelen yeni belirteç 200. Bilinen sınır: hesap yeniden etkinleştirilirse işaret silinir, eski belirteç kalan ömrü boyunca (en çok 15 dk) yeniden geçerli olur. Redis erişilemezse işaret okunamaz ve istek engellenmez (uyarı günlüğe yazılır); refresh token iptali yine geçerlidir.
 - ~~Passkey ve E2EE cihaz kayıtları~~ **Kapatıldı:** devre dışı bırakmada passkey kayıtları silinir, E2EE cihazları iptal edilir (tek kullanımlık anahtarlar silinir), `AccessRevoked` denetim kaydı yazılır. Yeniden etkinleştirilen kullanıcı passkey'i yeniden eklemeli ve E2EE cihazını yeniden kaydetmelidir.
 - ~~Devir süreci tanımlı değildi~~ **Kapatıldı (2026-12-07):** devre dışı bırakırken devralacak kişi seçilir; açık destek talepleri, açık görevler, projeler, bekleyen onaylar, üzerindeki başvurular, doğrudan bağlı çalışanlar ve yönettiği departman/mağazalar ona aktarılır. Devredilecek kayıt varsa devralan zorunludur (`HANDOVER_REQUIRED`); devralan aktif ve farklı bir kullanıcı olmalıdır; her şey tek işlemde yapılır ve `AccountHandover` denetim kaydı yazılır. Hiçbir kayıt silinmez; kapalı talepler ve biten görevler ayrılanın adında kalır (tarihçe). **Zimmetli cihazlar devredilmez**: IT'ye iade bildirimi gider. Devralan ayrılanın doğrudan raporuysa ayrılanın yöneticisine bağlanır. Yüklenen dosyalar kayıtlara bağlı olduğundan kayıtla birlikte kalır.
-- **Hâlâ açık:** Mover (departman/unvan/yönetici değişince eski izinlerin temizlenmesi) için otomatik bir akış yok.
+- ~~Mover için otomatik akış yoktu~~ **Kapatıldı (2026-12-07), departman değişikliği için:** roller küresel olduğundan departman değişince departmana bağlı roller (Yönetici, Departman müdürü, Direktör, İK, IT) otomatik kaldırılır; kurum geneli roller (Çalışan, Genel Müdür, CEO, Admin, Super Admin) değişmez, gerekirse yeni departmanda elle atanır. Kullanıcı eski departmanın müdürüyse, o departmandaki bağlı çalışanları ve bekleyen onayları devralana geçer (devralan zorunlu, `HANDOVER_REQUIRED`). Kullanıcıya önce sonuçlar gösterilir ve onaylatılır (`GET /api/users/{id}/mover`). `DepartmentMoved` denetim kaydı yazılır; açık erişim belirteci iptal edilir, yenilenen belirteç yeni rollerle gelir (canlıda doğrulandı). **Kapsam dışı kalan:** yalnızca unvan veya yönetici değişikliği rol/yetki değiştirmez (yetki unvandan değil roldendir); açık talepler ve görevler mover'da devredilmez, kullanıcıda kalır.
 
 ## Karar
 
@@ -51,7 +51,7 @@ Karar kullanıcıya aittir ve D + A olarak verilmiştir: organizasyon şartnames
 
 1. Holding şartnamesi: A, B, C veya D?
 2. B/C seçilirse: şirketler arası veri ayrımı satır bazlı mı (tek veritabanı), ayrı veritabanı mı?
-3. Kalan iki açık (devir akışı, mover) bir sonraki dilim olarak yapılsın mı? JWT, passkey ve E2EE temizliği tamamlandı.
+3. ~~Kalan leaver/mover açıkları~~ Tamamlandı: JWT, passkey, E2EE temizliği, devir akışı ve departman değişikliği (mover). Yaşam döngüsü açıkları kapandı; organizasyon şartnamesi karar gereği kapsam dışıdır (A).
 4. Bordro, finans ve özlük dosyası bu ürünün **dışında** mı kalacak? (Gerçek kişisel veri ve mevzuat yükümlülüğü getirir.)
 
 ## Sonuçlar

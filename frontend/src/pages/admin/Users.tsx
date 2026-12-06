@@ -12,6 +12,7 @@ import { employmentLabel, fmt, roleLabel, toInputDate } from '@/lib/format'
 import { useDepartments, useRoles, useTitles } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
 import { DeactivateModal } from './DeactivateModal'
+import { MoverModal, type MoverPreview } from './MoverModal'
 import type { Paged, UserDetail, UserListItem } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useCan } from '@/store/auth'
@@ -60,8 +61,8 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
   const refresh = () => { qc.invalidateQueries({ queryKey: ['users'] }); qc.invalidateQueries({ queryKey: ['user', userId] }) }
 
   const save = useMutation({
-    mutationFn: (v: V) => {
-      const body = { ...v, departmentId: Number(v.departmentId), jobTitleId: v.jobTitleId ? Number(v.jobTitleId) : null, managerId: managerValue?.id ?? null, birthDate: v.birthDate || null, hireDate: v.hireDate || null, roleCodes: isNew ? currentRoles : undefined }
+    mutationFn: ({ v, handoverTo }: { v: V; handoverTo?: string | null }) => {
+      const body = { ...v, handoverToUserId: handoverTo ?? null, departmentId: Number(v.departmentId), jobTitleId: v.jobTitleId ? Number(v.jobTitleId) : null, managerId: managerValue?.id ?? null, birthDate: v.birthDate || null, hireDate: v.hireDate || null, roleCodes: isNew ? currentRoles : undefined }
       return (isNew ? api.post<{ user: UserDetail; temporaryPassword: string }>('/users', body) : api.put<UserDetail>(`/users/${userId}`, body)) as Promise<unknown>
     },
     onSuccess: (r) => {
@@ -73,6 +74,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
   })
   const saveRoles = useMutation({ mutationFn: () => api.put(`/users/${userId}/roles`, { roleCodes: currentRoles }), onSuccess: () => { refresh(); toast.success('Roller güncellendi.') }, onError: (e) => toast.error(errorMessage(e)) })
   const [deactivating, setDeactivating] = useState(false)
+  const [mover, setMover] = useState<{ v: V; p: MoverPreview } | null>(null)
   const activate = useMutation({ mutationFn: () => api.post(`/users/${userId}/activate`), onSuccess: () => { refresh(); toast.success('Hesap etkinleştirildi.') } })
   const reset = useMutation({ mutationFn: () => api.post<{ temporaryPassword: string }>(`/users/${userId}/reset-password`), onSuccess: (r) => setTemp({ name: d!.fullName, password: r.temporaryPassword }), onError: (e) => toast.error(errorMessage(e)) })
   const privileged = ['SUPER_ADMIN', 'ADMIN']
@@ -94,7 +96,16 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
         </div>
       )}
       {tab === 'info' ? (
-        <form id="user-form" className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={handleSubmit((v) => save.mutate(v))}>
+        <form id="user-form" className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={handleSubmit(async (v) => {
+          // Departman değişiyorsa önce sonuçlar (kalkacak roller, devredilecek sorumluluklar) gösterilir ve onaylatılır.
+          if (!isNew && d && Number(v.departmentId) !== d.departmentId) {
+            try {
+              const p = await api.get<MoverPreview>(`/users/${userId}/mover`, { departmentId: v.departmentId })
+              if (p.needsConfirmation) { setMover({ v, p }); return }
+            } catch (e) { toast.error(errorMessage(e)); return }
+          }
+          save.mutate({ v })
+        })}>
           <Field label="Ad" required error={errors.firstName?.message}><input className={cn('input', errors.firstName && 'input-error')} {...register('firstName')} /></Field>
           <Field label="Soyad" required error={errors.lastName?.message}><input className={cn('input', errors.lastName && 'input-error')} {...register('lastName')} /></Field>
           <Field label="Kurumsal e-posta" required error={errors.email?.message}><input type="email" className={cn('input', errors.email && 'input-error')} {...register('email')} /></Field>
@@ -125,6 +136,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
         </div>
       )}
       <TempPasswordModal value={temp} onClose={() => { setTemp(null); if (isNew) onClose() }} />
+      {mover && d && <MoverModal name={d.fullName} preview={mover.p} pending={save.isPending} onCancel={() => setMover(null)} onConfirm={(handoverTo) => save.mutate({ v: mover.v, handoverTo }, { onSettled: () => setMover(null) })} />}
       {deactivating && d && <DeactivateModal userId={d.id} name={d.fullName} onClose={() => setDeactivating(false)} onDone={() => { setDeactivating(false); refresh() }} />}
     </Drawer>
   )
