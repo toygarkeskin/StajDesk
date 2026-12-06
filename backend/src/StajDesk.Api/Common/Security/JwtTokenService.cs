@@ -17,7 +17,8 @@ public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock)
     public (string Token, DateTime ExpiresAt) CreateAccessToken(User user, IEnumerable<string> roles, IEnumerable<string> permissions)
     {
         var o = options.Value;
-        var expires = clock.GetUtcNow().UtcDateTime.AddMinutes(o.AccessTokenMinutes);
+        var issued = clock.GetUtcNow().UtcDateTime;
+        var expires = issued.AddMinutes(o.AccessTokenMinutes);
         var claims = new List<Claim>
         {
             new("sub", user.Id.ToString()),
@@ -32,7 +33,7 @@ public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock)
         // İçerik base64 ile okunabilir: yalnızca kimlik, rol ve izin kodları taşınır; parola veya kişisel veri asla.
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
-            Issuer = o.Issuer, Audience = o.Audience, Expires = expires, Subject = new ClaimsIdentity(claims),
+            Issuer = o.Issuer, Audience = o.Audience, IssuedAt = issued, NotBefore = issued, Expires = expires, Subject = new ClaimsIdentity(claims),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(o.Key)), SecurityAlgorithms.HmacSha256),
         });
         return (token, expires);

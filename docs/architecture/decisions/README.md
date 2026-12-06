@@ -16,4 +16,4 @@ Yeni kayıt için [0000-template.md](0000-template.md) dosyasını kopyalayın, 
 | [0007](0007-ozellik-klasorleri.md) | Özellik klasörleri ve dosya başına tek tip | Kabul |
 | [0008](0008-oled-isik-dili-ve-dengeli-izgara.md) | OLED esintili koyu tema, seçici ışık dili, dengeli kart ızgarası | Kabul |
 | [0009](0009-surum-bildirimi-ve-gecmisi.md) | Sürüm numarası, güncelleme bildirimi ve Sürüm Geçmişi | Kabul |
-| [0010](0010-holding-ik-kapsami.md) | Holding / grup şirketi şartnamesinin kapsamı | Önerildi (karar bekliyor) |
+| [0010](0010-holding-ik-kapsami.md) | Holding / grup şirketi şartnamesinin kapsamı | Kabul |

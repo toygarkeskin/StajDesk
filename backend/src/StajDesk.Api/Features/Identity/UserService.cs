@@ -14,7 +14,7 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
-public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBus events, ICacheService cache, TimeProvider clock, ILogger<UserService> logger)
+public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBus events, ICacheService cache, ISessionRevocation sessions, TimeProvider clock, ILogger<UserService> logger)
 {
     private static readonly string[] PrivilegedRoles = [RoleCodes.SuperAdmin, RoleCodes.Admin];
 
@@ -98,10 +98,24 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         user.IsActive = false;
         user.DeactivatedAt = clock.GetUtcNow().UtcDateTime;
         user.DeactivationReason = string.IsNullOrWhiteSpace(req.Reason) ? "İşten ayrılış" : req.Reason.Trim();
-        await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow), ct);
+        var now = user.DeactivatedAt.Value;
+        foreach (var t in await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ToListAsync(ct)) t.RevokedAt = now;
+        // Ayrılan kişinin passkey kayıtları silinir ve E2EE cihazları iptal edilir (tek kullanımlık anahtarlar dahil).
+        var passkeys = await db.PasskeyCredentials.Where(p => p.UserId == id).ToListAsync(ct);
+        db.PasskeyCredentials.RemoveRange(passkeys);
+        var devices = await db.E2eeDevices.Where(d => d.UserId == id && d.RevokedAt == null).ToListAsync(ct);
+        foreach (var d in devices) d.RevokedAt = now;
+        var deviceIds = devices.Select(d => d.Id).ToList();
+        db.E2eeOneTimeKeys.RemoveRange(await db.E2eeOneTimeKeys.Where(k => deviceIds.Contains(k.DeviceId) && k.ClaimedAt == null).ToListAsync(ct));
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = actor.Id, UserName = actor.Name, Action = "AccessRevoked", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count, e2eeDevices = devices.Count }), // sütun jsonb
+        });
         var itStaff = await db.Users.Where(u => u.IsActive && u.Roles.Any(r => r.Role.Code == RoleCodes.It)).Select(u => u.Id).ToListAsync(ct);
         events.Enqueue(new AccountEvent("account_deactivated", user.FullName, user.Id, itStaff) { ActorId = actor.Id, ActorName = actor.Name });
         await db.SaveChangesAsync(ct);
+        await sessions.RevokeAsync(id, now); // veritabanı değişikliği kalıcı olduktan sonra: açık erişim belirteçleri de hemen düşer
         logger.LogWarning("Hesap devre dışı bırakıldı {UserId} (işlemi yapan {ActorId})", id, actor.Id);
         return await GetAsync(id, ct);
     }
@@ -113,6 +127,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         user.DeactivatedAt = null;
         user.DeactivationReason = null;
         await db.SaveChangesAsync(ct);
+        await sessions.ClearAsync(id);
         return await GetAsync(id, ct);
     }
 

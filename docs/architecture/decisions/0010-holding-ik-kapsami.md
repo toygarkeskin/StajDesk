@@ -1,7 +1,7 @@
 # 0010. Holding / grup şirketi organizasyon şartnamesinin kapsamı
 
-- **Durum:** Önerildi (karar bekliyor)
-- **Tarih:** 2026-12-07
+- **Durum:** Kabul (D + A)
+- **Tarih:** 2026-12-07 (kabul: 2026-12-07)
 
 ## Bağlam
 
@@ -23,18 +23,18 @@ Bu iki iş aynı ürün kapsamına ait olmayabilir. Çalışma protokolü gereğ
 | Sistem sahipliği, sorumluluk matrisi (RACI), şirketler arası ayrım | **Yok.** |
 | Bordro, finans, sözleşme/özlük dosyası | **Yok** (StajDesk'in parçası olarak tasarlanmadı). |
 
-### Leaver için doğrulanmayan noktalar (açık risk, bu belgede çözülmüyor)
+### Leaver açıkları ve durumları
 
-- Devre dışı bırakılan kullanıcının **kısa ömürlü erişim belirtecinin** (JWT) süre dolana kadar geçerli kalıp kalmadığı bu inceleme sırasında doğrulanmadı.
-- Devre dışı kullanıcının **passkey** ve **E2EE cihaz** kayıtlarının silinip silinmediği doğrulanmadı; kodda bunu yapan bir adım görülmedi.
-- Kullanıcının **açık talepleri, dosyaları ve atamaları** için devir süreci tanımlı değil.
-- Mover (departman/unvan/yönetici değişince eski izinlerin temizlenmesi) için otomatik bir akış görülmedi.
+- ~~Erişim belirteci (JWT) 15 dk açık kalıyordu~~ **Doğrulandı ve kapatıldı (2026-12-07):** istek başına `IsActive` denetimi yoktu. Artık devre dışı bırakınca Redis'te kullanıcı başına iptal işareti yazılır; belirteç `iat` değeri işaretten önceyse reddedilir (`ISessionRevocation`). Canlıda doğrulandı: eski belirteç 401, yeniden girişle gelen yeni belirteç 200. Bilinen sınır: hesap yeniden etkinleştirilirse işaret silinir, eski belirteç kalan ömrü boyunca (en çok 15 dk) yeniden geçerli olur. Redis erişilemezse işaret okunamaz ve istek engellenmez (uyarı günlüğe yazılır); refresh token iptali yine geçerlidir.
+- ~~Passkey ve E2EE cihaz kayıtları~~ **Kapatıldı:** devre dışı bırakmada passkey kayıtları silinir, E2EE cihazları iptal edilir (tek kullanımlık anahtarlar silinir), `AccessRevoked` denetim kaydı yazılır. Yeniden etkinleştirilen kullanıcı passkey'i yeniden eklemeli ve E2EE cihazını yeniden kaydetmelidir.
+- **Hâlâ açık:** kullanıcının açık talepleri, dosyaları ve atamaları için **devir süreci** tanımlı değil.
+- **Hâlâ açık:** Mover (departman/unvan/yönetici değişince eski izinlerin temizlenmesi) için otomatik bir akış yok.
 
 ## Karar
 
-**Önerilen:** Holding şartnamesini StajDesk'in **içine katmadan**, ayrı bir kapsam olarak ele almak ve StajDesk'te yalnızca hesap yaşam döngüsü açıklarını (yukarıdaki dört madde) ayrı, küçük dilimler olarak kapatmak. Yeni bir İK/organizasyon modülü, kullanıcı **seçenek B'yi onaylayana kadar yazılmaz**.
+**Kabul edildi (D + A):** Holding şartnamesini StajDesk'in **içine katmadan**, ayrı bir kapsam olarak ele almak ve StajDesk'te yalnızca hesap yaşam döngüsü açıklarını (yukarıdaki dört madde) ayrı, küçük dilimler olarak kapatmak. Yeni bir İK/organizasyon modülü, kullanıcı **seçenek B'yi onaylayana kadar yazılmaz**.
 
-Bu bir öneridir; karar kullanıcıya aittir.
+Karar kullanıcıya aittir ve D + A olarak verilmiştir: organizasyon şartnamesi şimdilik **kapsam dışı** (A), hesap yaşam döngüsü açıkları StajDesk içinde kapatılır (D). B veya C yönünde yeni bir istek gelirse ayrı ADR açılır.
 
 ## Seçenekler
 
@@ -51,7 +51,7 @@ Bu bir öneridir; karar kullanıcıya aittir.
 
 1. Holding şartnamesi: A, B, C veya D?
 2. B/C seçilirse: şirketler arası veri ayrımı satır bazlı mı (tek veritabanı), ayrı veritabanı mı?
-3. Leaver açıkları (JWT süresi, passkey/E2EE kaydı temizliği, devir akışı) şimdi mi yapılsın? Her biri küçük ve geri alınabilir bir dilimdir; veritabanı değişikliği gerekirse yedek ve geri alma planıyla gelir.
+3. Kalan iki açık (devir akışı, mover) bir sonraki dilim olarak yapılsın mı? JWT, passkey ve E2EE temizliği tamamlandı.
 4. Bordro, finans ve özlük dosyası bu ürünün **dışında** mı kalacak? (Gerçek kişisel veri ve mevzuat yükümlülüğü getirir.)
 
 ## Sonuçlar
