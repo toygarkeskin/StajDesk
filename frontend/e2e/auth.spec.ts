@@ -39,10 +39,10 @@ test.describe('Genel site ve giriş', () => {
     await page.getByLabel('E-posta').fill(email)
     for (let i = 1; i <= 5; i++) {
       await page.getByLabel('Parola', { exact: true }).fill('YanlisParola1')
-      await page.getByRole('button', { name: 'Giriş yap' }).click()
+      await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
       await expect(page.getByRole('alert')).toContainText('hatalıdır')
     }
-    await page.getByRole('button', { name: 'Giriş yap' }).click()
+    await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('Çok fazla deneme')
   })
 
@@ -51,7 +51,7 @@ test.describe('Genel site ve giriş', () => {
     await page.getByLabel('E-posta').fill(users.employee)
     await page.getByLabel('Parola', { exact: true }).fill(demoPassword())
     const since = Date.now()
-    await page.getByRole('button', { name: 'Giriş yap' }).click()
+    await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
     await expect(page.getByText('E-postanızı kontrol edin')).toBeVisible()
     await expect(page.getByText(/ca\*+@devoplus\.local/)).toBeVisible() // e-posta maskeli gösterilir
     await expect(page.getByRole('button', { name: /Yeniden gönder \(\d+ sn\)/ })).toBeDisabled() // bekleme süresi
@@ -81,7 +81,7 @@ test.describe('Genel site ve giriş', () => {
     await page.goto('/login')
     await page.getByLabel('E-posta').fill(users.newHire)
     await page.getByLabel('Parola', { exact: true }).fill(demoPassword())
-    await page.getByRole('button', { name: 'Giriş yap' }).click()
+    await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
     const alert = page.getByRole('alert')
     if (await alert.isVisible().catch(() => false)) test.skip(true, 'Bu demo hesabın parolası daha önceki bir çalıştırmada değiştirildi.')
     const since = Date.now() - 3000
