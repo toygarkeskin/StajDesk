@@ -41,6 +41,8 @@ const generators = {
   RABBITMQ_PASSWORD: () => token(24),
   REDIS_PASSWORD: () => token(24),
   JWT_KEY: () => token(48),
+  // Alan şifreleme anahtarı: tam 32 bayt, standart base64. KAYBEDİLİRSE şifreli veri geri getirilemez.
+  ENCRYPTION_KEY_1: () => randomBytes(32).toString('base64'),
   SEED_DEFAULT_PASSWORD: demoPassword,
 }
 const isUnset = (v) => !v || v.includes('CHANGE_ME')
@@ -79,9 +81,10 @@ const api = {
   },
   RabbitMq: { Port: 5673, User: env.RABBITMQ_USER, Password: env.RABBITMQ_PASSWORD },
   Jwt: { Key: env.JWT_KEY },
+  Encryption: { CurrentVersion: Number(env.ENCRYPTION_CURRENT_VERSION || 1), Keys: { 1: env.ENCRYPTION_KEY_1, ...(env.ENCRYPTION_KEY_2 ? { 2: env.ENCRYPTION_KEY_2 } : {}) } },
   Seed: { DefaultPassword: env.SEED_DEFAULT_PASSWORD },
 }
-const worker = { ConnectionStrings: api.ConnectionStrings, RabbitMq: api.RabbitMq }
+const worker = { ConnectionStrings: api.ConnectionStrings, RabbitMq: api.RabbitMq, Encryption: api.Encryption }
 for (const [project, content] of [['StajDesk.Api', api], ['StajDesk.Worker', worker]]) {
   const p = join(root, 'backend', 'src', project, 'appsettings.Local.json')
   if (existsSync(p) && !force) {
@@ -91,7 +94,12 @@ for (const [project, content] of [['StajDesk.Api', api], ['StajDesk.Worker', wor
       current.ConnectionStrings = { ...current.ConnectionStrings, Redis: content.ConnectionStrings.Redis }
       writeFileSync(p, JSON.stringify(current, null, 2) + '\n')
       console.log(`✓ ${project}/appsettings.Local.json: Redis parolası eklendi.`)
-    } else console.log(`• ${project}/appsettings.Local.json zaten var, korunuyor.`)
+    }
+    if (!current.Encryption?.Keys?.['1']) {
+      current.Encryption = content.Encryption
+      writeFileSync(p, JSON.stringify(current, null, 2) + '\n')
+      console.log(`✓ ${project}/appsettings.Local.json: şifreleme anahtarı eklendi.`)
+    } else if (current.ConnectionStrings?.Redis?.includes('password=')) console.log(`• ${project}/appsettings.Local.json zaten var, korunuyor.`)
     continue
   }
   writeFileSync(p, JSON.stringify({ '//': 'Yerel gizli değerler — depoya girmez (.gitignore). scripts/setup-secrets.mjs üretir.', ...content }, null, 2) + '\n')

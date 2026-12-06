@@ -5,6 +5,7 @@ using StajDesk.Api.Features;
 using StajDesk.Domain;
 using StajDesk.Infrastructure.Data;
 using StajDesk.Infrastructure.Messaging;
+using StajDesk.Infrastructure.Security;
 
 namespace StajDesk.Tests;
 
@@ -43,6 +44,11 @@ public sealed class TestWorld
     public User Agent { get; }
     public TicketCategory Category { get; }
     public Group SupportGroup { get; }
+
+    /// <summary>Yalnızca testler için sabit anahtar (gerçek anahtarlar ortam gizli değerlerinden gelir; depoda yoktur).</summary>
+    public static readonly FieldCrypto TestCrypto = new(new Dictionary<int, byte[]> { [1] = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray() }, 1);
+
+    static TestWorld() => FieldCryptoProvider.Configure(TestCrypto);
 
     public TestWorld()
     {

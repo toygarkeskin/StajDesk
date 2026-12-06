@@ -1,3 +1,4 @@
+using StajDesk.Infrastructure.Security;
 using Fido2NetLib;
 using Microsoft.AspNetCore.DataProtection;
 using System.Text;
@@ -273,6 +274,8 @@ if (!config.GetValue<bool>("SkipMigrations"))
         config["Seed:DefaultPassword"] ?? throw new InvalidOperationException("Seed:DefaultPassword tanımlı değil (ortam değişkeni Seed__DefaultPassword)."),
         storage.Root,
         config["Seed:OrganizationFile"]));
+    // Şifrelemeden önce yazılmış düz kayıtları ve eski anahtar sürümlerini geçerli anahtarla yeniden şifrele
+    await scope.ServiceProvider.GetRequiredService<FieldEncryptionMigrator>().RunAsync();
 }
 
 app.Run();

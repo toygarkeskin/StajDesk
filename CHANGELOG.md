@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- Kişisel veriler (telefon, hakkımda, doğum tarihi) veritabanında AES-256-GCM ile şifreli saklanır: alan başına HKDF ile türetilen anahtar, rastgele nonce, sürümlü anahtar (`enc:v1:…`) ve anahtar döndürme. Anahtar `ENCRYPTION_KEY_1` ortam değişkenindedir (`node scripts/setup-secrets.mjs` üretir); **kaybedilirse veri geri getirilemez, yedeğinizi veritabanı yedeğinden ayrı saklayın**. Mevcut kayıtlar açılışta otomatik şifrelenir (migration `EncryptPersonalData`: `users."BirthDate"` `date` → `text`; `Phone` ve `Bio` `text`). Denetim günlüğü bu alanların değerini artık yazmaz. Ayrıntı: `docs/guides/encryption.md`.
+
 ### Eklendi
 
 - Passkey (WebAuthn) ile giriş: giriş ekranında "Passkey ile giriş yap" (kullanıcı adı gerekmez), Profil › Parola ve güvenlik altında passkey ekleme/silme (en çok 10). Cihazda biyometrik/PIN doğrulaması zorunlu; sunucuya yalnızca açık anahtar kaydedilir. Meydan okuma sunucuda üretilir, 5 dakika geçerli ve tek kullanımlıktır; kaynak (origin) ve RP kimliği yapılandırmadan doğrulanır (`Auth:Passkey:RpId`, `Auth:Passkey:Origins`; varsayılan `Cors:Origins`). Parola ve e-posta kodu girişi alternatif olarak kalır. Veritabanı: `passkey_credentials`, `passkey_challenges` (yeni tablolar, ek yönlü migration `AddPasskeys`). Kütüphane: Fido2NetLib (`Fido2.AspNet`).
