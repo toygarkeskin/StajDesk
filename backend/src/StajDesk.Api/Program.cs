@@ -1,3 +1,4 @@
+using Fido2NetLib;
 using Microsoft.AspNetCore.DataProtection;
 using System.Text;
 using System.Text.Json;
@@ -114,6 +115,16 @@ builder.Services.AddScoped<FileStorage>();
 builder.Services.AddScoped<AccessScope>();
 builder.Services.Configure<LoginCodeOptions>(config.GetSection("Auth:LoginCode"));
 builder.Services.AddScoped<LoginCodeService>();
+// WebAuthn: RP kimliği ve izinli kaynaklar yapılandırmadan gelir (istekten değil); varsayılan CORS kaynaklarıdır.
+var passkeyOrigins = config.GetSection("Auth:Passkey:Origins").Get<string[]>() is { Length: > 0 } po ? po
+    : config.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"];
+builder.Services.AddSingleton<IFido2>(new Fido2(new Fido2Configuration
+{
+    RPID = config["Auth:Passkey:RpId"] ?? new Uri(passkeyOrigins[0]).Host,
+    RPName = "StajDesk",
+    Origins = passkeyOrigins.ToHashSet(),
+}));
+builder.Services.AddScoped<PasskeyService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<OrganizationService>();

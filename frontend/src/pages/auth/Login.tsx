@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Eye, EyeOff, LifeBuoy, LogIn, ShieldCheck, Workflow } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, KeyRound, LifeBuoy, LogIn, ShieldCheck, Workflow } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { Logo } from '@/components/layout'
 import { Field, Spinner } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
+import { loginWithPasskey, passkeyErrorMessage, passkeySupported } from '@/lib/passkey'
 import type { AuthResponse, LoginChallenge, LoginResult } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/store/auth'
@@ -33,6 +34,7 @@ export default function Login() {
   const [show, setShow] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched' })
 
   if (!bootstrapping && user) return <Navigate to={user.mustChangePassword ? '/set-password' : location.state?.from ?? '/'} replace />
@@ -50,6 +52,18 @@ export default function Login() {
       else if (res.auth) finish(res.auth)
     } catch (e) {
       setFormError(e instanceof ApiError ? e.message : 'Giriş yapılamadı.')
+    }
+  }
+
+  const onPasskey = async () => {
+    setFormError(null)
+    setPasskeyBusy(true)
+    try {
+      finish(await loginWithPasskey())
+    } catch (e) {
+      setFormError(e instanceof ApiError ? e.message : passkeyErrorMessage(e))
+    } finally {
+      setPasskeyBusy(false)
     }
   }
 
@@ -93,6 +107,11 @@ export default function Login() {
               </div>
             </Field>
             <button className="btn-primary h-10 w-full" disabled={isSubmitting}>{isSubmitting ? <Spinner /> : <LogIn className="h-4 w-4" />} Giriş yap</button>
+            {passkeySupported() && (
+              <button type="button" className="btn-secondary h-10 w-full" disabled={isSubmitting || passkeyBusy} onClick={onPasskey}>
+                {passkeyBusy ? <Spinner /> : <KeyRound className="h-4 w-4" />} Passkey ile giriş yap
+              </button>
+            )}
             <p className="text-center text-xs muted">Hesabınız yoksa İnsan Kaynakları ile iletişime geçiniz. Dışarıdan kayıt yapılamaz.</p>
           </form>
 

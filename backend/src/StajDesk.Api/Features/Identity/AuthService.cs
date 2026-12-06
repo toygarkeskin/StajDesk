@@ -15,7 +15,7 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Api.Features;
 
 public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtTokenService jwt, LoginRateLimiter limiter,
-    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, ILogger<AuthService> logger)
+    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, ILogger<AuthService> logger)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -62,6 +62,13 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     }
 
     public Task<LoginChallengeDto> ResendLoginCodeAsync(Guid challengeId, CancellationToken ct) => loginCodes.ResendAsync(challengeId, ct);
+
+    /// <summary>
+    /// Passkey ile giriş: kimlik doğrulama (sahiplik + cihazda biyometrik/PIN) PasskeyService'te tamamlanmıştır;
+    /// bu ikinci bir faktör sayıldığından e-posta doğrulama kodu istenmez.
+    /// </summary>
+    public async Task<(AuthResponse Response, string RefreshToken)> LoginWithPasskeyAsync(PasskeyLoginFinish req, string? ip, CancellationToken ct) =>
+        await CompleteLoginAsync(await passkeys.FinishLoginAsync(req, ct), ip, ct);
 
     private async Task<(AuthResponse Response, string RefreshToken)> CompleteLoginAsync(User user, string? ip, CancellationToken ct)
     {
