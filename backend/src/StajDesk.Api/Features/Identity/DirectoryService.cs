@@ -30,7 +30,7 @@ public class DirectoryService(AppDbContext db, TimeProvider clock)
         // Çalışan aramasında yalnızca iş iletişim bilgileri döner; doğum yılı, kimlik vb. özel veriler dönmez.
         return query.OrderBy(u => u.FirstName).ThenBy(u => u.LastName).ToPagedAsync(q, u => new DirectoryEntry(u.Id, u.FirstName + " " + u.LastName, u.Email, u.Phone,
             u.JobTitle == null ? null : u.JobTitle.Name, u.Department == null ? null : new DeptRef(u.Department.Id, u.Department.Name), u.Location,
-            u.Manager == null ? null : new Ref(u.Manager.Id, u.Manager.FirstName + " " + u.Manager.LastName), u.HireDate), ct);
+            u.Manager == null ? null : new Ref(u.Manager.Id, u.Manager.FirstName + " " + u.Manager.LastName), u.HireDate, u.PhotoFileId), ct);
     }
 
     /// <summary>Tek çalışanın iş iletişim bilgileri (ör. form tasarımcısında seçili onaylayıcıyı göstermek için).</summary>

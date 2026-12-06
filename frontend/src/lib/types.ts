@@ -30,7 +30,7 @@ export interface Me {
   id: string; firstName: string; lastName: string; fullName: string; email: string; employeeNo?: string | null
   department?: DeptRef | null; jobTitle?: string | null; manager?: Ref | null; phone?: string | null; birthDate?: string | null
   hireDate?: string | null; location?: string | null; bio?: string | null; employmentType: EmploymentType
-  roles: RoleRef[]; permissions: string[]; mustChangePassword: boolean
+  roles: RoleRef[]; permissions: string[]; mustChangePassword: boolean; photoFileId?: string | null
 }
 export interface AuthResponse { accessToken: string; expiresAt: string; user: Me }
 export interface LoginChallenge { challengeId: string; maskedEmail: string; expiresAt: string; resendAfterSeconds: number; codeLength: number; devMailboxUrl?: string | null }
@@ -78,14 +78,14 @@ export interface UserDetail {
   departmentId?: number | null; departmentName?: string | null; jobTitleId?: number | null; jobTitle?: string | null; manager?: Ref | null
   phone?: string | null; birthDate?: string | null; hireDate?: string | null; employmentType: EmploymentType; location?: string | null
   isActive: boolean; deactivatedAt?: string | null; deactivationReason?: string | null; mustChangePassword: boolean; lastLoginAt?: string | null; createdAt: string
-  roles: RoleRef[]; groups: string[]; assignedAssetCount: number; openTicketCount: number
+  roles: RoleRef[]; groups: string[]; assignedAssetCount: number; openTicketCount: number; photoFileId?: string | null
 }
 export interface AccountRequest {
   id: number; firstName: string; lastName: string; email: string; employeeNo?: string | null; department: DeptRef; jobTitle?: string | null; manager?: Ref | null
   startDate: string; employmentType: EmploymentType; phone?: string | null; note?: string | null; status: AccountRequestStatus; requestedBy: Ref; createdAt: string
   processedBy?: Ref | null; processedAt?: string | null; rejectReason?: string | null; createdUserId?: string | null
 }
-export interface DirectoryEntry { id: string; fullName: string; email: string; phone?: string | null; jobTitle?: string | null; department?: DeptRef | null; location?: string | null; manager?: Ref | null; hireDate?: string | null }
+export interface DirectoryEntry { id: string; fullName: string; email: string; phone?: string | null; jobTitle?: string | null; department?: DeptRef | null; location?: string | null; manager?: Ref | null; hireDate?: string | null; photoFileId?: string | null }
 export interface Birthday { id: string; fullName: string; jobTitle?: string | null; department?: string | null; month: number; day: number; isToday: boolean }
 export interface AuditLog { id: number; userId?: string | null; userName?: string | null; action: string; entityType: string; entityId?: string | null; changes?: string | null; ipAddress?: string | null; createdAt: string }
 

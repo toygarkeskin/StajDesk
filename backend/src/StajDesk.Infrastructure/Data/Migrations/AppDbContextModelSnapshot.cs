@@ -18,7 +18,7 @@ namespace StajDesk.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2102,6 +2102,9 @@ namespace StajDesk.Infrastructure.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("PhotoFileId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2118,6 +2121,8 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.HasIndex("JobTitleId");
 
                     b.HasIndex("ManagerId");
+
+                    b.HasIndex("PhotoFileId");
 
                     b.ToTable("users", (string)null);
                 });
@@ -2854,6 +2859,11 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.HasOne("StajDesk.Domain.User", "Manager")
                         .WithMany()
                         .HasForeignKey("ManagerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("StajDesk.Domain.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoFileId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Department");

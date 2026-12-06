@@ -44,7 +44,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         return new UserDetail(u.Id, u.FirstName, u.LastName, u.FullName, u.Email, u.EmployeeNo, u.DepartmentId, u.Department?.Name, u.JobTitleId, u.JobTitle?.Name,
             u.Manager is null ? null : new Ref(u.Manager.Id, u.Manager.FullName), u.Phone, u.BirthDate, u.HireDate, u.EmploymentType, u.Location,
             u.IsActive, u.DeactivatedAt, u.DeactivationReason, u.MustChangePassword, u.LastLoginAt, u.CreatedAt,
-            u.Roles.Select(r => new RoleRef(r.Role.Code, r.Role.Name)).ToList(), u.Groups.Select(g => g.Group.Name).ToList(), assets, tickets);
+            u.Roles.Select(r => new RoleRef(r.Role.Code, r.Role.Name)).ToList(), u.Groups.Select(g => g.Group.Name).ToList(), assets, tickets, u.PhotoFileId);
     }
 
     public async Task<CreatedUserResponse> CreateAsync(SaveUserRequest req, UserContext actor, CancellationToken ct)

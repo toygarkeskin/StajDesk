@@ -1,13 +1,52 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Building2, Mail, MapPin, MessageSquare, Phone } from 'lucide-react'
-import { useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Building2, Camera, Mail, MapPin, MessageSquare, Phone, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { useAuth } from '@/store/auth'
 import { Avatar, DefinitionList, Drawer, EmptyState, PageHeader, Pagination, QueryState, SearchInput } from '@/components/ui'
-import { api } from '@/lib/api'
+import { api, errorMessage, http } from '@/lib/api'
 import { fmt } from '@/lib/format'
 import { useDepartments } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
 import type { DirectoryEntry, Paged } from '@/lib/types'
+
+/** Yalnızca users.photo_manage (İK) yetkisi olanlara gösterilir; sunucu da aynı yetkiyi zorunlu kılar. */
+function PhotoActions({ person }: { person: DirectoryEntry }) {
+  const qc = useQueryClient()
+  const me = useAuth((s) => s.user)
+  const setUser = useAuth((s) => s.setUser)
+  const input = useRef<HTMLInputElement>(null)
+  const done = (fileId: string | null, msg: string) => {
+    qc.invalidateQueries({ queryKey: ['directory'] })
+    qc.invalidateQueries({ queryKey: ['directory-one'] })
+    if (me && me.id === person.id) setUser({ ...me, photoFileId: fileId })
+    toast.success(msg)
+  }
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const fd = new FormData()
+      fd.append('file', file)
+      const r = await http.put<{ data: { photoFileId: string } }>(`/users/${person.id}/photo`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+      return r.data.data.photoFileId
+    },
+    onSuccess: (id) => done(id, 'Fotoğraf güncellendi.'),
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const remove = useMutation({
+    mutationFn: () => api.del(`/users/${person.id}/photo`),
+    onSuccess: () => done(null, 'Fotoğraf kaldırıldı.'),
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  return (
+    <div className="mt-3 flex gap-2">
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Fotoğraf dosyası" data-testid="photo-input"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload.mutate(f) }} />
+      <button type="button" className="btn-secondary text-xs" disabled={upload.isPending} onClick={() => input.current?.click()}><Camera className="h-3.5 w-3.5" />{person.photoFileId ? 'Fotoğrafı değiştir' : 'Fotoğraf yükle'}</button>
+      {person.photoFileId && <button type="button" className="btn-secondary text-xs" disabled={remove.isPending} onClick={() => remove.mutate()}><Trash2 className="h-3.5 w-3.5" />Kaldır</button>}
+    </div>
+  )
+}
 
 export default function Directory() {
   const [sp, setSp] = useSearchParams()
@@ -20,6 +59,7 @@ export default function Directory() {
   const selectedId = sp.get('u')
   const selected = useQuery({ queryKey: ['directory-one', selectedId], queryFn: () => api.get<Paged<DirectoryEntry>>('/directory', { search: '', pageSize: 200 }).then((p) => p.items.find((x) => x.id === selectedId) ?? null), enabled: !!selectedId && !q.data?.items.some((x) => x.id === selectedId) })
   const person = q.data?.items.find((x) => x.id === selectedId) ?? selected.data ?? null
+  const canManagePhoto = useAuth((s) => s.user?.permissions.includes('users.photo_manage') ?? false)
 
   return (
     <div>
@@ -34,7 +74,7 @@ export default function Directory() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {d.items.map((p) => (
                 <button key={p.id} onClick={() => setSp({ u: p.id })} className="card flex items-center gap-3 p-4 text-left transition hover:shadow-pop">
-                  <Avatar name={p.fullName} size={44} />
+                  <Avatar name={p.fullName} size={44} userId={p.id} photoId={p.photoFileId} />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-ink-900 dark:text-white">{p.fullName}</span>
                     <span className="block truncate text-xs muted">{p.jobTitle}</span>
@@ -50,7 +90,8 @@ export default function Directory() {
       <Drawer open={!!person} onClose={() => setSp({})} title={person?.fullName ?? ''} subtitle={person?.jobTitle} width="max-w-md">
         {person && (
           <div>
-            <div className="flex flex-col items-center py-4 text-center"><Avatar name={person.fullName} size={80} /><div className="mt-3 text-lg font-bold text-ink-900 dark:text-white">{person.fullName}</div><div className="text-sm muted">{person.jobTitle}</div></div>
+            <div className="flex flex-col items-center py-4 text-center"><Avatar name={person.fullName} size={80} userId={person.id} photoId={person.photoFileId} /><div className="mt-3 text-lg font-bold text-ink-900 dark:text-white">{person.fullName}</div><div className="text-sm muted">{person.jobTitle}</div>
+              {canManagePhoto && <PhotoActions person={person} />}</div>
             <div className="mb-5 grid grid-cols-3 gap-2">
               <a href={`mailto:${person.email}`} className="btn-secondary flex-col gap-1 py-6 text-xs"><Mail className="h-4 w-4" />E-posta</a>
               {person.phone ? <a href={`tel:${person.phone.replace(/\s/g, '')}`} className="btn-secondary flex-col gap-1 py-6 text-xs"><Phone className="h-4 w-4" />Ara</a> : <span className="btn-secondary pointer-events-none flex-col gap-1 py-6 text-xs opacity-50"><Phone className="h-4 w-4" />Ara</span>}

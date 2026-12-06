@@ -22,7 +22,7 @@ public record RoleRef(string Code, string Name);
 
 public record MeDto(Guid Id, string FirstName, string LastName, string FullName, string Email, string? EmployeeNo, DeptRef? Department, string? JobTitle,
     Ref? Manager, string? Phone, DateOnly? BirthDate, DateOnly? HireDate, string? Location, string? Bio, EmploymentType EmploymentType,
-    IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Permissions, bool MustChangePassword);
+    IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Permissions, bool MustChangePassword, Guid? PhotoFileId);
 
 public record LoginRequest(string Email, string Password);
 
@@ -38,7 +38,7 @@ public record UserListItem(Guid Id, string FullName, string Email, string? Emplo
 public record UserDetail(Guid Id, string FirstName, string LastName, string FullName, string Email, string? EmployeeNo, int? DepartmentId, string? DepartmentName,
     int? JobTitleId, string? JobTitle, Ref? Manager, string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location,
     bool IsActive, DateTime? DeactivatedAt, string? DeactivationReason, bool MustChangePassword, DateTime? LastLoginAt, DateTime CreatedAt,
-    IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Groups, int AssignedAssetCount, int OpenTicketCount);
+    IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Groups, int AssignedAssetCount, int OpenTicketCount, Guid? PhotoFileId);
 
 public record SaveUserRequest(string FirstName, string LastName, string Email, string? EmployeeNo, int? DepartmentId, int? JobTitleId, Guid? ManagerId,
     string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location, List<string>? RoleCodes);
@@ -49,7 +49,7 @@ public record SetRolesRequest(List<string> RoleCodes);
 
 public record DeactivateRequest(string Reason);
 
-public record DirectoryEntry(Guid Id, string FullName, string Email, string? Phone, string? JobTitle, DeptRef? Department, string? Location, Ref? Manager, DateOnly? HireDate);
+public record DirectoryEntry(Guid Id, string FullName, string Email, string? Phone, string? JobTitle, DeptRef? Department, string? Location, Ref? Manager, DateOnly? HireDate, Guid? PhotoFileId);
 
 public record BirthdayEntry(Guid Id, string FullName, string? JobTitle, string? Department, int Month, int Day, bool IsToday);
 

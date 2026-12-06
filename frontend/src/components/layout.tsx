@@ -283,7 +283,7 @@ function UserMenu() {
   return (
     <div className="relative" ref={ref}>
       <button className="flex items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 hover:bg-ink-100 dark:hover:bg-white/[0.05]" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <Avatar name={user.fullName} size={30} />
+        <Avatar name={user.fullName} size={30} userId={user.id} photoId={user.photoFileId} />
         <span className="hidden text-left leading-tight md:block">
           <span className="block text-[13px] font-semibold text-ink-900 dark:text-white">{user.fullName}</span>
           <span className="block max-w-40 truncate text-[11px] muted">{user.jobTitle ?? roleLabel[user.roles[0]?.code]}</span>

@@ -60,6 +60,28 @@ public class FileStorage(IOptions<FileStorageOptions> options, AppDbContext db, 
         return stored;
     }
 
+    /// <summary>
+    /// SaveAsync'in sıkı doğrulamasını kullanır, ek olarak yalnızca verilen uzantılara izin verir ve boyutu <paramref name="maxBytes"/> ile sınırlar.
+    /// Profil fotoğrafı gibi tek amaçlı yüklemeler için.
+    /// </summary>
+    public Task<StoredFile> SaveImageAsync(IFormFile file, Guid uploaderId, long maxBytes, CancellationToken ct)
+    {
+        var ext = Path.GetExtension(file.FileName);
+        if (!ImageExtensions.Contains(ext)) throw AppException.BadRequest("Yalnızca PNG, JPG veya WEBP yüklenebilir.");
+        if (file.Length > maxBytes) throw AppException.BadRequest($"Fotoğraf en fazla {maxBytes / 1024 / 1024} MB olabilir.");
+        return SaveAsync(file, uploaderId, ct);
+    }
+
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp" };
+
+    /// <summary>Kaydı ve diskteki dosyayı siler (kayıt SaveChanges ile kalıcı olur). Dosya yoksa sessizce geçer.</summary>
+    public void Delete(StoredFile file)
+    {
+        var full = Path.GetFullPath(Path.Combine(Root, file.StoragePath));
+        if (full.StartsWith(Root, StringComparison.OrdinalIgnoreCase) && File.Exists(full)) File.Delete(full);
+        db.Files.Remove(file);
+    }
+
     public Stream Open(StoredFile file)
     {
         var full = Path.GetFullPath(Path.Combine(Root, file.StoragePath));
