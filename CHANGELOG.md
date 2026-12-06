@@ -24,12 +24,19 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Değişti
 
+- **Düzen:** İçerik, menü ve üst çubuktan kalan genişliği kullanır (1500 px sınırı kalktı; üst sınır 2400 px). Ana sayfa kartları tek, dengeli ızgarada: satırlar kenardan kenara dolar, satırdaki kartlar eşit yükseklikte olur, son satırdaki boş sütun kapanır.
+- **Koyu tema:** OLED esintili derin siyah zemin ve katmanlı yüzeyler (zemin, kenar çubuğu, kart, yükseltilmiş yüzey); marka kırmızısı aynen korundu. Üst çubuğun altında ince gradient ayırıcı, aktif menü öğesinde ve karşılama kartında 1 px gradient kenarlık, tıklanabilir kartlarda hover/odak parıltısı.
+- **Sol menü:** daraltılmışken ikon ipuçları hover ve klavye odağında görünür; `aria-expanded`; mobil çekmece Escape ile kapanır, odağı yönetir ve Tab ile dışına çıkılamaz.
+
 - Tanıtım sayfası canlı: haber, banner, ilan ve etkinlikler dakikada bir, hava durumu 10 dakikada bir kendiliğinden yenilenir.
 - Bağımlılıklar güncellendi: 10 NuGet paketi, 8 GitHub Actions eylemi (küçük sürümler).
 
 - API, Domain ve Worker kodu özellik klasörlerine ayrıldı; her dosyada tek tip.
 
 ### Düzeltildi
+
+- Masaüstünde menü daraltılmışsa telefondaki menü çekmecesi etiketsiz (yalnızca ikon) açılıyordu.
+- Koyu temada menü grup başlıkları ve form placeholder'ları WCAG AA kontrastının altındaydı (3,4–4,0); artık ≥ 5,1.
 
 - Edge'de parola kutusunda tarayıcının kendi göz düğmesi uygulamanınkiyle birlikte görünüyordu.
 - Demo verisindeki izin başvurusu özeti, hesaplanan iş günüyle uyuşmuyordu.

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlarmClock, AppWindow, Boxes, Cake, CalendarDays, ClipboardCheck, FileStack, Inbox, LifeBuoy, ListChecks, Megaphone, Phone, Pin, Plus, ShieldAlert, Trophy, UserPlus, Users, Wallet } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { BalancedGrid } from '@/components/BalancedGrid'
 import { DonutChart, TrendChart } from '@/components/charts'
 import { Avatar, Badge, Card, EmptyState, ErrorState, Progress, Skeleton, StatCard } from '@/components/ui'
 import { api } from '@/lib/api'
@@ -23,8 +24,8 @@ export default function Dashboard() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-28 rounded-2xl" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
-        <div className="grid gap-6 xl:grid-cols-3"><Skeleton className="h-80 xl:col-span-2" /><Skeleton className="h-80" /></div>
+        <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-[1_1_15rem]">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"><Skeleton className="h-80 md:col-span-2" /><Skeleton className="h-80" /><Skeleton className="h-80" /></div>
       </div>
     )
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={q.refetch} />
@@ -34,8 +35,10 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Karşılama ve profil şeridi */}
-      <section className="card relative overflow-hidden p-6">
-        <div className="absolute -top-24 -right-16 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" />
+      <section className="card gradient-border relative p-6">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
+          <div className="absolute -top-24 -right-16 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" />
+        </div>
         <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
             <Avatar name={d.profile.fullName} size={56} />
@@ -49,12 +52,13 @@ export default function Dashboard() {
             <Link to="/tickets/new" className="btn-primary"><Plus className="h-4 w-4" /> Destek talebi</Link>
             <Link to="/apps/leave" className="btn-secondary"><CalendarDays className="h-4 w-4" /> İzin talebi</Link>
             <Link to="/apps" className="btn-secondary"><AppWindow className="h-4 w-4" /> Uygulamalar</Link>
+            {!d.inventory && <Link to="/inventory" className="btn-secondary"><Boxes className="h-4 w-4" /> Zimmetim</Link>}
           </div>
         </div>
       </section>
 
       {/* Kişisel özet */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-[1_1_15rem]">
         <div className="card p-4">
           <div className="flex items-start justify-between">
             <div><div className="text-xs font-medium muted">Yıllık izin bakiyesi</div><div className="mt-1.5 font-display text-2xl font-bold text-ink-900 dark:text-white">{fmt.number(d.leave.remaining, 1)} <span className="text-sm font-medium muted">/ {fmt.number(leaveTotal, 1)} gün</span></div></div>
@@ -70,7 +74,7 @@ export default function Dashboard() {
 
       {/* Yetkiye göre operasyonel kartlar */}
       {d.support && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-[1_1_15rem]">
           <StatCard label="Kuyruktaki açık talepler" value={d.support.queueOpen} icon={<Inbox className="h-4 w-4" />} onClick={() => nav('/tickets?scope=active')} />
           <StatCard label="Atanmamış" value={d.support.unassigned} icon={<Users className="h-4 w-4" />} tone="amber" onClick={() => nav('/tickets?scope=unassigned')} />
           <StatCard label="SLA aşımı" value={d.support.overdue} icon={<AlarmClock className="h-4 w-4" />} tone="red" onClick={() => nav('/tickets?scope=overdue')} />
@@ -79,10 +83,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
+      <BalancedGrid>
           {d.ticketStats && (
-            <Card title="Talep eğilimi (son 14 gün)" actions={<span className="text-xs muted">{d.ticketStats.scope}</span>}>
+            <Card span={2} title="Talep eğilimi (son 14 gün)" actions={<span className="text-xs muted">{d.ticketStats.scope}</span>}>
               <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div><div className="text-xs muted">SLA uyumu</div><div className="font-display text-xl font-bold text-ink-900 dark:text-white">%{d.ticketStats.slaCompliance}</div></div>
                 <div><div className="text-xs muted">Ort. çözüm süresi</div><div className="font-display text-xl font-bold text-ink-900 dark:text-white">{fmt.hours(d.ticketStats.avgResolutionHours)}</div></div>
@@ -92,8 +95,11 @@ export default function Dashboard() {
               <TrendChart data={d.ticketStats.trend} height={230} />
             </Card>
           )}
+          {d.ticketStats && (
+            <Card title="Durum dağılımı" bodyClass="flex items-center p-5"><div className="w-full"><DonutChart data={d.ticketStats.byStatus.map((s) => ({ ...s, color: ({ Open: '#0ea5e9', InProgress: '#8b5cf6', Pending: '#f59e0b', Resolved: '#10b981', Closed: '#94a3b8' } as Record<string, string>)[s.key] }))} height={150} /></div></Card>
+          )}
 
-          <Card title="Son talepler" actions={<Link to="/tickets" className="text-xs font-semibold text-brand-600 dark:text-brand-400">Tümü →</Link>} bodyClass="">
+          <Card span={2} title="Son talepler" actions={<Link to="/tickets" className="text-xs font-semibold text-brand-600 dark:text-brand-400">Tümü →</Link>} bodyClass="">
             {d.recentTickets.length === 0 ? (
               <EmptyState title="Henüz talebiniz yok" description="Bir sorun yaşadığınızda destek ekibine talep açabilirsiniz." action={<Link className="btn-primary" to="/tickets/new">Talep aç</Link>} />
             ) : (
@@ -116,20 +122,6 @@ export default function Dashboard() {
             )}
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card title="Görevlerim" actions={<Link to="/tasks" className="text-xs font-semibold text-brand-600 dark:text-brand-400">Panoya git →</Link>} bodyClass="">
-              {d.tasks.length === 0 ? <EmptyState icon={<ListChecks className="h-5 w-5" />} title="Açık göreviniz yok" /> : (
-                <ul className="divide-y divide-ink-100 dark:divide-white/[0.05]">
-                  {d.tasks.map((t) => (
-                    <li key={t.id} className="flex items-center gap-3 px-5 py-3">
-                      <span className={cn('h-2 w-2 shrink-0 rounded-full', t.isOverdue ? 'bg-red-500' : 'bg-ink-300 dark:bg-ink-600')} />
-                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink-900 dark:text-white">{t.title}</span><span className="block text-xs muted">{t.projectName ?? 'Kişisel'} · {t.dueDate ? fmt.date(t.dueDate) : 'Tarihsiz'}</span></span>
-                      <Badge tone={taskStatusMeta[t.status].tone}>{taskStatusMeta[t.status].label}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
             <Card title="Duyurular" actions={<Link to="/announcements" className="text-xs font-semibold text-brand-600 dark:text-brand-400">Tümü →</Link>} bodyClass="">
               {d.announcements.length === 0 ? <EmptyState icon={<Megaphone className="h-5 w-5" />} title="Duyuru yok" /> : (
                 <ul className="divide-y divide-ink-100 dark:divide-white/[0.05]">
@@ -143,13 +135,19 @@ export default function Dashboard() {
                 </ul>
               )}
             </Card>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          {d.ticketStats && (
-            <Card title="Durum dağılımı"><DonutChart data={d.ticketStats.byStatus.map((s) => ({ ...s, color: ({ Open: '#0ea5e9', InProgress: '#8b5cf6', Pending: '#f59e0b', Resolved: '#10b981', Closed: '#94a3b8' } as Record<string, string>)[s.key] }))} height={150} /></Card>
-          )}
+            <Card title="Görevlerim" actions={<Link to="/tasks" className="text-xs font-semibold text-brand-600 dark:text-brand-400">Panoya git →</Link>} bodyClass="">
+              {d.tasks.length === 0 ? <EmptyState icon={<ListChecks className="h-5 w-5" />} title="Açık göreviniz yok" /> : (
+                <ul className="divide-y divide-ink-100 dark:divide-white/[0.05]">
+                  {d.tasks.map((t) => (
+                    <li key={t.id} className="flex items-center gap-3 px-5 py-3">
+                      <span className={cn('h-2 w-2 shrink-0 rounded-full', t.isOverdue ? 'bg-red-500' : 'bg-ink-300 dark:bg-ink-600')} />
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink-900 dark:text-white">{t.title}</span><span className="block text-xs muted">{t.projectName ?? 'Kişisel'} · {t.dueDate ? fmt.date(t.dueDate) : 'Tarihsiz'}</span></span>
+                      <Badge tone={taskStatusMeta[t.status].tone}>{taskStatusMeta[t.status].label}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
           {d.team && (
             <Card title="Ekibim">
               <div className="grid grid-cols-3 gap-3 text-center">
@@ -235,11 +233,7 @@ export default function Dashboard() {
               </ul>
             </Card>
           )}
-          {d.inventory === undefined || d.inventory === null ? (
-            <Link to="/inventory" className="card flex items-center gap-3 p-4 hover:border-brand-300/60"><Boxes className="h-5 w-5 text-brand-600" /><span className="text-sm font-medium">Zimmetimdeki cihazlar</span></Link>
-          ) : null}
-        </div>
-      </div>
+      </BalancedGrid>
     </div>
   )
 }

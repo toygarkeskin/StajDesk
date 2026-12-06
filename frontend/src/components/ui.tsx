@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { api, errorMessage } from '@/lib/api'
 import { ConfirmCtx, type ConfirmOpts } from './confirm'
+import { useEscape } from './useEscape'
 import { fmt } from '@/lib/format'
 import type { DirectoryEntry, FileDto, Paged } from '@/lib/types'
 import { avatarColor, cn } from '@/lib/utils'
@@ -54,16 +55,18 @@ export function PageHeader({ title, description, actions, back }: { title: strin
   )
 }
 
-export function Card({ title, actions, children, className, bodyClass, footer }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; footer?: ReactNode }) {
+export function Card({ title, actions, children, className, bodyClass, footer, span }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; footer?: ReactNode; span?: number }) {
   return (
-    <section className={cn('card', className)}>
+    // span: BalancedGrid içinde kaç sütun kaplayacağı (ızgara dışında kullanılmaz)
+    <section className={cn('card flex flex-col', className)} style={span ? { gridColumn: `span ${span} / span ${span}` } : undefined}>
       {(title || actions) && (
         <header className="card-header">
           <h2 className="card-title">{title}</h2>
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={cn(bodyClass ?? 'p-5')}>{children}</div>
+      {/* flex-1: kart ızgarada satır yüksekliğine uzatıldığında gövde boşluğu kendisi alır, altta ölü şerit kalmaz */}
+      <div className={cn('min-w-0 flex-1', bodyClass ?? 'p-5')}>{children}</div>
       {footer && <footer className="border-t border-ink-100 px-5 py-3 dark:border-white/[0.06]">{footer}</footer>}
     </section>
   )
@@ -72,7 +75,7 @@ export function Card({ title, actions, children, className, bodyClass, footer }:
 export function StatCard({ label, value, hint, icon, tone = 'brand', onClick }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; tone?: Tone; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick}
-      className={cn('card flex w-full items-start justify-between gap-3 p-4 text-left transition', onClick && 'cursor-pointer hover:border-brand-300/60 dark:hover:border-brand-400/30')}>
+      className={cn('card flex w-full items-start justify-between gap-3 p-4 text-left transition', onClick && 'glow cursor-pointer hover:border-brand-300/60 dark:hover:border-brand-400/30')}>
       <div className="min-w-0">
         <div className="text-xs font-medium muted">{label}</div>
         <div className="mt-1.5 font-display text-2xl font-bold text-ink-900 dark:text-white">{value}</div>
@@ -250,33 +253,6 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
 }
 
 // ---------------------------------------------------------------- Katmanlar
-/**
- * Açık katman yığını: iç içe modal/çekmecede Escape yalnızca en üsttekini kapatır ve gövde kaydırma kilidi
- * son katman kapanana kadar korunur (sıra karışsa bile kilit takılı kalmaz).
- */
-const layerStack: symbol[] = []
-
-function useEscape(onClose: () => void, open: boolean) {
-  const closeRef = useRef(onClose)
-  useEffect(() => { closeRef.current = onClose }, [onClose])
-  useEffect(() => {
-    if (!open) return
-    const id = Symbol('layer')
-    layerStack.push(id)
-    document.body.style.overflow = 'hidden'
-    const h = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || layerStack[layerStack.length - 1] !== id) return
-      e.stopPropagation()
-      closeRef.current()
-    }
-    window.addEventListener('keydown', h)
-    return () => {
-      window.removeEventListener('keydown', h)
-      layerStack.splice(layerStack.indexOf(id), 1)
-      if (layerStack.length === 0) document.body.style.overflow = ''
-    }
-  }, [open])
-}
 
 export function Modal({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' }) {
   useEscape(onClose, open)
@@ -284,7 +260,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className={cn('relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-pop animate-in sm:rounded-2xl dark:bg-ink-900 dark:ring-1 dark:ring-white/10',
+      <div className={cn('relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-pop animate-in sm:rounded-2xl dark:bg-ink-850 dark:ring-1 dark:ring-white/10',
         size === 'sm' ? 'sm:max-w-md' : size === 'lg' ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
         <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4 dark:border-white/[0.07]">
           <h3 className="text-base font-semibold">{title}</h3>
@@ -304,7 +280,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
   return createPortal(
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink-950/40 backdrop-blur-[1px]" onClick={onClose} />
-      <aside className={cn('absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-pop animate-drawer dark:bg-ink-900 dark:ring-1 dark:ring-white/10', width)}>
+      <aside className={cn('absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-pop animate-drawer dark:bg-ink-850 dark:ring-1 dark:ring-white/10', width)}>
         <div className="flex items-start justify-between gap-3 border-b border-ink-100 px-5 py-4 dark:border-white/[0.07]">
           <div className="min-w-0">
             <h3 className="truncate text-base font-semibold">{title}</h3>
