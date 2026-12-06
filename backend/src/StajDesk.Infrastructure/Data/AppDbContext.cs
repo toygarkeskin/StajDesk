@@ -2,12 +2,22 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using StajDesk.Domain;
+using StajDesk.Infrastructure.Security;
 
 namespace StajDesk.Infrastructure.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    private static ValueConverter<string?, string> EncryptedString(string context) =>
+        new(v => FieldCryptoProvider.Current.Encrypt(v!, context), v => FieldCryptoProvider.Current.Decrypt(v, context));
+
+    /// <summary>Tarih ISO biçiminde (yyyy-MM-dd) şifrelenir. Henüz şifrelenmemiş eski kayıt (düz "yyyy-MM-dd") da okunur.</summary>
+    private static ValueConverter<DateOnly, string> EncryptedDate(string context) =>
+        new(v => FieldCryptoProvider.Current.Encrypt(v.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), context),
+            v => DateOnly.ParseExact(FieldCryptoProvider.Current.Decrypt(v, context), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
     // Organizasyon ve kimlik
     public DbSet<User> Users => Set<User>();
     public DbSet<Department> Departments => Set<Department>();
@@ -135,9 +145,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.FirstName).HasMaxLength(60);
             e.Property(x => x.LastName).HasMaxLength(60);
             e.Property(x => x.Email).HasMaxLength(200);
-            e.Property(x => x.Phone).HasMaxLength(30);
+            // Kişisel veriler (KVKK): uygulama katmanında AES-256-GCM ile şifreli saklanır. Uzunluk sınırı doğrulayıcılarda (30/500) uygulanır.
+            e.Property(x => x.Phone).HasConversion(EncryptedString("User.Phone"));
             e.Property(x => x.Location).HasMaxLength(120);
-            e.Property(x => x.Bio).HasMaxLength(500);
+            e.Property(x => x.Bio).HasConversion(EncryptedString("User.Bio"));
+            e.Property(x => x.BirthDate).HasConversion(EncryptedDate("User.BirthDate")).HasColumnType("text");
             e.Property(x => x.DeactivationReason).HasMaxLength(300);
             e.Property(x => x.EmploymentType).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => x.Email).IsUnique();

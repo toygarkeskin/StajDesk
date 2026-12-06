@@ -17,6 +17,11 @@ x-dotnet-env: &dotnet-env
   RabbitMq__Password: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD tanımlı değil, önce node scripts/setup-secrets.mjs çalıştırın}
   ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:?REDIS_PASSWORD tanımlı değil, önce node scripts/setup-secrets.mjs çalıştırın}
   Seq__ServerUrl: http://seq:80
+  # Alan şifreleme anahtarları (base64, 32 bayt). Kaybedilirse şifreli kişisel veriler (telefon, doğum tarihi, hakkımda) geri getirilemez: yedekleyin.
+  # Döndürme: yeni anahtarı ENCRYPTION_KEY_2'ye yazın, ENCRYPTION_CURRENT_VERSION=2 yapın; eski anahtar silinmez. Ayrıntı: docs/guides/encryption.md
+  Encryption__Keys__1: ${ENCRYPTION_KEY_1:?ENCRYPTION_KEY_1 tanımlı değil, önce node scripts/setup-secrets.mjs çalıştırın}
+  Encryption__Keys__2: ${ENCRYPTION_KEY_2:-}
+  Encryption__CurrentVersion: ${ENCRYPTION_CURRENT_VERSION:-1}
 
 services:
   postgres:

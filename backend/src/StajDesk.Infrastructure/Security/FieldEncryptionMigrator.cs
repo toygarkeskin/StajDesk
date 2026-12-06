@@ -1,0 +1,50 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using StajDesk.Domain;
+using StajDesk.Infrastructure.Data;
+
+namespace StajDesk.Infrastructure.Security;
+
+/// <summary>
+/// Düz kalmış (şifrelemeden önce yazılmış) ya da eski anahtar sürümüyle şifrelenmiş kişisel verileri geçerli sürümle yeniden şifreler.
+/// Açılışta çalışır; yapılacak iş yoksa hiçbir şey yazmaz. Tekrar çalıştırmak güvenlidir (idempotent) ve kesintiye uğrarsa kaldığı yerden sürer:
+/// bir satırın yazımı atomiktir, okuma ise hem düz hem şifreli değeri çözer.
+/// </summary>
+public class FieldEncryptionMigrator(AppDbContext db, FieldCrypto crypto, ILogger<FieldEncryptionMigrator> logger)
+{
+    private const int Batch = 200;
+
+    /// <returns>Yeniden şifrelenen kullanıcı sayısı.</returns>
+    public async Task<int> RunAsync(CancellationToken ct = default)
+    {
+        var current = $"{FieldCrypto.Prefix}{crypto.CurrentVersion}:%";
+        var total = 0;
+        while (true)
+        {
+            // Kimlikler ham SQL ile seçilir: dönüştürücü ham değeri (sürüm önekini) görmemizi engeller.
+            var ids = await db.Database.SqlQuery<Guid>($"""
+                SELECT "Id" AS "Value" FROM users
+                WHERE ("Phone" IS NOT NULL AND "Phone" NOT LIKE {current})
+                   OR ("Bio" IS NOT NULL AND "Bio" NOT LIKE {current})
+                   OR ("BirthDate" IS NOT NULL AND "BirthDate" NOT LIKE {current})
+                ORDER BY "Id" LIMIT {Batch}
+                """).ToListAsync(ct);
+            if (ids.Count == 0) break;
+
+            var users = await db.Users.Where(u => ids.Contains(u.Id)).ToListAsync(ct);
+            foreach (var u in users)
+            {
+                // Değer değişmediği için denetim günlüğüne yazılmaz; yalnızca saklanan biçim yenilenir.
+                if (u.Phone is not null) db.Entry(u).Property(x => x.Phone).IsModified = true;
+                if (u.Bio is not null) db.Entry(u).Property(x => x.Bio).IsModified = true;
+                if (u.BirthDate is not null) db.Entry(u).Property(x => x.BirthDate).IsModified = true;
+            }
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+            total += users.Count;
+            if (users.Count == 0) break; // seçilen satırlar yüklenemediyse sonsuz döngüden kaçın
+        }
+        if (total > 0) logger.LogInformation("Kişisel veri alanları v{Version} anahtarıyla şifrelendi: {Count} kullanıcı", crypto.CurrentVersion, total);
+        return total;
+    }
+}

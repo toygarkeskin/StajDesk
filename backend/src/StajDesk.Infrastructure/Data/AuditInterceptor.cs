@@ -13,6 +13,8 @@ namespace StajDesk.Infrastructure.Data;
 public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider clock) : SaveChangesInterceptor
 {
     private static readonly HashSet<string> Sensitive = ["PasswordHash", "TokenHash", "ReplacedByHash", "FailedLoginCount", "UpdatedAt", "CreatedAt"];
+    // Alan düzeyinde şifreli kişisel veriler: değerleri (eski/yeni) denetim günlüğüne düz metin olarak yazılmaz; yalnızca "değişti" bilgisi tutulur.
+    private static readonly HashSet<string> Encrypted = ["Phone", "Bio", "BirthDate"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
@@ -44,6 +46,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider cloc
                 if (Sensitive.Contains(p.Metadata.Name)) continue;
                 if (entry.State == EntityState.Modified && (!p.IsModified || Equals(p.OriginalValue, p.CurrentValue))) continue;
                 if (entry.State == EntityState.Added && p.CurrentValue is null) continue;
+                if (entry.Entity is User && Encrypted.Contains(p.Metadata.Name)) { changes[p.Metadata.Name] = "(encrypted)"; continue; }
                 changes[p.Metadata.Name] = entry.State switch
                 {
                     EntityState.Modified => new { from = p.OriginalValue, to = p.CurrentValue },
