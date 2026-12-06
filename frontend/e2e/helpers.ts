@@ -52,7 +52,7 @@ export async function login(page: Page, email: string, password = demoPassword()
   await page.getByLabel('E-posta').fill(email)
   await page.getByLabel('Parola', { exact: true }).fill(password)
   const since = Date.now()
-  await page.getByRole('button', { name: 'Giriş yap' }).click()
+  await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
   await expect(page.getByText('E-postanızı kontrol edin')).toBeVisible()
   const code = await waitForLoginCode(page.request, email, since)
   await page.getByLabel('1. hane').fill(code) // tek kutuya tüm kod: otomatik doldurma gibi dağıtılır ve gönderilir
