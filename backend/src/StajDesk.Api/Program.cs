@@ -126,6 +126,7 @@ builder.Services.AddSingleton<IFido2>(new Fido2(new Fido2Configuration
     Origins = passkeyOrigins.ToHashSet(),
 }));
 builder.Services.AddScoped<PasskeyService>();
+builder.Services.AddScoped<E2eeService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<OrganizationService>();

@@ -67,6 +67,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Survey> Surveys => Set<Survey>();
     public DbSet<SurveyResponse> SurveyResponses => Set<SurveyResponse>();
     public DbSet<DirectMessage> Messages => Set<DirectMessage>();
+    public DbSet<E2eeDevice> E2eeDevices => Set<E2eeDevice>();
+    public DbSet<E2eeOneTimeKey> E2eeOneTimeKeys => Set<E2eeOneTimeKey>();
+    public DbSet<E2eeMessage> E2eeMessages => Set<E2eeMessage>();
+    public DbSet<E2eeEnvelope> E2eeEnvelopes => Set<E2eeEnvelope>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<WorkTask> Tasks => Set<WorkTask>();
@@ -491,6 +495,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Answers).HasColumnType("jsonb");
             e.HasIndex(x => new { x.SurveyId, x.RespondentHash }).IsUnique();
             e.HasOne(x => x.Survey).WithMany(s => s.Responses).HasForeignKey(x => x.SurveyId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<E2eeDevice>(e =>
+        {
+            e.ToTable("e2ee_devices");
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.IdentityKey).HasMaxLength(64);
+            e.Property(x => x.SigningKey).HasMaxLength(64);
+            e.HasIndex(x => x.IdentityKey).IsUnique();
+            e.HasIndex(x => x.UserId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<E2eeOneTimeKey>(e =>
+        {
+            e.ToTable("e2ee_one_time_keys");
+            e.Property(x => x.KeyId).HasMaxLength(32);
+            e.Property(x => x.PublicKey).HasMaxLength(64);
+            e.Property(x => x.ClaimedAt).IsConcurrencyToken();
+            e.HasIndex(x => new { x.DeviceId, x.KeyId }).IsUnique();
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<E2eeMessage>(e =>
+        {
+            e.ToTable("e2ee_messages");
+            e.HasIndex(x => new { x.SenderId, x.RecipientId, x.CreatedAt });
+            e.HasIndex(x => new { x.RecipientId, x.ReadAt });
+            e.HasOne(x => x.Sender).WithMany().HasForeignKey(x => x.SenderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Recipient).WithMany().HasForeignKey(x => x.RecipientId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<E2eeEnvelope>(e =>
+        {
+            e.ToTable("e2ee_envelopes");
+            e.Property(x => x.Ciphertext).HasMaxLength(20000);
+            e.HasIndex(x => new { x.MessageId, x.TargetDeviceId }).IsUnique();
+            e.HasIndex(x => x.TargetDeviceId);
+            e.HasOne(x => x.Message).WithMany(m => m.Envelopes).HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<DirectMessage>(e =>
         {

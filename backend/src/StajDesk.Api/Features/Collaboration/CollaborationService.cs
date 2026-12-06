@@ -333,16 +333,12 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
             .OrderByDescending(m => m.CreatedAt).Take(200).Select(m => new MessageDto(m.Id, m.SenderId, m.Body, m.CreatedAt, m.ReadAt)).ToListAsync(ct)).OrderBy(m => m.CreatedAt).ToList();
     }
 
-    public async Task<MessageDto> SendAsync(SendMessageRequest req, UserContext me, CancellationToken ct)
-    {
-        if (req.RecipientId == me.Id) throw AppException.BadRequest("Kendinize mesaj gönderemezsiniz.");
-        if (!await db.Users.AnyAsync(u => u.Id == req.RecipientId && u.IsActive, ct)) throw AppException.NotFound("Alıcı");
-        var m = new DirectMessage { SenderId = me.Id, RecipientId = req.RecipientId, Body = req.Body.Trim(), CreatedAt = Now };
-        db.Messages.Add(m);
-        events.Enqueue(new DirectNotificationEvent([req.RecipientId], "Yeni mesaj", $"{me.Name}: {(m.Body.Length > 80 ? m.Body[..80] + "…" : m.Body)}", "message", $"/messages?u={me.Id}") { ActorId = me.Id, ActorName = me.Name });
-        await db.SaveChangesAsync(ct);
-        return new MessageDto(m.Id, m.SenderId, m.Body, m.CreatedAt, null);
-    }
+    /// <summary>
+    /// Düz metin gönderim kapatıldı: yeni mesajlar yalnızca uçtan uca şifreli gider (api/e2ee/messages), böylece
+    /// istemci ya da başka bir API kullanıcısı sessizce şifresiz yola düşemez. Eski düz metin sohbetler salt okunur kalır.
+    /// </summary>
+    public Task<MessageDto> SendAsync(SendMessageRequest req, UserContext me, CancellationToken ct) =>
+        throw new AppException(System.Net.HttpStatusCode.Gone, "Düz metin mesaj gönderimi kapatıldı; mesajlar uçtan uca şifreli gönderilir.", "PLAINTEXT_DISABLED");
 
     public Task<int> UnreadMessagesAsync(Guid userId, CancellationToken ct) => db.Messages.CountAsync(m => m.RecipientId == userId && m.ReadAt == null, ct);
 

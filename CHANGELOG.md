@@ -7,6 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Güvenlik
 
+- **Uçtan uca şifreli birebir mesajlaşma** (Olm / Double Ratchet, `@matrix-org/olm`): mesajlar tarayıcıda şifrelenir, yalnızca alıcının cihazlarında çözülür; sunucu içeriği göremez, yalnızca kimin kime ne zaman yazdığını bilir. Çoklu cihaz, tek kullanımlık anahtarlar, cihaz kaldırma ve karşılaştırma için güvenlik kodları (Güvenlik paneli). Düz metin gönderim kapatıldı (`POST /api/messages` → 410); eski mesajlar salt okunur ve "şifresiz (eski)" etiketlidir. **Yeni eklenen cihaz eski şifreli mesajları okuyamaz.** CSP'ye yalnızca WebAssembly için `'wasm-unsafe-eval'` eklendi (`eval` yok). Veritabanı: `e2ee_devices`, `e2ee_one_time_keys`, `e2ee_messages`, `e2ee_envelopes` (yeni tablolar, ek yönlü migration `AddE2ee`). Ayrıntı ve sınırlar: `docs/guides/e2ee.md`.
 - Kişisel veriler (telefon, hakkımda, doğum tarihi) veritabanında AES-256-GCM ile şifreli saklanır: alan başına HKDF ile türetilen anahtar, rastgele nonce, sürümlü anahtar (`enc:v1:…`) ve anahtar döndürme. Anahtar `ENCRYPTION_KEY_1` ortam değişkenindedir (`node scripts/setup-secrets.mjs` üretir); **kaybedilirse veri geri getirilemez, yedeğinizi veritabanı yedeğinden ayrı saklayın**. Mevcut kayıtlar açılışta otomatik şifrelenir (migration `EncryptPersonalData`: `users."BirthDate"` `date` → `text`; `Phone` ve `Bio` `text`). Denetim günlüğü bu alanların değerini artık yazmaz. Ayrıntı: `docs/guides/encryption.md`.
 
 ### Eklendi
