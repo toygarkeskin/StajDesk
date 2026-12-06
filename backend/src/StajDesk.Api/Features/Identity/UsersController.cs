@@ -33,6 +33,10 @@ public class UsersController(UserService users) : ApiController
     [HasPermission(Permissions.UsersManage, Permissions.RolesManage), HttpPut("{id:guid}/roles")]
     public async Task<IActionResult> SetRoles(Guid id, SetRolesRequest req, CancellationToken ct) => Ok(await users.SetRolesAsync(id, req, Me, ct), "Roller güncellendi.");
 
+    /// <summary>Devre dışı bırakmadan önce: devredilmesi gereken kayıt sayıları.</summary>
+    [HasPermission(Permissions.UsersManage), HttpGet("{id:guid}/handover")]
+    public async Task<IActionResult> HandoverPreview(Guid id, CancellationToken ct) => Ok(await users.HandoverPreviewAsync(id, ct));
+
     [HasPermission(Permissions.UsersManage), HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, DeactivateRequest req, CancellationToken ct) => Ok(await users.DeactivateAsync(id, req, Me, ct), "Hesap devre dışı bırakıldı.");
 

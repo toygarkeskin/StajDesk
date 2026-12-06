@@ -137,6 +137,7 @@ builder.Services.AddSingleton<IFido2>(new Fido2(new Fido2Configuration
 builder.Services.AddScoped<PasskeyService>();
 builder.Services.AddScoped<E2eeService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AccountHandover>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<AccountRequestService>();
