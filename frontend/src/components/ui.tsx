@@ -6,6 +6,7 @@ import { api, errorMessage } from '@/lib/api'
 import { ConfirmCtx, type ConfirmOpts } from './confirm'
 import { useEscape } from './useEscape'
 import { fmt } from '@/lib/format'
+import { usePhotoUrl } from '@/lib/photo'
 import type { DirectoryEntry, FileDto, Paged } from '@/lib/types'
 import { avatarColor, cn } from '@/lib/utils'
 
@@ -86,11 +87,13 @@ export function StatCard({ label, value, hint, icon, tone = 'brand', onClick }: 
   )
 }
 
-export function Avatar({ name, size = 32, className }: { name: string; size?: number; className?: string }) {
+/** `userId` + `photoId` verilirse İK'nın yüklediği fotoğraf gösterilir; yoksa ya da yüklenemezse baş harfler. */
+export function Avatar({ name, size = 32, className, userId, photoId }: { name: string; size?: number; className?: string; userId?: string; photoId?: string | null }) {
+  const src = usePhotoUrl(userId, photoId)
   return (
-    <span className={cn('inline-grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-white dark:ring-ink-900', className)}
+    <span className={cn('inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-white ring-2 ring-white dark:ring-ink-900', className)}
       style={{ width: size, height: size, fontSize: size * 0.38, background: avatarColor(name) }} title={name}>
-      {fmt.initials(name)}
+      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : fmt.initials(name)}
     </span>
   )
 }

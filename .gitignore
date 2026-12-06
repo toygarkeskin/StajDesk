@@ -25,3 +25,6 @@ frontend/.auth/
 
 # Yerel araç ayarları
 .claude/
+
+# Yerel veritabanı yedekleri (kişisel veri içerir)
+backups/

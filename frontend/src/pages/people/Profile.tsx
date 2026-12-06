@@ -28,7 +28,7 @@ export default function Profile() {
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="lg:row-span-2">
             <div className="flex flex-col items-center text-center">
-              <Avatar name={user.fullName} size={88} />
+              <Avatar name={user.fullName} size={88} userId={user.id} photoId={user.photoFileId} />
               <h2 className="mt-3 text-lg font-bold">{user.fullName}</h2>
               <p className="text-sm muted">{user.jobTitle}</p>
               <div className="mt-3 flex flex-wrap justify-center gap-1">{user.roles.map((r) => <Badge key={r.code} tone={r.code === 'EMPLOYEE' ? 'gray' : 'brand'}>{r.name}</Badge>)}</div>
@@ -37,7 +37,8 @@ export default function Profile() {
               { label: 'Personel no', value: user.employeeNo }, { label: 'Departman', value: user.department?.name }, { label: 'Yönetici', value: user.manager?.fullName ?? '—' },
               { label: 'E-posta', value: user.email }, { label: 'Çalışma türü', value: employmentLabel[user.employmentType] }, { label: 'İşe başlama', value: fmt.date(user.hireDate) },
             ]} /></div>
-            <p className="mt-4 text-xs muted">Organizasyon bilgilerinizdeki değişiklikler için İK'ya Personel Kartı başvurusu yapabilirsiniz.</p>
+            <p className="mt-4 text-xs muted" data-testid="photo-note">Profil fotoğrafınız yalnızca İK tarafından eklenir ve değiştirilir.</p>
+            <p className="mt-2 text-xs muted">Organizasyon bilgilerinizdeki değişiklikler için İK'ya Personel Kartı başvurusu yapabilirsiniz.</p>
           </Card>
           <Card title="İletişim bilgilerim" className="lg:col-span-2" footer={<div className="flex justify-end"><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? <Spinner /> : <Save className="h-4 w-4" />} Kaydet</button></div>}>
             <div className="grid gap-4 sm:grid-cols-2">

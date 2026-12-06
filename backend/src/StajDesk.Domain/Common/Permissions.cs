@@ -15,6 +15,8 @@ public static class Permissions
 
     // Kullanıcı ve organizasyon
     public const string UsersManage = "users.manage";
+    /// <summary>Profil fotoğrafı yükleme/değiştirme/kaldırma. Yalnızca İK rolünde; IT, Admin ve Super Admin'de de yoktur (görev ayrılığı).</summary>
+    public const string UsersPhotoManage = "users.photo_manage";
     public const string AccountsRequest = "accounts.request";
     public const string AccountsApprove = "accounts.approve";
     public const string RolesManage = "roles.manage";
@@ -56,6 +58,7 @@ public static class Permissions
         (AccountsRequest, "Kullanıcılar", "Hesap açma talebi gönderme (İK)"),
         (AccountsApprove, "Kullanıcılar", "Hesap taleplerini onaylama (IT)"),
         (RolesManage, "Kullanıcılar", "Rol ve yetki yönetimi"),
+        (UsersPhotoManage, "Kullanıcılar", "Profil fotoğrafı yükleme ve değiştirme (yalnızca İK)"),
         (OrgManage, "Organizasyon", "Departman, unvan ve grup yönetimi"),
         (ContentManage, "İçerik", "Duyuru, haber, etkinlik, banner, ilan yönetimi"),
         (KnowledgeManage, "İçerik", "Bilgi bankası ve SSS yönetimi"),

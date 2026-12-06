@@ -27,6 +27,8 @@ public class User : Entity, IAuditable
     public EmploymentType EmploymentType { get; set; }
     public string? Location { get; set; }
     public string? Bio { get; set; }
+    /// <summary>Profil fotoğrafı (StoredFile). Yalnızca İK (users.photo_manage) değiştirebilir; çalışan yalnızca görüntüler.</summary>
+    public Guid? PhotoFileId { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public int FailedLoginCount { get; set; }
 

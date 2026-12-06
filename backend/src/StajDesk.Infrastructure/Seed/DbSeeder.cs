@@ -28,6 +28,7 @@ public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbS
         if (await db.Users.AnyAsync(ct))
         {
             await UpgradeFormKindsAsync(ct);
+            await UpgradeRolesAsync(ct);
             return;
         }
         logger.LogInformation("Boş veritabanı: başlangıç verisi oluşturuluyor");
@@ -68,6 +69,19 @@ public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbS
             logger.LogInformation("Form türü güncellendi {FormKey} → {Kind}", f.Key, d.Kind);
         }
         if (forms.Count > 0) await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Mevcut veritabanında İK rolüne profil fotoğrafı yetkisini ekler (tek seferlik, ek yönlü).
+    /// Yetki zaten varsa dokunmaz; Admin ve Super Admin rollerine bu yetki eklenmez (görev ayrılığı).
+    /// </summary>
+    private async Task UpgradeRolesAsync(CancellationToken ct)
+    {
+        var hr = await db.Roles.FirstOrDefaultAsync(r => r.Code == RoleCodes.Hr && r.IsSystem, ct);
+        if (hr is null || hr.Permissions.Contains(Permissions.UsersPhotoManage)) return;
+        hr.Permissions = [.. hr.Permissions, Permissions.UsersPhotoManage];
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("İK rolüne {Permission} yetkisi eklendi", Permissions.UsersPhotoManage);
     }
 
     private OrgFile LoadOrganization(string? file)
@@ -112,7 +126,8 @@ public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbS
 
     private async Task<Dictionary<string, Role>> SeedRoles(CancellationToken ct)
     {
-        var all = Permissions.All.Select(p => p.Code).ToList();
+        // Görev ayrılığı: profil fotoğrafı yetkisi yalnızca İK'dadır; Super Admin ve Admin dahil hiçbir rolde "tümü" ile gelmez.
+        var all = Permissions.All.Select(p => p.Code).Where(p => p != Permissions.UsersPhotoManage).ToList();
         var defs = new (string Code, string Name, string Desc, List<string> Perms)[]
         {
             (RoleCodes.SuperAdmin, "Super Admin", "Sistemdeki tüm yetkiler; rol yönetimi dahil.", all),
@@ -128,7 +143,7 @@ public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbS
             (RoleCodes.DepartmentManager, "Departman Yöneticisi", "Departman raporları, projeler ve departman formları.",
                 [Permissions.ReportsViewDepartment, Permissions.TicketsViewDepartment, Permissions.ProjectsManage, Permissions.FormsManage]),
             (RoleCodes.Hr, "İK", "Hesap talebi, izin bakiyeleri, iç iletişim ve anketler.",
-                [Permissions.AccountsRequest, Permissions.LeaveManage, Permissions.ContentManage, Permissions.SurveysManage, Permissions.DocumentsManage, Permissions.ReportsViewDepartment]),
+                [Permissions.AccountsRequest, Permissions.LeaveManage, Permissions.ContentManage, Permissions.SurveysManage, Permissions.DocumentsManage, Permissions.ReportsViewDepartment, Permissions.UsersPhotoManage]),
             (RoleCodes.It, "IT", "Destek talepleri, envanter, hesap açma ve sistem yönetimi.",
                 [Permissions.TicketsViewAll, Permissions.TicketsManage, Permissions.TicketsConfigure, Permissions.InventoryView, Permissions.InventoryManage,
                  Permissions.UsersManage, Permissions.AccountsApprove, Permissions.KnowledgeManage, Permissions.SystemManage, Permissions.OnCallManage, Permissions.ReportsViewDepartment]),

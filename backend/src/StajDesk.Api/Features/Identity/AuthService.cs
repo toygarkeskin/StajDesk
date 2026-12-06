@@ -137,7 +137,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         return new MeDto(u.Id, u.FirstName, u.LastName, u.FullName, u.Email, u.EmployeeNo,
             u.Department is null ? null : new DeptRef(u.Department.Id, u.Department.Name), u.JobTitle?.Name,
             u.Manager is null ? null : new Ref(u.Manager.Id, u.Manager.FullName), u.Phone, u.BirthDate, u.HireDate, u.Location, u.Bio, u.EmploymentType,
-            u.Roles.Select(r => new RoleRef(r.Role.Code, r.Role.Name)).ToList(), perms, u.MustChangePassword);
+            u.Roles.Select(r => new RoleRef(r.Role.Code, r.Role.Name)).ToList(), perms, u.MustChangePassword, u.PhotoFileId);
     }
 
     private async Task<AuthResponse> BuildAsync(Guid userId, CancellationToken ct)
