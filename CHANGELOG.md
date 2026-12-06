@@ -7,6 +7,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Eklendi
 
+- Passkey (WebAuthn) ile giriş: giriş ekranında "Passkey ile giriş yap" (kullanıcı adı gerekmez), Profil › Parola ve güvenlik altında passkey ekleme/silme (en çok 10). Cihazda biyometrik/PIN doğrulaması zorunlu; sunucuya yalnızca açık anahtar kaydedilir. Meydan okuma sunucuda üretilir, 5 dakika geçerli ve tek kullanımlıktır; kaynak (origin) ve RP kimliği yapılandırmadan doğrulanır (`Auth:Passkey:RpId`, `Auth:Passkey:Origins`; varsayılan `Cors:Origins`). Parola ve e-posta kodu girişi alternatif olarak kalır. Veritabanı: `passkey_credentials`, `passkey_challenges` (yeni tablolar, ek yönlü migration `AddPasskeys`). Kütüphane: Fido2NetLib (`Fido2.AspNet`).
+
 - Profil fotoğrafı (yalnızca İK): yeni `users.photo_manage` yetkisi yalnızca İK rolündedir; çalışan, IT, Admin ve Super Admin fotoğraf yükleyemez/değiştiremez. Fotoğraf Çalışan Rehberi'nden yüklenir (PNG/JPG/WEBP, en çok 2 MB, imza doğrulamalı); herkes görüntüleyebilir. Veritabanı: `users."PhotoFileId"` (boş olabilir, ek yönlü migration `AddUserPhoto`; dosya silinirse boşalır).
 
 ## [1.1.0] - 2026-12-06
