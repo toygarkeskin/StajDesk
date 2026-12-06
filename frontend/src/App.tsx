@@ -23,6 +23,7 @@ const Knowledge = lazy(() => import('./pages/kb/Knowledge'))
 const ArticlePage = lazy(() => import('./pages/kb/ArticlePage'))
 const Directory = lazy(() => import('./pages/people/Directory'))
 const Profile = lazy(() => import('./pages/people/Profile'))
+const Releases = lazy(() => import('./pages/Releases'))
 const Announcements = lazy(() => import('./pages/comms/Announcements'))
 const Events = lazy(() => import('./pages/comms/Events'))
 const Achievements = lazy(() => import('./pages/comms/Achievements'))
@@ -123,6 +124,7 @@ function PortalRoutes() {
         <Route path="kb/:id" element={<ArticlePage />} />
         <Route path="directory" element={<Directory />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="releases" element={<Releases />} />
         <Route path="announcements" element={<Announcements />} />
         <Route path="events" element={<Events />} />
         <Route path="achievements" element={<Achievements />} />

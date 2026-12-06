@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AppWindow, Bell, BookOpen, Boxes, Briefcase, Building2, CalendarHeart, ChartColumn, CheckCheck, ChevronsLeft, ClipboardCheck, ClipboardList, Cog, Eraser,
   FileStack, FolderKanban, FolderOpen, Gauge, Home, Inbox, KeyRound, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessagesSquare, Moon, Network, PhoneCall,
-  Plus, ScrollText, Search, Shield, ShieldCheck, Store, Sun, Trophy, UserCog, UserPlus, Users, Wallet, Workflow, X,
+  History, Plus, ScrollText, Search, Shield, ShieldCheck, Store, Sun, Trophy, UserCog, UserPlus, Users, Wallet, Workflow, X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -13,7 +13,9 @@ import { showRealtimeToast, usePollInterval, useRealtime, type RealtimeNotificat
 import type { AppEntry, DirectoryEntry, NotificationItem, Paged } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useAuth, useCan } from '@/store/auth'
+import { APP_VERSION, withV } from '@/lib/version'
 import { useUi } from '@/store/ui'
+import { UpdateBanner } from './UpdateBanner'
 import { Avatar, Spinner } from './ui'
 import { useEscape } from './useEscape'
 
@@ -188,7 +190,7 @@ function Sidebar() {
 
   return (
     <>
-      <aside aria-label="Kenar çubuğu" className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink-200/80 bg-white transition-[width] duration-200 ease-out lg:block dark:border-line/70 dark:bg-ink-925', desktopCollapsed ? 'w-[72px]' : 'w-64')}>
+      <aside aria-label="Kenar çubuğu" className={cn('fixed bottom-0 left-0 top-[var(--banner-h,0px)] z-30 hidden border-r border-ink-200/80 bg-white transition-[width] duration-200 ease-out lg:block dark:border-line/70 dark:bg-ink-925', desktopCollapsed ? 'w-[72px]' : 'w-64')}>
         {renderNav(desktopCollapsed)}
         {desktopCollapsed && tip && (
           <div id="nav-tip" role="tooltip" style={{ top: tip.top }}
@@ -198,7 +200,7 @@ function Sidebar() {
         )}
       </aside>
       {mobileNav && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-[var(--banner-h,0px)] z-40 lg:hidden">
           <div className="absolute inset-0 bg-ink-950/60" onClick={() => setMobileNav(false)} aria-hidden />
           <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="Ana menü" onKeyDown={trapTab}
             className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-pop animate-drawer dark:bg-ink-925">{renderNav(false)}</aside>
@@ -297,6 +299,7 @@ function UserMenu() {
           <div className="my-1 h-px bg-ink-100 dark:bg-white/[0.07]" />
           <Link to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-ink-50 dark:hover:bg-white/5"><UserCog className="h-4 w-4 text-ink-400" /> Profilim</Link>
           <Link to="/profile?tab=security" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-ink-50 dark:hover:bg-white/5"><ShieldCheck className="h-4 w-4 text-ink-400" /> Parola ve güvenlik</Link>
+          <Link to="/releases" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-ink-50 dark:hover:bg-white/5"><History className="h-4 w-4 text-ink-400" /> Sürüm geçmişi</Link>
           <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10"><LogOut className="h-4 w-4" /> Çıkış yap</button>
         </div>
       )}
@@ -363,7 +366,7 @@ function Topbar() {
     return () => window.removeEventListener('keydown', h)
   }, [])
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b sm:gap-3 border-ink-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-line/70 dark:bg-ink-950/80">
+    <header className="sticky top-[var(--banner-h,0px)] z-20 flex h-16 items-center gap-2 border-b sm:gap-3 border-ink-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-line/70 dark:bg-ink-950/80">
       <span aria-hidden className="hairline" />
       <button className="btn-ghost btn-icon shrink-0 lg:hidden" onClick={() => setMobileNav(true)} aria-label="Menüyü aç"><Menu className="h-5 w-5" /></button>
       <button onClick={() => setCmd(true)} aria-label="Hızlı arama (Ctrl K)" className="flex h-9 w-full min-w-0 max-w-sm items-center gap-2.5 rounded-lg border border-ink-200 bg-ink-50/60 px-3 text-sm text-ink-400 transition hover:border-ink-300 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20">
@@ -387,6 +390,21 @@ function Topbar() {
   )
 }
 
+/** Ortak altlık: logo, marka adı, ince ayırıcı çizgi ve sürüm numarası (Sürüm Geçmişi'ne bağlanır). İçeriğin altında doğal akışta durur. */
+function PortalFooter() {
+  return (
+    <footer className="mt-auto border-t border-ink-200/80 dark:border-line/70">
+      <div className="mx-auto flex w-full max-w-[2400px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6 lg:px-8 2xl:px-10">
+        <Link to="/" className="inline-flex items-center gap-2.5" aria-label="StajDesk ana sayfa">
+          <Logo compact />
+          <span className="font-display text-sm font-bold text-ink-900 dark:text-white">StajDesk</span>
+        </Link>
+        <Link to="/releases" className="text-xs muted hover:text-brand-600 dark:hover:text-brand-400" aria-label={`Sürüm ${withV(APP_VERSION)}, sürüm geçmişini aç`}>{withV(APP_VERSION)}</Link>
+      </div>
+    </footer>
+  )
+}
+
 export function PortalLayout() {
   const collapsed = useUi((s) => s.sidebarCollapsed)
   const navigate = useNavigate()
@@ -398,14 +416,17 @@ export function PortalLayout() {
   return (
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">İçeriğe geç</a>
+      <UpdateBanner />
       <Sidebar />
-      <div className={cn('transition-[padding]', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
+      {/* pt: yeni sürüm şeridi görünürken (--banner-h) içerik şeridin altından başlar; şerit yokken 0 */}
+      <div className={cn('flex min-h-screen flex-col pt-[var(--banner-h,0px)] transition-[padding]', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <Topbar />
         {/* İçerik, menü ve üst çubuktan kalan genişliği kullanır. 2400 px üstü (ultra geniş ekran) okunabilirlik için sınırlı;
             dar okuma sayfaları (duyuru, makale, form) kendi max-w sınırını sayfa içinde taşır. */}
-        <main id="main" className="mx-auto w-full max-w-[2400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 2xl:px-10">
+        <main id="main" className="mx-auto w-full max-w-[2400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 2xl:px-10">
           <Outlet />
         </main>
+        <PortalFooter />
       </div>
     </div>
   )

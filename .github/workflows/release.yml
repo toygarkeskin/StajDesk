@@ -13,8 +13,28 @@ permissions:
   packages: write
 
 jobs:
+  # Yayın etiketi, arayüzün gösterdiği sürümle (frontend/package.json) ve CHANGELOG ile aynı olmalı:
+  # yoksa kullanıcıya yanlış sürüm numarası ya da notsuz bir sürüm gösterilir.
+  verify-version:
+    name: Sürüm etiketi package.json ve CHANGELOG ile tutarlı mı
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Denetle
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./frontend/package.json').version")"
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "::error::Sürüm etiketi ($TAG), frontend/package.json sürümüyle (v$version) uyuşmuyor"; exit 1
+          fi
+          grep -qE "^## \[${version//./\\.}\]" CHANGELOG.md || { echo "::error::CHANGELOG.md içinde '## [$version]' başlığı yok"; exit 1; }
+          node -e "const r=require('./frontend/src/releases/releases.json').releases; if(r[0].version!==process.argv[1]){console.error('::error::releases.json en yeni kaydı '+r[0].version+', beklenen '+process.argv[1]);process.exit(1)}" "$version"
+          echo "Sürüm v$version tutarlı"
+
   image:
     name: ${{ matrix.name }}
+    needs: verify-version
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false # bir imaj başarısız olsa da diğerleri gönderilsin

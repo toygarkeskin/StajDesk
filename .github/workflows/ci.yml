@@ -53,3 +53,22 @@ jobs:
         run: npm test
       - name: Production build (tip kontrolü dahil)
         run: npm run build
+
+  # Engellemez, hatırlatır: arayüz değişip sürüm artırılmadıysa kullanıcılar "Sistem güncellendi" bildirimini görmez.
+  version-reminder:
+    name: Sürüm hatırlatması
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Arayüz değişti mi, sürüm artırıldı mı?
+        run: |
+          tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          [ -z "$tag" ] && exit 0
+          version="$(node -p "require('./frontend/package.json').version")"
+          changed="$(git diff --name-only "$tag"..HEAD -- frontend/src frontend/index.html frontend/public | grep -vE '\.test\.' || true)"
+          if [ -n "$changed" ] && [ "$tag" = "v$version" ]; then
+            echo "::warning title=Sürüm artırılmadı::$tag etiketinden beri arayüz dosyaları değişti ama frontend/package.json hâlâ $version. Kullanıcılar yeni sürüm bildirimini yalnızca sürüm artınca görür (docs/guides/releases.md)."
+          fi
