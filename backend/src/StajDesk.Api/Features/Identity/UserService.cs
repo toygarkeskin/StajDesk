@@ -64,17 +64,43 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         return new CreatedUserResponse(await GetAsync(user.Id, ct), temp);
     }
 
-    public async Task<UserDetail> UpdateAsync(Guid id, SaveUserRequest req, CancellationToken ct)
+    /// <summary>Departman değiştirmeden önce: kalkacak roller ve devredilecek sorumluluklar.</summary>
+    public Task<MoverPreview> MoverPreviewAsync(Guid id, int? departmentId, CancellationToken ct) => handover.MoverPreviewAsync(id, departmentId, ct);
+
+    public async Task<UserDetail> UpdateAsync(Guid id, SaveUserRequest req, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email && u.Id != id, ct)) throw AppException.Conflict("Bu e-posta adresi başka bir hesapta kullanılıyor.");
         if (req.ManagerId == id) throw AppException.BadRequest("Kullanıcı kendi yöneticisi olamaz.");
+
+        // Mover: departman değişince eski departmana bağlı yetkiler birikmesin (en az ayrıcalık). Hiçbir şey değişmeden önce denetlenir.
+        var mover = await handover.MoverPreviewAsync(id, req.DepartmentId, ct);
+        if (mover.DepartmentChanges)
+        {
+            if (req.HandoverToUserId is { } target)
+            {
+                if (target == id) throw AppException.BadRequest("Devralan kişi kullanıcının kendisi olamaz.");
+                if (!await db.Users.AnyAsync(u => u.Id == target && u.IsActive, ct)) throw AppException.BadRequest("Devralan kişi bulunamadı ya da aktif değil.");
+            }
+            else if (mover.Transferable > 0)
+                throw new AppException(System.Net.HttpStatusCode.BadRequest, $"Departman değişikliğiyle devredilmesi gereken {mover.Transferable} sorumluluk var (müdürlük, bağlı çalışan, bekleyen onay). Devralacak kişiyi seçin.", "HANDOVER_REQUIRED");
+            await handover.ApplyMoverAsync(id, req.HandoverToUserId, mover, ct); // eski departman burada okunur: ApplyAsync'ten önce
+            var now = clock.GetUtcNow().UtcDateTime;
+            db.AuditLogs.Add(new AuditLog
+            {
+                UserId = actor.Id, UserName = actor.Name, Action = "DepartmentMoved", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+                Changes = System.Text.Json.JsonSerializer.Serialize(new { from = user.DepartmentId, to = req.DepartmentId, removedRoles = mover.RolesToRemove, handoverTo = req.HandoverToUserId }), // sütun jsonb
+            });
+        }
+
         user.FirstName = req.FirstName.Trim();
         user.LastName = req.LastName.Trim();
         user.Email = email;
         await ApplyAsync(user, req, ct);
         await db.SaveChangesAsync(ct);
+        // Açık erişim belirteci eski rolleri taşır: bir saniye öncesine işaretle, yenilenen belirteç (yeni roller) etkilenmesin.
+        if (mover.DepartmentChanges) await sessions.RevokeAsync(id, clock.GetUtcNow().UtcDateTime.AddSeconds(-1));
         await cache.RemoveByPrefixAsync(CacheKeys.StatsPrefix);
         return await GetAsync(id, ct);
     }

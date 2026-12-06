@@ -24,3 +24,22 @@ test('devre dışı bırakma: devredilecek kayıtlar gösterilir, devralan seçi
   await dialog.getByRole('button', { name: 'Vazgeç' }).click()
   await expect(dialog).toHaveCount(0)
 })
+
+/** Yalnızca okur: onay penceresi gösterilir ve vazgeçilir; kullanıcı taşınmaz. */
+test('departman değişikliği: kalkacak roller ve devredilecekler gösterilir, devralan seçilmeden onaylanamaz', async ({ page }) => {
+  await login(page, users.admin)
+  await page.goto('/admin/users')
+  await page.getByPlaceholder('Ad, e-posta veya personel no…').fill(users.manager)
+  await page.getByText(users.manager).first().click()
+
+  await page.locator('select[name="departmentId"]').selectOption({ label: 'Bilgi Teknolojileri ve Dijital Dönüşüm Direktörlüğü' })
+  await page.getByRole('button', { name: 'Kaydet' }).click()
+
+  const dialog = page.getByRole('dialog').filter({ hasText: 'departmanı değişiyor' })
+  await expect(dialog.getByText('Kaldırılacak roller')).toBeVisible()
+  await expect(dialog.getByText('Devredilecek sorumluluklar')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Onayla ve kaydet' })).toBeDisabled() // devralan seçilmedi
+
+  await dialog.getByRole('button', { name: 'Vazgeç' }).click()
+  await expect(dialog).toHaveCount(0)
+})

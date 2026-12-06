@@ -41,7 +41,8 @@ public record UserDetail(Guid Id, string FirstName, string LastName, string Full
     IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Groups, int AssignedAssetCount, int OpenTicketCount, Guid? PhotoFileId);
 
 public record SaveUserRequest(string FirstName, string LastName, string Email, string? EmployeeNo, int? DepartmentId, int? JobTitleId, Guid? ManagerId,
-    string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location, List<string>? RoleCodes);
+    string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location, List<string>? RoleCodes,
+    Guid? HandoverToUserId = null);
 
 public record CreatedUserResponse(UserDetail User, string TemporaryPassword);
 

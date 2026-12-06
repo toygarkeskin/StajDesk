@@ -13,14 +13,6 @@ public class LeaverTests
     private readonly TestWorld w = new();
     private readonly FakeSessions sessions = new();
 
-    private sealed class FakeSessions : ISessionRevocation
-    {
-        public Dictionary<Guid, DateTime> Revoked { get; } = [];
-        public Task RevokeAsync(Guid userId, DateTime at) { Revoked[userId] = at; return Task.CompletedTask; }
-        public Task ClearAsync(Guid userId) { Revoked.Remove(userId); return Task.CompletedTask; }
-        public Task<bool> IsRevokedAsync(Guid userId, DateTime issuedAt) => Task.FromResult(Revoked.TryGetValue(userId, out var at) && at >= issuedAt);
-    }
-
     private UserService Svc => new(w.Db, new PasswordHasher<User>(), w.Events, new NullCache(), sessions, new AccountHandover(w.Db), w.Clock, NullLogger<UserService>.Instance);
 
     private async Task Seed()
