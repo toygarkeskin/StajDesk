@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login, settle, users } from './helpers'
+import { login, sessionFor, settle, users } from './helpers'
 
 /**
  * Yerleşim ve menü davranışı (tasarım fazı kabul ölçütleri):
@@ -173,3 +173,37 @@ test('açık tema bozulmadı: açık zemin, taşma yok, ana sayfa kartları dolu
   await expect(page.getByTestId('balanced-grid')).toBeVisible()
   await page.screenshot({ path: 'test-results/layout-light-1440.png' })
 })
+
+/** Ek 2.7: yalnızca ana sayfa değil, ortak düzeni kullanan her sayfa geniş ekranda taşmaz ve içeriği doldurur. */
+const PAGES = [
+  '/', '/tickets', '/tickets/new', '/apps', '/apps/limits', '/apps/leave', '/apps/store-revenue', '/apps/shift', '/requests', '/approvals',
+  '/inventory', '/kb', '/directory', '/profile', '/announcements', '/events', '/achievements', '/surveys', '/documents', '/messages',
+  '/jobs', '/notifications', '/tasks', '/projects', '/stores', '/on-call', '/reports', '/releases', '/admin/users', '/admin/account-requests',
+  '/admin/organization', '/admin/groups', '/admin/roles', '/admin/helpdesk', '/admin/forms', '/admin/content', '/admin/leave', '/admin/audit',
+  '/system', '/system/cache',
+]
+for (const width of [1920, 2560]) {
+  test(`geniş ekran (${width}px): tüm sayfalar taşmaz, içerik kullanılabilir genişliği doldurur, altlık içeriğin altındadır`, async ({ page }) => {
+    test.setTimeout(300_000)
+    await page.setViewportSize({ width, height: 1080 })
+    await sessionFor(page, users.admin)
+    const report: string[] = []
+    for (const path of PAGES) {
+      await page.goto(path)
+      await settle(page)
+      const o = await overflow(page)
+      if (o > 0) report.push(`${path}: yatay taşma ${o}px`)
+      const f = await fill(page)
+      if (f.content < f.available - 2) report.push(`${path}: içerik ${Math.round(f.content)} < kullanılabilir ${Math.round(f.available)}`)
+      const geo = await page.evaluate(() => {
+        const m = document.querySelector('main')!.getBoundingClientRect()
+        // Kartların kendi <footer>'ı olabilir; sayfa altlığı main'in DIŞINDADIR
+        const ft = [...document.querySelectorAll('footer')].find((f) => !f.closest('main')) ?? null
+        return { mainBottom: m.bottom, footerTop: ft ? ft.getBoundingClientRect().top : null }
+      })
+      if (geo.footerTop === null) report.push(`${path}: altlık yok`)
+      else if (geo.footerTop < geo.mainBottom - 1) report.push(`${path}: altlık içeriğin üzerine biniyor`)
+    }
+    expect(report, report.join(', ')).toEqual([])
+  })
+}
