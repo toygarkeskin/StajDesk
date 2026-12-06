@@ -4,8 +4,8 @@
 |---|---|---|---|
 | Backend birim + iş akışı | xUnit, EF Core InMemory | 46 | `backend/tests/StajDesk.Tests` |
 | Mimari kuralları | xUnit + yansıma | 5 | `backend/tests/StajDesk.Tests/ArchitectureTests.cs` |
-| Frontend birim | Vitest + Testing Library | 22 | `frontend/src/**/*.test.ts(x)` |
-| Uçtan uca | Playwright | 21 | `frontend/e2e/*.spec.ts` |
+| Frontend birim | Vitest + Testing Library | 37 | `frontend/src/**/*.test.ts(x)` |
+| Uçtan uca | Playwright | 27 | `frontend/e2e/*.spec.ts` |
 
 ## Hızlı: altyapı gerektirmez
 
@@ -27,6 +27,7 @@ veya `chromium`.
 | Dosya | Ne denetler |
 |---|---|
 | `auth.spec.ts` | Parola + e-posta kodu (Mailpit API'sinden okunur), yanlış kodda kalan hak, 5 hatalı parolada `429`, ilk girişte zorunlu parola, oturumsuz erişim engeli, çıkış, genel sitede çalışan bilgisi sızmaması |
+| `layout.spec.ts` | 1920/1440/1366/1024/768/480 px'te taşma yok, ana sayfa ızgarası her satırda kenardan kenara dolu ve satırdaki kartlar eşit yükseklikte; sol menü (`aria-expanded`, kalıcılık, erişilebilir ipucu), mobil çekmece (Escape, odak, Tab döngüsü), açık tema |
 | `crawl.spec.ts` | 7 rol × 40 sayfa: konsol hatası ve başarısız istek yok, liste → ayrıntı geçişleri, 375 px'te yatay taşma yok |
 | `flows.spec.ts` | Talep yaşam döngüsü ve anlık bildirim, izin onay zinciri, ciro ve vardiya kuralları, form tasarımcısı, kaydırma davranışı |
 

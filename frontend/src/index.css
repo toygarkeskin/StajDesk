@@ -29,9 +29,19 @@
   --color-ink-700: #3a4150;
   --color-ink-750: #2c323e;
   --color-ink-800: #222731;
-  --color-ink-850: #1a1e26;
-  --color-ink-900: #14171e;
-  --color-ink-950: #0d0f14;
+  /* OLED esintili koyu yüzey katmanları (yalnızca koyu temada kullanılır; açık tema ink-50…800 ile devam eder):
+     zemin → kenar çubuğu → kart → yükseltilmiş yüzey (açılır panel, pencere). */
+  --color-ink-850: #171e2a; /* yükseltilmiş: açılır panel, modal */
+  --color-ink-900: #111722; /* kart yüzeyi */
+  --color-ink-925: #0c1017; /* kenar çubuğu */
+  --color-ink-950: #07090d; /* ana zemin: derin siyah */
+  --color-line: #252f3d;    /* koyu temada ince normal kenarlık */
+  --color-mute: #9aa6b5;    /* koyu temada ikincil metin */
+
+  /* Işık vurguları: marka kırmızısına ek, yalnızca ince çizgi ve odak/hover parıltısında kullanılır */
+  --color-signal-blue: #668bff;
+  --color-signal-teal: #43dccb;
+  --color-signal-violet: #9b78ff;
 
   --shadow-soft: 0 1px 2px rgb(16 18 24 / 0.04), 0 2px 8px rgb(16 18 24 / 0.04);
   --shadow-pop: 0 10px 30px -10px rgb(16 18 24 / 0.25), 0 4px 10px -4px rgb(16 18 24 / 0.12);
@@ -70,10 +80,10 @@
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-ink-200/70 bg-white shadow-soft dark:border-white/[0.06] dark:bg-ink-900; }
-  .card-header { @apply flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-3.5 dark:border-white/[0.06]; }
+  .card { @apply rounded-xl border border-ink-200/70 bg-white shadow-soft dark:border-line dark:bg-ink-900 dark:shadow-none; }
+  .card-header { @apply flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-3.5 dark:border-line/70; }
   .card-title { @apply text-[15px] font-semibold text-ink-900 dark:text-white font-display; }
-  .muted { @apply text-ink-500 dark:text-ink-400; }
+  .muted { @apply text-ink-500 dark:text-mute; }
 
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-900/20; }
   .btn-dark { @apply btn bg-ink-900 text-white hover:bg-ink-800 dark:bg-white dark:text-ink-900 dark:hover:bg-ink-100; }
@@ -88,7 +98,7 @@
   .input { @apply h-9 w-full rounded-lg border border-ink-200 bg-white px-3 text-sm text-ink-900 placeholder-ink-400 shadow-xs outline-none transition
                   hover:border-ink-300 focus:border-brand-500 focus:ring-3 focus:ring-brand-500/15
                   disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400
-                  dark:border-white/10 dark:bg-ink-950/60 dark:text-white dark:placeholder-ink-500 dark:hover:border-white/20 dark:disabled:bg-white/[0.03]; }
+                  dark:border-white/10 dark:bg-ink-950/60 dark:text-white dark:placeholder-ink-400 dark:hover:border-white/20 dark:disabled:bg-white/[0.03]; }
   .input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-500/15 dark:border-red-500/60; }
   textarea.input { @apply h-auto min-h-24 py-2 leading-6; }
   select.input { @apply pr-8; }
@@ -101,6 +111,42 @@
 
   .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold; }
   .kbd { @apply rounded border border-ink-200 bg-ink-50 px-1.5 text-[10px] font-medium text-ink-500 dark:border-white/10 dark:bg-white/5 dark:text-ink-400; }
+}
+
+/* ===================== Işık dili (ince, seçici, abartısız) =====================
+ * Gradient çizgi ve parıltı yalnızca vurgu içindir: üst çubuk ayırıcısı, aktif menü öğesi, ana özet kartı.
+ * Parıltı yalnızca hover/odakta ve düşük opaklıkta; sürekli animasyon yok. */
+:root {
+  --grad-a: #f0345a;                         /* marka kırmızısı */
+  --grad-b: var(--color-signal-blue);        /* elektrik mavisi */
+  --grad-c: var(--color-signal-teal);        /* düşük yoğunluklu turkuaz */
+  --grad-border: linear-gradient(135deg, var(--grad-a), var(--grad-b) 55%, var(--grad-c));
+  --glow: 0 0 0 1px rgb(240 52 90 / 0.28), 0 0 22px -8px rgb(240 52 90 / 0.35);
+}
+
+/* Üst çubuğun altında soldan sağa uzanan ince ayırıcı; kalın banner gibi görünmez */
+.hairline {
+  position: absolute; inset-inline: 0; bottom: -1px; height: 1px; pointer-events: none; opacity: 0.45;
+  background: linear-gradient(90deg, transparent 0%, var(--grad-a) 16%, var(--grad-b) 52%, var(--grad-c) 84%, transparent 100%);
+}
+.dark .hairline { opacity: 0.55; }
+
+/* 1 px gradient kenarlık: maske ile yalnızca halka çizilir, içeriğin tıklanmasını engellemez, border-radius'a uyar */
+@utility gradient-border {
+  position: relative;
+  &::before {
+    content: ''; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+    background: var(--grad-border);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0.85;
+  }
+}
+
+/* Hover / klavye odağında çok düşük opaklıkta parıltı */
+@utility glow {
+  &:hover, &:focus-visible { box-shadow: var(--glow); }
 }
 
 /* ===================== Kaydırma çubukları =====================

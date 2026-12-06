@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { useAuth, useCan } from '@/store/auth'
 import { useUi } from '@/store/ui'
 import { Avatar, Spinner } from './ui'
+import { useEscape } from './useEscape'
 
 export function Logo({ compact, light }: { compact?: boolean; light?: boolean }) {
   return (
@@ -97,34 +98,68 @@ function useCounters() {
 
 function Sidebar() {
   const { can } = useCan()
-  const { sidebarCollapsed: collapsed, toggleSidebar, mobileNav, setMobileNav } = useUi()
+  const { sidebarCollapsed: desktopCollapsed, toggleSidebar, mobileNav, setMobileNav } = useUi()
   const counters = useCounters()
   const location = useLocation()
   useEffect(() => setMobileNav(false), [location.pathname, setMobileNav])
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.perms || can(...i.perms)) })).filter((g) => g.items.length > 0)
 
-  const content = (
+  // Mobil çekmece: Escape ile kapanır, açılınca odak içeri girer, Tab çekmece içinde döner, kapanınca odak menü düğmesine döner
+  useEscape(() => setMobileNav(false), mobileNav)
+  const drawerRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!mobileNav) return
+    const opener = document.activeElement as HTMLElement | null
+    (drawerRef.current?.querySelector<HTMLElement>('[aria-label="Menüyü kapat"]') ?? drawerRef.current?.querySelector<HTMLElement>('button, a[href]'))?.focus()
+    return () => opener?.focus?.()
+  }, [mobileNav])
+  const trapTab = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab') return
+    // Yalnızca görünür öğeler: display:none olan (ör. masaüstüne özel daralt düğmesi) odak alamaz
+    const items = [...(drawerRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]') ?? [])].filter((el) => el.offsetParent !== null)
+    if (items.length === 0) return
+    const first = items[0], last = items[items.length - 1]
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+  }
+
+  // Daraltılmış menüde ikonların anlamı: hover ve klavye odağında görünen, ekran okuyucuya da bildirilen ipucu.
+  // nav kendi içinde kaydığı için ipucu fixed konumlanır (yoksa kırpılır).
+  const [tip, setTip] = useState<{ label: string; top: number } | null>(null)
+  const showTip = (e: React.SyntheticEvent<HTMLElement>, label: string) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    setTip({ label, top: r.top + r.height / 2 })
+  }
+
+  /** Mobil çekmece her zaman geniş (etiketli) çizilir; daraltma yalnızca masaüstü menüsüne aittir. */
+  const renderNav = (collapsed: boolean) => (
     <div className="flex h-full flex-col">
-      <div className={cn('flex h-16 items-center gap-2 px-4', collapsed ? 'lg:justify-center lg:px-0' : 'justify-between')}>
+      <div className={cn('flex h-16 items-center gap-2 px-4', collapsed ? 'justify-center px-0' : 'justify-between')}>
         <Link to="/" aria-label="Ana sayfa"><Logo compact={collapsed} /></Link>
-        <button className="btn-ghost btn-icon lg:hidden" onClick={() => setMobileNav(false)} aria-label="Menüyü kapat"><X className="h-4 w-4" /></button>
+        {!collapsed && <button className="btn-ghost btn-icon lg:hidden" onClick={() => setMobileNav(false)} aria-label="Menüyü kapat"><X className="h-4 w-4" /></button>}
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 pb-4 scroll-thin" aria-label="Ana menü">
+      <nav id={collapsed ? 'sidebar-nav' : 'sidebar-nav-mobile'} className="flex-1 overflow-y-auto px-3 pb-4 scroll-thin" aria-label="Ana menü" onScroll={() => setTip(null)}>
         {groups.map((g) => (
           <div key={g.title} className="mt-4 first:mt-1">
-            {!collapsed && <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400 dark:text-ink-500">{g.title}</div>}
+            {!collapsed && <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400 dark:text-mute">{g.title}</div>}
             <ul className="space-y-0.5">
               {g.items.map((i) => {
                 const count = i.badge ? counters[i.badge] : 0
                 return (
                   <li key={i.to}>
-                    <NavLink to={i.to} end={i.end} title={collapsed ? i.label : undefined}
+                    <NavLink to={i.to} end={i.end}
+                      aria-label={collapsed ? (count > 0 ? `${i.label} (${count})` : i.label) : undefined}
+                      aria-describedby={collapsed && tip?.label === i.label ? 'nav-tip' : undefined}
+                      onMouseEnter={collapsed ? (e) => showTip(e, i.label) : undefined}
+                      onFocus={collapsed ? (e) => showTip(e, i.label) : undefined}
+                      onMouseLeave={collapsed ? () => setTip(null) : undefined}
+                      onBlur={collapsed ? () => setTip(null) : undefined}
                       className={({ isActive }) => cn('group relative flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                        collapsed && 'lg:justify-center lg:px-0',
-                        isActive ? 'bg-brand-50 text-brand-700 dark:bg-white/[0.07] dark:text-white' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-white/[0.04] dark:hover:text-ink-100')}>
+                        collapsed && 'justify-center px-0',
+                        isActive ? 'gradient-border bg-brand-50 text-brand-700 dark:bg-white/[0.06] dark:text-white' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-white/[0.04] dark:hover:text-ink-100')}>
                       {({ isActive }) => (
                         <>
-                          {isActive && <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r bg-brand-600 dark:bg-brand-400" />}
+                          {isActive && <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r bg-brand-600 dark:hidden" />}
                           <i.icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-brand-600 dark:text-brand-400' : 'text-ink-400 group-hover:text-ink-600 dark:group-hover:text-ink-200')} />
                           {!collapsed && <span className="truncate">{i.label}</span>}
                           {count > 0 && (
@@ -140,9 +175,12 @@ function Sidebar() {
           </div>
         ))}
       </nav>
-      <div className="hidden border-t border-ink-100 p-3 lg:block dark:border-white/[0.06]">
-        <button className={cn('btn-ghost w-full', collapsed ? 'justify-center' : 'justify-start')} onClick={toggleSidebar} aria-label="Menüyü daralt/genişlet">
-          <ChevronsLeft className={cn('h-4 w-4 transition', collapsed && 'rotate-180')} />{!collapsed && <span>Menüyü daralt</span>}
+      <div className="hidden border-t border-ink-100 p-3 lg:block dark:border-line/70">
+        <button className={cn('btn-ghost w-full', collapsed ? 'justify-center' : 'justify-start')} onClick={() => { setTip(null); toggleSidebar() }}
+          aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'} aria-expanded={!collapsed} aria-controls="sidebar-nav"
+          onMouseEnter={collapsed ? (e) => showTip(e, 'Menüyü genişlet') : undefined} onFocus={collapsed ? (e) => showTip(e, 'Menüyü genişlet') : undefined}
+          onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
+          <ChevronsLeft className={cn('h-4 w-4 transition', collapsed && 'rotate-180')} aria-hidden />{!collapsed && <span>Menüyü daralt</span>}
         </button>
       </div>
     </div>
@@ -150,11 +188,20 @@ function Sidebar() {
 
   return (
     <>
-      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink-200/80 bg-white transition-[width] lg:block dark:border-white/[0.06] dark:bg-ink-900', collapsed ? 'w-[72px]' : 'w-64')}>{content}</aside>
+      <aside aria-label="Kenar çubuğu" className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink-200/80 bg-white transition-[width] duration-200 ease-out lg:block dark:border-line/70 dark:bg-ink-925', desktopCollapsed ? 'w-[72px]' : 'w-64')}>
+        {renderNav(desktopCollapsed)}
+        {desktopCollapsed && tip && (
+          <div id="nav-tip" role="tooltip" style={{ top: tip.top }}
+            className="pointer-events-none fixed left-[80px] z-50 -translate-y-1/2 rounded-md border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-ink-800 shadow-pop dark:border-line dark:bg-ink-850 dark:text-white">
+            {tip.label}
+          </div>
+        )}
+      </aside>
       {mobileNav && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-ink-950/50" onClick={() => setMobileNav(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 bg-white shadow-pop animate-drawer dark:bg-ink-900">{content}</aside>
+          <div className="absolute inset-0 bg-ink-950/60" onClick={() => setMobileNav(false)} aria-hidden />
+          <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="Ana menü" onKeyDown={trapTab}
+            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-pop animate-drawer dark:bg-ink-925">{renderNav(false)}</aside>
         </div>
       )}
     </>
@@ -316,7 +363,8 @@ function Topbar() {
     return () => window.removeEventListener('keydown', h)
   }, [])
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b sm:gap-3 border-ink-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-white/[0.06] dark:bg-ink-950/75">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b sm:gap-3 border-ink-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-line/70 dark:bg-ink-950/80">
+      <span aria-hidden className="hairline" />
       <button className="btn-ghost btn-icon shrink-0 lg:hidden" onClick={() => setMobileNav(true)} aria-label="Menüyü aç"><Menu className="h-5 w-5" /></button>
       <button onClick={() => setCmd(true)} aria-label="Hızlı arama (Ctrl K)" className="flex h-9 w-full min-w-0 max-w-sm items-center gap-2.5 rounded-lg border border-ink-200 bg-ink-50/60 px-3 text-sm text-ink-400 transition hover:border-ink-300 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20">
         <Search className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-left">Ara: sayfa, uygulama, çalışan…</span><span className="kbd hidden sm:inline">Ctrl K</span>
@@ -353,7 +401,9 @@ export function PortalLayout() {
       <Sidebar />
       <div className={cn('transition-[padding]', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <Topbar />
-        <main id="main" className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {/* İçerik, menü ve üst çubuktan kalan genişliği kullanır. 2400 px üstü (ultra geniş ekran) okunabilirlik için sınırlı;
+            dar okuma sayfaları (duyuru, makale, form) kendi max-w sınırını sayfa içinde taşır. */}
+        <main id="main" className="mx-auto w-full max-w-[2400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 2xl:px-10">
           <Outlet />
         </main>
       </div>
