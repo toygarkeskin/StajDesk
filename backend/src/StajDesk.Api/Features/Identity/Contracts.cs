@@ -48,6 +48,7 @@ public record CreatedUserResponse(UserDetail User, string TemporaryPassword);
 
 public record SetRolesRequest(List<string> RoleCodes);
 
+/// <param name="Reason">Devre dışı bırakma gerekçesi.</param>
 /// <param name="HandoverToUserId">Açık iş ve sorumlulukları devralacak aktif kullanıcı. Devredilecek kayıt varsa zorunludur.</param>
 public record DeactivateRequest(string Reason, Guid? HandoverToUserId = null);
 
