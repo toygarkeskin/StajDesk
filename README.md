@@ -8,8 +8,8 @@
 
 Destek talepleri · envanter · çok adımlı onay akışları · 43 departman uygulaması · kurum içi iletişim — tek portalda, role göre.
 
-[![CI](https://github.com/toygarkeskin/StajDesk-New/actions/workflows/ci.yml/badge.svg)](https://github.com/toygarkeskin/StajDesk-New/actions/workflows/ci.yml)
-[![Sürüm](https://img.shields.io/github/v/release/toygarkeskin/StajDesk-New?label=s%C3%BCr%C3%BCm)](https://github.com/toygarkeskin/StajDesk-New/releases)
+[![CI](https://github.com/toygarkeskin/StajDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/toygarkeskin/StajDesk/actions/workflows/ci.yml)
+[![Sürüm](https://img.shields.io/github/v/release/toygarkeskin/StajDesk?label=s%C3%BCr%C3%BCm)](https://github.com/toygarkeskin/StajDesk/releases)
 [![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4?logo=dotnet&logoColor=white)](backend)
 [![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](frontend)
 [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white)](docker-compose.yml)

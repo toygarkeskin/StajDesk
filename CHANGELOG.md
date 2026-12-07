@@ -89,7 +89,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/toygarkeskin/StajDesk-New/releases/tag/v1.0.0
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/toygarkeskin/StajDesk/releases/tag/v1.0.0
