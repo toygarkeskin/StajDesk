@@ -4,8 +4,8 @@
 |---|---|---|---|
 | Backend birim + iş akışı | xUnit, EF Core InMemory | 98 | `backend/tests/StajDesk.Tests` |
 | Mimari kuralları | xUnit + yansıma | 5 | `backend/tests/StajDesk.Tests/ArchitectureTests.cs` |
-| Frontend birim | Vitest + Testing Library | 99 | `frontend/src/**/*.test.ts(x)` |
-| Uçtan uca | Playwright | 41 | `frontend/e2e/*.spec.ts` |
+| Frontend birim | Vitest + Testing Library | 101 | `frontend/src/**/*.test.ts(x)` |
+| Uçtan uca | Playwright | 42 | `frontend/e2e/*.spec.ts` |
 
 ## Hızlı: altyapı gerektirmez
 
@@ -30,6 +30,7 @@ veya `chromium`.
 | `layout.spec.ts` | 1920/1440/1366/1024/768/480 px'te taşma yok, ana sayfa ızgarası her satırda kenardan kenara dolu ve satırdaki kartlar eşit yükseklikte; sol menü (`aria-expanded`, kalıcılık, erişilebilir ipucu), mobil çekmece (Escape, odak, Tab döngüsü), açık tema; 1920 ve 2560 px'te 40 sayfanın tamamı (taşma yok, içerik genişliği dolu, altlık içeriğin altında) |
 | `release.spec.ts` | Yeni sürüm bildirimi (aynı sürümde görünmez, yeni sürümde tam genişlikte, 375 px'te taşmaz, Hayır hatırlanır ve daha yeni sürümde yeniden çıkar, Evet + kaydedilmemiş form onayı, 2 denemeden sonra vazgeçme, ağ hatası, çok sekme), ortak altlık, Sürüm Geçmişi |
 | `crawl.spec.ts` | 7 rol × 40 sayfa: konsol hatası ve başarısız istek yok, liste → ayrıntı geçişleri, 375 px'te yatay taşma yok |
+| `passkey.spec.ts` | Passkey (WebAuthn) uçtan uca: tarayıcının sanal doğrulayıcısıyla (CDP) kayıt → parola yazmadan giriş → silme; Chromium/Edge gerekir |
 | `handover.spec.ts` | Hesap devri ve departman değişikliği onay pencereleri (yalnızca okur): devredilecek kayıtlar ve kalkacak roller gösterilir, devralan seçilmeden onaylanamaz |
 | `flows.spec.ts` | Talep yaşam döngüsü ve anlık bildirim, izin onay zinciri, ciro ve vardiya kuralları, form tasarımcısı, kaydırma davranışı |
 

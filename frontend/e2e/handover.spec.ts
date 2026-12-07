@@ -30,10 +30,17 @@ test('departman değişikliği: kalkacak roller ve devredilecekler gösterilir, 
   await login(page, users.admin)
   await page.goto('/admin/users')
   await page.getByPlaceholder('Ad, e-posta veya personel no…').fill(users.manager)
+  // Form kullanıcı verisiyle dolmadan departman seçilirse, yükleme seçimi ezer ve değişiklik algılanmaz (yarış).
+  const loaded = page.waitForResponse((r) => /\/api\/users\/[0-9a-f-]{36}$/.test(r.url()) && r.ok())
   await page.getByText(users.manager).first().click()
+  await loaded
 
-  await page.locator('select[name="departmentId"]').selectOption({ label: 'Bilgi Teknolojileri ve Dijital Dönüşüm Direktörlüğü' })
+  const dept = page.locator('select[name="departmentId"]')
+  await expect(dept).not.toHaveValue('')
+  await dept.selectOption({ label: 'Bilgi Teknolojileri ve Dijital Dönüşüm Direktörlüğü' })
+  const preview = page.waitForResponse((r) => r.url().includes('/mover?departmentId=') && r.ok())
   await page.getByRole('button', { name: 'Kaydet' }).click()
+  await preview
 
   const dialog = page.getByRole('dialog').filter({ hasText: 'departmanı değişiyor' })
   await expect(dialog.getByText('Kaldırılacak roller')).toBeVisible()

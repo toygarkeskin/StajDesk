@@ -25,13 +25,26 @@ export function bufToB64u(buf: ArrayBuffer | null | undefined): string | null {
 interface Descriptor { id: string; type: 'public-key'; transports?: AuthenticatorTransport[] }
 interface CreationJson {
   challenge: string; rp: PublicKeyCredentialRpEntity; user: { id: string; name: string; displayName: string }
-  pubKeyCredParams: PublicKeyCredentialParameters[]; timeout?: number; excludeCredentials?: Descriptor[]
+  pubKeyCredParams: { type: string; alg: number | string }[]; timeout?: number; excludeCredentials?: Descriptor[]
   authenticatorSelection?: AuthenticatorSelectionCriteria; attestation?: AttestationConveyancePreference
 }
 interface RequestJson { challenge: string; timeout?: number; rpId?: string; allowCredentials?: Descriptor[]; userVerification?: UserVerificationRequirement }
 interface Begin<T> { challengeId: string; options: T }
 
-const toDescriptor = (d: Descriptor): PublicKeyCredentialDescriptor => ({ ...d, id: b64uToBuf(d.id) })
+/**
+ * Sunucu (Fido2NetLib + JSON enum dönüşümü) algoritmaları ad olarak ("ES256") gönderir; tarayıcı API'si sayısal COSE kimliği ister.
+ * Ad olarak verilirse tarayıcı değeri 0'a çevirir, hiçbir algoritma desteklenmez ve kayıt `NotAllowedError` ile düşer.
+ */
+const COSE_ALG: Record<string, number> = {
+  EdDSA: -8, ES256: -7, ES384: -35, ES512: -36, RS256: -257, RS384: -258, RS512: -259, PS256: -37, PS384: -38, PS512: -39,
+}
+export function toCoseParams(params: { type: string; alg: number | string }[]): PublicKeyCredentialParameters[] {
+  return params
+    .map((p) => ({ type: 'public-key' as const, alg: typeof p.alg === 'number' ? p.alg : COSE_ALG[p.alg] }))
+    .filter((p) => Number.isInteger(p.alg))
+}
+
+const toDescriptor =(d: Descriptor): PublicKeyCredentialDescriptor => ({ ...d, id: b64uToBuf(d.id) })
 
 /** Kullanıcı kendi iptal ettiğinde (ya da cihaz desteklemediğinde) hata mesajını sadeleştirir. */
 export function passkeyErrorMessage(e: unknown): string {
@@ -50,6 +63,7 @@ export async function registerPasskey(name: string) {
       ...options,
       challenge: b64uToBuf(options.challenge),
       user: { ...options.user, id: b64uToBuf(options.user.id) },
+      pubKeyCredParams: toCoseParams(options.pubKeyCredParams),
       excludeCredentials: options.excludeCredentials?.map(toDescriptor),
     },
   })) as PublicKeyCredential | null
@@ -57,7 +71,10 @@ export async function registerPasskey(name: string) {
   const r = cred.response as AuthenticatorAttestationResponse
   return api.post('/passkeys/register', {
     challengeId, name,
-    response: { id: cred.id, rawId: bufToB64u(cred.rawId), type: 'public-key', response: { attestationObject: bufToB64u(r.attestationObject), clientDataJSON: bufToB64u(r.clientDataJSON) } },
+    response: {
+      id: cred.id, rawId: bufToB64u(cred.rawId), type: 'public-key', clientExtensionResults: cred.getClientExtensionResults(),
+      response: { attestationObject: bufToB64u(r.attestationObject), clientDataJSON: bufToB64u(r.clientDataJSON), transports: r.getTransports?.() ?? [] },
+    },
   })
 }
 
@@ -71,7 +88,7 @@ export async function loginWithPasskey(): Promise<AuthResponse> {
   return api.post<AuthResponse>('/auth/passkey/login', {
     challengeId,
     response: {
-      id: cred.id, rawId: bufToB64u(cred.rawId), type: 'public-key',
+      id: cred.id, rawId: bufToB64u(cred.rawId), type: 'public-key', clientExtensionResults: cred.getClientExtensionResults(),
       response: { authenticatorData: bufToB64u(r.authenticatorData), clientDataJSON: bufToB64u(r.clientDataJSON), signature: bufToB64u(r.signature), userHandle: bufToB64u(r.userHandle) },
     },
   })
