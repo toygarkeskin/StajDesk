@@ -211,7 +211,7 @@ test.describe('Sürüm Geçmişi ve altlık', () => {
     await expect(first).toContainText('Kullandığınız sürüm') // çalışan istemci en yeni sürümde
     await expect(first.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/)
     await expect(first.getByRole('heading', { name: 'Yenilikler' })).toBeVisible()
-    await expect(first.getByRole('heading', { name: 'Düzeltmeler' })).toBeVisible()
+    // En yeni sürümde düzeltme olması şart değil (sürüm notuna bağlı olmasın); boş kategori gösterilmez.
     // Boş kategori gösterilmez: ilk sürümde yalnızca yenilikler var
     const last = page.locator('article').last()
     await expect(last.getByRole('heading', { name: 'Düzeltmeler' })).toHaveCount(0)

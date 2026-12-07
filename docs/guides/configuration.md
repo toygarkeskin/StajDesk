@@ -89,3 +89,5 @@ kayıtları içe aktarılmaz; departman ve unvanlar yalnızca CSV'nin bu iki sü
 | `Auth:SecureCookie` | geliştirmede `false`, aksi hâlde `true` | Yenileme çerezinin `Secure` olması; HTTPS isteklerinde her zaman `true`. Docker geliştirme kurulumu `false`, canlı katman `true` verir |
 | `Swagger:Enabled` | `true` | API belgesi (`/swagger`); canlı katmanda `false` |
 | `Cors:Origins` | `localhost:5173`, `localhost:3000` | Yerel geliştirmede izin verilen kökenler |
+| `Auth:Passkey:Origins` | `Cors:Origins` değeri | Passkey (WebAuthn) için izinli kaynaklar. **Canlıda gerçek HTTPS adresinizi yazın**; yanlışsa passkey kaydı ve girişi reddedilir |
+| `Auth:Passkey:RpId` | ilk kaynağın alan adı | Passkey bağlı olduğu alan adı. Sonradan değiştirilirse mevcut passkey'ler çalışmaz, kullanıcılar yeniden eklemelidir |
