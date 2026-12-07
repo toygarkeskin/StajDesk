@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.1] - 2026-12-08
+
 ### Düzeltildi
 
 - **Erişilebilirlik:** Form alanlarının etiketleri alanlara bağlı değildi (165 alandan yalnızca 5'i); ekran okuyucular alan adlarını okuyamıyor, etikete tıklamak alana odaklamıyordu. Ortak `Field` bileşeni artık etiketi, hata ve yardım metnini (`aria-describedby`) otomatik bağlar, hatalı alanı `aria-invalid` ile işaretler; zorunlu "*" işareti ekran okuyucudan gizlenir.
@@ -94,7 +96,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.0...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/toygarkeskin/StajDesk/releases/tag/v1.0.0

@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.2.1",
+      "date": "2026-12-08",
+      "features": [],
+      "improvements": [],
+      "fixes": [
+        "Form alanlarının adları artık ekran okuyucularda okunur; alan adına tıklayınca imleç o alana gider.",
+        "Kullanıcı yönetiminde departman değişikliğiyle kaldırılan rol ekranda kalıyor ve yeniden kaydedilebiliyordu."
+      ]
+    },
+    {
       "version": "1.2.0",
       "date": "2026-12-07",
       "features": [
