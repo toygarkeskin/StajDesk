@@ -5,6 +5,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- **Erişilebilirlik:** Form alanlarının etiketleri alanlara bağlı değildi (165 alandan yalnızca 5'i); ekran okuyucular alan adlarını okuyamıyor, etikete tıklamak alana odaklamıyordu. Ortak `Field` bileşeni artık etiketi, hata ve yardım metnini (`aria-describedby`) otomatik bağlar, hatalı alanı `aria-invalid` ile işaretler; zorunlu "*" işareti ekran okuyucudan gizlenir.
+- **Kullanıcılar › Roller:** Departman değişikliği departmana bağlı rolü sunucuda kaldırdıktan sonra ekran eski rol seçimini göstermeye devam ediyordu; ardından "Rolleri kaydet" kaldırılan rolü sessizce geri ekliyordu. Kayıttan sonra roller sunucudan yeniden okunur.
+
 ## [1.2.0] - 2026-12-07
 
 ### Güvenlik

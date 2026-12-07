@@ -66,13 +66,16 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
       return (isNew ? api.post<{ user: UserDetail; temporaryPassword: string }>('/users', body) : api.put<UserDetail>(`/users/${userId}`, body)) as Promise<unknown>
     },
     onSuccess: (r) => {
+      // Departman değişikliği rolleri sunucuda kaldırmış olabilir: yerel rol seçimi bırakılır, güncel roller sunucudan gelir.
+      // (Bırakılmazsa eski seçim gösterilir ve "Rolleri kaydet" kaldırılan rolü sessizce geri ekler.)
+      setRoleSel(null)
       refresh()
       if (isNew) { const res = r as { user: UserDetail; temporaryPassword: string }; setTemp({ name: res.user.fullName, password: res.temporaryPassword }) }
       else toast.success('Kullanıcı güncellendi.')
     },
     onError: (e) => { if (e instanceof ApiError && e.errors) Object.entries(e.errors).forEach(([k, m]) => setError(k as keyof V, { message: m[0] })); toast.error(errorMessage(e)) },
   })
-  const saveRoles = useMutation({ mutationFn: () => api.put(`/users/${userId}/roles`, { roleCodes: currentRoles }), onSuccess: () => { refresh(); toast.success('Roller güncellendi.') }, onError: (e) => toast.error(errorMessage(e)) })
+  const saveRoles = useMutation({ mutationFn: () => api.put(`/users/${userId}/roles`, { roleCodes: currentRoles }), onSuccess: () => { setRoleSel(null); refresh(); toast.success('Roller güncellendi.') }, onError: (e) => toast.error(errorMessage(e)) })
   const [deactivating, setDeactivating] = useState(false)
   const [mover, setMover] = useState<{ v: V; p: MoverPreview } | null>(null)
   const activate = useMutation({ mutationFn: () => api.post(`/users/${userId}/activate`), onSuccess: () => { refresh(); toast.success('Hesap etkinleştirildi.') } })
