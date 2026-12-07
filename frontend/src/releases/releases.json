@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "version": "1.2.0",
+      "date": "2026-12-07",
+      "features": [
+        "Uçtan uca şifreli birebir mesajlaşma: mesajlar yalnızca sizin ve karşı tarafın cihazında okunur. Yeni eklediğiniz cihaz eski şifreli mesajları göremez; eski şifresiz mesajlar yalnızca okunabilir.",
+        "Passkey ile giriş: parmak izi, yüz tanıma veya cihaz PIN'i ile parolasız giriş yapabilirsiniz (Profil › Parola ve güvenlik).",
+        "Çalışan fotoğrafı: İK, Çalışan Rehberi'nden fotoğraf yükleyip değiştirebilir; herkes görüntüleyebilir.",
+        "Kullanıcı yönetiminde hesap devri: bir çalışan devre dışı bırakılırken açık talepleri, görevleri ve onayları seçilen kişiye aktarılır.",
+        "Çalışanın departmanı değişince kalkacak roller ve devredilecek sorumluluklar kaydetmeden önce gösterilir."
+      ],
+      "improvements": [
+        "Telefon, hakkımda ve doğum tarihi gibi kişisel bilgiler veritabanında şifreli saklanır.",
+        "İşten ayrılan kişinin oturumu, passkey'leri ve şifreli mesaj cihazları hemen kapatılır."
+      ],
+      "fixes": []
+    },
+    {
       "version": "1.1.0",
       "date": "2026-12-06",
       "features": [
