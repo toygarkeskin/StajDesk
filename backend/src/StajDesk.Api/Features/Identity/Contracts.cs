@@ -41,13 +41,16 @@ public record UserDetail(Guid Id, string FirstName, string LastName, string Full
     IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Groups, int AssignedAssetCount, int OpenTicketCount, Guid? PhotoFileId);
 
 public record SaveUserRequest(string FirstName, string LastName, string Email, string? EmployeeNo, int? DepartmentId, int? JobTitleId, Guid? ManagerId,
-    string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location, List<string>? RoleCodes);
+    string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location, List<string>? RoleCodes,
+    Guid? HandoverToUserId = null);
 
 public record CreatedUserResponse(UserDetail User, string TemporaryPassword);
 
 public record SetRolesRequest(List<string> RoleCodes);
 
-public record DeactivateRequest(string Reason);
+/// <param name="Reason">Devre dışı bırakma gerekçesi.</param>
+/// <param name="HandoverToUserId">Açık iş ve sorumlulukları devralacak aktif kullanıcı. Devredilecek kayıt varsa zorunludur.</param>
+public record DeactivateRequest(string Reason, Guid? HandoverToUserId = null);
 
 public record DirectoryEntry(Guid Id, string FullName, string Email, string? Phone, string? JobTitle, DeptRef? Department, string? Location, Ref? Manager, DateOnly? HireDate, Guid? PhotoFileId);
 

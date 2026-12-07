@@ -23,6 +23,14 @@ public sealed class NullCache : ICacheService
     public Task<IReadOnlyList<(string Key, TimeSpan? Ttl)>> ListAsync(string prefix) => Task.FromResult<IReadOnlyList<(string, TimeSpan?)>>([]);
 }
 
+public sealed class FakeSessions : ISessionRevocation
+{
+    public Dictionary<Guid, DateTime> Revoked { get; } = [];
+    public Task RevokeAsync(Guid userId, DateTime at) { Revoked[userId] = at; return Task.CompletedTask; }
+    public Task ClearAsync(Guid userId) { Revoked.Remove(userId); return Task.CompletedTask; }
+    public Task<bool> IsRevokedAsync(Guid userId, DateTime issuedAt) => Task.FromResult(Revoked.TryGetValue(userId, out var at) && at >= issuedAt);
+}
+
 public sealed class FixedClock(DateTime now) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => new(now, TimeSpan.Zero);

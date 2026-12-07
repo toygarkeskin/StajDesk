@@ -28,10 +28,18 @@ public class UsersController(UserService users) : ApiController
     public async Task<IActionResult> Create(SaveUserRequest req, CancellationToken ct) => Created(await users.CreateAsync(req, Me, ct), "Hesap oluşturuldu.");
 
     [HasPermission(Permissions.UsersManage), HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, SaveUserRequest req, CancellationToken ct) => Ok(await users.UpdateAsync(id, req, ct), "Kullanıcı güncellendi.");
+    public async Task<IActionResult> Update(Guid id, SaveUserRequest req, CancellationToken ct) => Ok(await users.UpdateAsync(id, req, Me, ct), "Kullanıcı güncellendi.");
 
     [HasPermission(Permissions.UsersManage, Permissions.RolesManage), HttpPut("{id:guid}/roles")]
     public async Task<IActionResult> SetRoles(Guid id, SetRolesRequest req, CancellationToken ct) => Ok(await users.SetRolesAsync(id, req, Me, ct), "Roller güncellendi.");
+
+    /// <summary>Departman değiştirmeden önce: kalkacak roller ve devredilecek sorumluluklar.</summary>
+    [HasPermission(Permissions.UsersManage), HttpGet("{id:guid}/mover")]
+    public async Task<IActionResult> MoverPreview(Guid id, [FromQuery] int? departmentId, CancellationToken ct) => Ok(await users.MoverPreviewAsync(id, departmentId, ct));
+
+    /// <summary>Devre dışı bırakmadan önce: devredilmesi gereken kayıt sayıları.</summary>
+    [HasPermission(Permissions.UsersManage), HttpGet("{id:guid}/handover")]
+    public async Task<IActionResult> HandoverPreview(Guid id, CancellationToken ct) => Ok(await users.HandoverPreviewAsync(id, ct));
 
     [HasPermission(Permissions.UsersManage), HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, DeactivateRequest req, CancellationToken ct) => Ok(await users.DeactivateAsync(id, req, Me, ct), "Hesap devre dışı bırakıldı.");

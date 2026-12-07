@@ -14,6 +14,9 @@ export const UNDECRYPTABLE_TEXT = 'Bu mesaj bu cihazda çözülemedi. (Şifreli 
 
 /** Olm'u (WASM) tembel yükler: yalnızca mesajlaşma sayfası açılınca indirilir. */
 export async function loadOlm(): Promise<Olm> {
+  // libolm'un paketlenmiş (ES modülü/strict) sürümü bu genel değişkeni tanımsız bulur ve init'te ReferenceError verir.
+  const g = globalThis as { OLM_OPTIONS?: object }
+  g.OLM_OPTIONS ??= {}
   const [{ default: Olm }, wasm] = await Promise.all([import('@matrix-org/olm'), import('@matrix-org/olm/olm.wasm?url')])
   await Olm.init({ locateFile: () => wasm.default })
   return Olm
