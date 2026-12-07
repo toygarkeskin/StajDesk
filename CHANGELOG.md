@@ -5,13 +5,18 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.0] - 2026-12-07
+
 ### Güvenlik
 
+- **İşten ayrılış (leaver):** hesap devre dışı bırakılınca süresi dolmamış erişim belirteci artık hemen reddedilir (önceden en çok 15 dk açık kalıyordu; Redis iptal işareti, belirteçlere `iat` eklendi), passkey kayıtları silinir, E2EE cihazları iptal edilir ve `AccessRevoked` denetim kaydı yazılır. Yeniden etkinleştirilen kullanıcı passkey ve E2EE cihazını yeniden eklemelidir. Karar: `docs/architecture/decisions/0010-holding-ik-kapsami.md`.
 - **Uçtan uca şifreli birebir mesajlaşma** (Olm / Double Ratchet, `@matrix-org/olm`): mesajlar tarayıcıda şifrelenir, yalnızca alıcının cihazlarında çözülür; sunucu içeriği göremez, yalnızca kimin kime ne zaman yazdığını bilir. Çoklu cihaz, tek kullanımlık anahtarlar, cihaz kaldırma ve karşılaştırma için güvenlik kodları (Güvenlik paneli). Düz metin gönderim kapatıldı (`POST /api/messages` → 410); eski mesajlar salt okunur ve "şifresiz (eski)" etiketlidir. **Yeni eklenen cihaz eski şifreli mesajları okuyamaz.** CSP'ye yalnızca WebAssembly için `'wasm-unsafe-eval'` eklendi (`eval` yok). Veritabanı: `e2ee_devices`, `e2ee_one_time_keys`, `e2ee_messages`, `e2ee_envelopes` (yeni tablolar, ek yönlü migration `AddE2ee`). Ayrıntı ve sınırlar: `docs/guides/e2ee.md`.
 - Kişisel veriler (telefon, hakkımda, doğum tarihi) veritabanında AES-256-GCM ile şifreli saklanır: alan başına HKDF ile türetilen anahtar, rastgele nonce, sürümlü anahtar (`enc:v1:…`) ve anahtar döndürme. Anahtar `ENCRYPTION_KEY_1` ortam değişkenindedir (`node scripts/setup-secrets.mjs` üretir); **kaybedilirse veri geri getirilemez, yedeğinizi veritabanı yedeğinden ayrı saklayın**. Mevcut kayıtlar açılışta otomatik şifrelenir (migration `EncryptPersonalData`: `users."BirthDate"` `date` → `text`; `Phone` ve `Bio` `text`). Denetim günlüğü bu alanların değerini artık yazmaz. Ayrıntı: `docs/guides/encryption.md`.
 
 ### Eklendi
 
+- **Departman değişikliği (mover):** Kullanıcının departmanı değişince departmana bağlı roller (Yönetici, Departman müdürü, Direktör, İK, IT) otomatik kaldırılır; kurum geneli roller kalır. Eski departmanın müdürüyse bağlı çalışanları ve bekleyen onayları seçilen devralana geçer (zorunlu). Kaydetmeden önce sonuçlar gösterilir ve onaylatılır; açık erişim belirteci iptal edilir, yenilenen belirteç yeni rollerle gelir. API: `GET /api/users/{id}/mover?departmentId=`, `PUT /api/users/{id}` gövdesine `handoverToUserId`.
+- **Hesap devri:** Kullanıcıyı devre dışı bırakırken devralacak kişi seçilir (Kullanıcılar › Devre dışı bırak); ayrılanın açık talepleri, görevleri, projeleri, bekleyen onayları, bağlı çalışanları ve yönettiği departman/mağaza tek işlemde devralana geçer. Devredilecek kayıt varsa devralan zorunludur; hiçbir kayıt silinmez. Zimmetli cihazlar devredilmez (IT iade bildirimi alır). API: `GET /api/users/{id}/handover` (önizleme), `POST /api/users/{id}/deactivate` gövdesine `handoverToUserId`.
 - Passkey (WebAuthn) ile giriş: giriş ekranında "Passkey ile giriş yap" (kullanıcı adı gerekmez), Profil › Parola ve güvenlik altında passkey ekleme/silme (en çok 10). Cihazda biyometrik/PIN doğrulaması zorunlu; sunucuya yalnızca açık anahtar kaydedilir. Meydan okuma sunucuda üretilir, 5 dakika geçerli ve tek kullanımlıktır; kaynak (origin) ve RP kimliği yapılandırmadan doğrulanır (`Auth:Passkey:RpId`, `Auth:Passkey:Origins`; varsayılan `Cors:Origins`). Parola ve e-posta kodu girişi alternatif olarak kalır. Veritabanı: `passkey_credentials`, `passkey_challenges` (yeni tablolar, ek yönlü migration `AddPasskeys`). Kütüphane: Fido2NetLib (`Fido2.AspNet`).
 
 - Profil fotoğrafı (yalnızca İK): yeni `users.photo_manage` yetkisi yalnızca İK rolündedir; çalışan, IT, Admin ve Super Admin fotoğraf yükleyemez/değiştiremez. Fotoğraf Çalışan Rehberi'nden yüklenir (PNG/JPG/WEBP, en çok 2 MB, imza doğrulamalı); herkes görüntüleyebilir. Veritabanı: `users."PhotoFileId"` (boş olabilir, ek yönlü migration `AddUserPhoto`; dosya silinirse boşalır).
@@ -84,6 +89,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.1.0...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/toygarkeskin/StajDesk-New/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/toygarkeskin/StajDesk-New/releases/tag/v1.0.0

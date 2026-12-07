@@ -92,6 +92,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
             if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs")) ctx.Token = token;
             return Task.CompletedTask;
         },
+        // Devre dışı bırakılan hesabın süresi dolmamış belirteci anında reddedilir (bkz. ISessionRevocation).
+        OnTokenValidated = async ctx =>
+        {
+            var sub = ctx.Principal?.FindFirst("sub")?.Value;
+            if (!Guid.TryParse(sub, out var userId) || ctx.SecurityToken is not Microsoft.IdentityModel.JsonWebTokens.JsonWebToken t) return;
+            var revocation = ctx.HttpContext.RequestServices.GetRequiredService<ISessionRevocation>();
+            if (await revocation.IsRevokedAsync(userId, t.IssuedAt)) ctx.Fail("Oturum iptal edildi.");
+        },
         OnChallenge = async ctx =>
         {
             ctx.HandleResponse();
@@ -109,6 +117,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddSingleton<ISessionRevocation, RedisSessionRevocation>();
 
 // ---------- Uygulama servisleri ----------
 builder.Services.Configure<FileStorageOptions>(config.GetSection("Storage"));
@@ -128,6 +137,7 @@ builder.Services.AddSingleton<IFido2>(new Fido2(new Fido2Configuration
 builder.Services.AddScoped<PasskeyService>();
 builder.Services.AddScoped<E2eeService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AccountHandover>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<AccountRequestService>();

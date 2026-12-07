@@ -14,7 +14,7 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
-public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBus events, ICacheService cache, TimeProvider clock, ILogger<UserService> logger)
+public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBus events, ICacheService cache, ISessionRevocation sessions, AccountHandover handover, TimeProvider clock, ILogger<UserService> logger)
 {
     private static readonly string[] PrivilegedRoles = [RoleCodes.SuperAdmin, RoleCodes.Admin];
 
@@ -64,17 +64,43 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         return new CreatedUserResponse(await GetAsync(user.Id, ct), temp);
     }
 
-    public async Task<UserDetail> UpdateAsync(Guid id, SaveUserRequest req, CancellationToken ct)
+    /// <summary>Departman değiştirmeden önce: kalkacak roller ve devredilecek sorumluluklar.</summary>
+    public Task<MoverPreview> MoverPreviewAsync(Guid id, int? departmentId, CancellationToken ct) => handover.MoverPreviewAsync(id, departmentId, ct);
+
+    public async Task<UserDetail> UpdateAsync(Guid id, SaveUserRequest req, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email && u.Id != id, ct)) throw AppException.Conflict("Bu e-posta adresi başka bir hesapta kullanılıyor.");
         if (req.ManagerId == id) throw AppException.BadRequest("Kullanıcı kendi yöneticisi olamaz.");
+
+        // Mover: departman değişince eski departmana bağlı yetkiler birikmesin (en az ayrıcalık). Hiçbir şey değişmeden önce denetlenir.
+        var mover = await handover.MoverPreviewAsync(id, req.DepartmentId, ct);
+        if (mover.DepartmentChanges)
+        {
+            if (req.HandoverToUserId is { } target)
+            {
+                if (target == id) throw AppException.BadRequest("Devralan kişi kullanıcının kendisi olamaz.");
+                if (!await db.Users.AnyAsync(u => u.Id == target && u.IsActive, ct)) throw AppException.BadRequest("Devralan kişi bulunamadı ya da aktif değil.");
+            }
+            else if (mover.Transferable > 0)
+                throw new AppException(System.Net.HttpStatusCode.BadRequest, $"Departman değişikliğiyle devredilmesi gereken {mover.Transferable} sorumluluk var (müdürlük, bağlı çalışan, bekleyen onay). Devralacak kişiyi seçin.", "HANDOVER_REQUIRED");
+            await handover.ApplyMoverAsync(id, req.HandoverToUserId, mover, ct); // eski departman burada okunur: ApplyAsync'ten önce
+            var now = clock.GetUtcNow().UtcDateTime;
+            db.AuditLogs.Add(new AuditLog
+            {
+                UserId = actor.Id, UserName = actor.Name, Action = "DepartmentMoved", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+                Changes = System.Text.Json.JsonSerializer.Serialize(new { from = user.DepartmentId, to = req.DepartmentId, removedRoles = mover.RolesToRemove, handoverTo = req.HandoverToUserId }), // sütun jsonb
+            });
+        }
+
         user.FirstName = req.FirstName.Trim();
         user.LastName = req.LastName.Trim();
         user.Email = email;
         await ApplyAsync(user, req, ct);
         await db.SaveChangesAsync(ct);
+        // Açık erişim belirteci eski rolleri taşır: bir saniye öncesine işaretle, yenilenen belirteç (yeni roller) etkilenmesin.
+        if (mover.DepartmentChanges) await sessions.RevokeAsync(id, clock.GetUtcNow().UtcDateTime.AddSeconds(-1));
         await cache.RemoveByPrefixAsync(CacheKeys.StatsPrefix);
         return await GetAsync(id, ct);
     }
@@ -90,18 +116,52 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         return await GetAsync(id, ct);
     }
 
+    public Task<HandoverPreview> HandoverPreviewAsync(Guid id, CancellationToken ct) => handover.PreviewAsync(id, ct);
+
     public async Task<UserDetail> DeactivateAsync(Guid id, DeactivateRequest req, UserContext actor, CancellationToken ct)
     {
         if (id == actor.Id) throw AppException.BadRequest("Kendi hesabınızı devre dışı bırakamazsınız.");
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
         if (!user.IsActive) throw AppException.BadRequest("Hesap zaten devre dışı.");
+        // Devir: açık işler ve sorumluluklar sahipsiz kalmasın. Devredilecek kayıt varsa devralan zorunlu; hiçbir şey değişmeden önce denetlenir.
+        var preview = await handover.PreviewAsync(id, ct);
+        if (req.HandoverToUserId is { } target)
+        {
+            if (target == id) throw AppException.BadRequest("Devralan kişi ayrılan kişiyle aynı olamaz.");
+            if (!await db.Users.AnyAsync(u => u.Id == target && u.IsActive, ct)) throw AppException.BadRequest("Devralan kişi bulunamadı ya da aktif değil.");
+        }
+        else if (preview.Transferable > 0)
+            throw new AppException(System.Net.HttpStatusCode.BadRequest, $"Bu kullanıcının devredilmesi gereken {preview.Transferable} kaydı var (açık talep, görev, onay, ekip vb.). Devralacak kişiyi seçin.", "HANDOVER_REQUIRED");
         user.IsActive = false;
         user.DeactivatedAt = clock.GetUtcNow().UtcDateTime;
         user.DeactivationReason = string.IsNullOrWhiteSpace(req.Reason) ? "İşten ayrılış" : req.Reason.Trim();
-        await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow), ct);
+        var now = user.DeactivatedAt.Value;
+        foreach (var t in await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ToListAsync(ct)) t.RevokedAt = now;
+        // Ayrılan kişinin passkey kayıtları silinir ve E2EE cihazları iptal edilir (tek kullanımlık anahtarlar dahil).
+        var passkeys = await db.PasskeyCredentials.Where(p => p.UserId == id).ToListAsync(ct);
+        db.PasskeyCredentials.RemoveRange(passkeys);
+        var devices = await db.E2eeDevices.Where(d => d.UserId == id && d.RevokedAt == null).ToListAsync(ct);
+        foreach (var d in devices) d.RevokedAt = now;
+        var deviceIds = devices.Select(d => d.Id).ToList();
+        db.E2eeOneTimeKeys.RemoveRange(await db.E2eeOneTimeKeys.Where(k => deviceIds.Contains(k.DeviceId) && k.ClaimedAt == null).ToListAsync(ct));
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = actor.Id, UserName = actor.Name, Action = "AccessRevoked", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count, e2eeDevices = devices.Count }), // sütun jsonb
+        });
+        if (req.HandoverToUserId is { } to)
+        {
+            var moved = await handover.ApplyAsync(id, to, actor.Id, now, ct);
+            db.AuditLogs.Add(new AuditLog
+            {
+                UserId = actor.Id, UserName = actor.Name, Action = "AccountHandover", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+                Changes = System.Text.Json.JsonSerializer.Serialize(new { to, moved }), // sütun jsonb
+            });
+        }
         var itStaff = await db.Users.Where(u => u.IsActive && u.Roles.Any(r => r.Role.Code == RoleCodes.It)).Select(u => u.Id).ToListAsync(ct);
         events.Enqueue(new AccountEvent("account_deactivated", user.FullName, user.Id, itStaff) { ActorId = actor.Id, ActorName = actor.Name });
         await db.SaveChangesAsync(ct);
+        await sessions.RevokeAsync(id, now); // veritabanı değişikliği kalıcı olduktan sonra: açık erişim belirteçleri de hemen düşer
         logger.LogWarning("Hesap devre dışı bırakıldı {UserId} (işlemi yapan {ActorId})", id, actor.Id);
         return await GetAsync(id, ct);
     }
@@ -113,6 +173,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         user.DeactivatedAt = null;
         user.DeactivationReason = null;
         await db.SaveChangesAsync(ct);
+        await sessions.ClearAsync(id);
         return await GetAsync(id, ct);
     }
 
