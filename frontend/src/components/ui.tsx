@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ChevronLeft, ChevronRight, FileUp, Inbox, Loader2, Paperclip, RotateCw, Search, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { api, errorMessage } from '@/lib/api'
 import { ConfirmCtx, type ConfirmOpts } from './confirm'
@@ -175,12 +175,31 @@ export function QueryState<T>({ query, empty, skeleton, children }: { query: { d
 }
 
 // ---------------------------------------------------------------- Form öğeleri
+type Labelable = ReactElement<{ id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean | 'true' | 'false'; 'aria-required'?: boolean }>
+const LABELABLE = new Set(['input', 'select', 'textarea'])
+
+/**
+ * Form alanı. Tek bir yerel input/select/textarea sarıldığında etiket (`htmlFor`), hata ve yardım metni (`aria-describedby`)
+ * otomatik bağlanır: ekran okuyucu alanın adını okur, etikete tıklamak alana odaklar. Bileşen sarılıyorsa `htmlFor` ile bağlanır.
+ */
 export function Field({ label, error, help, required, children, className, htmlFor }: { label?: ReactNode; error?: string; help?: ReactNode; required?: boolean; children: ReactNode; className?: string; htmlFor?: string }) {
+  const auto = useId()
+  const native = isValidElement(children) && typeof children.type === 'string' && LABELABLE.has(children.type) ? (children as Labelable) : null
+  const id = htmlFor ?? native?.props.id ?? (native ? `f${auto}` : undefined)
+  const noteId = error || help ? `${id ?? auto}-note` : undefined
+  const control = native
+    ? cloneElement(native, {
+        id,
+        'aria-describedby': [native.props['aria-describedby'], noteId].filter(Boolean).join(' ') || undefined,
+        'aria-invalid': error ? true : native.props['aria-invalid'],
+        'aria-required': required || native.props['aria-required'] || undefined,
+      })
+    : children
   return (
     <div className={className}>
-      {label && <label className="label" htmlFor={htmlFor}>{label}{required && <span className="ml-0.5 text-brand-600">*</span>}</label>}
-      {children}
-      {error ? <p className="error-text" role="alert">{error}</p> : help ? <p className="help">{help}</p> : null}
+      {label && <label className="label" htmlFor={id}>{label}{required && <span className="ml-0.5 text-brand-600" aria-hidden="true">*</span>}</label>}
+      {control}
+      {error ? <p id={noteId} className="error-text" role="alert">{error}</p> : help ? <p id={noteId} className="help">{help}</p> : null}
     </div>
   )
 }
