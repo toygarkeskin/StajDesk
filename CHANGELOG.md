@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.3] - 2026-12-08
+
 ### Güvenlik
 
 - **Canlıda CORS:** Canlı yapılandırma yalnızca ilk geliştirme adresini eziyordu; `http://localhost:3000` izinli kalıyordu. Artık yalnızca `https://<DOMAIN>` izinlidir.
@@ -113,7 +115,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.1.0...v1.2.0
