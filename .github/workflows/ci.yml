@@ -55,6 +55,45 @@ jobs:
       - name: Production build (tip kontrolü dahil)
         run: npm run build
 
+  # Tüm sistemi sıfır veritabanıyla ayağa kaldırır; gizli değerler her çalışmada rastgele üretilir ve makineyle birlikte yok olur.
+  e2e:
+    name: Uçtan uca (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Gizli değerleri üret
+        run: node scripts/setup-secrets.mjs
+      - name: Sistemi başlat
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Arayüz ve API yanıt verene kadar bekle
+        run: curl -sf --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:3100/api/health
+      - name: Test bağımlılıkları
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Uçtan uca testler
+        working-directory: frontend
+        env:
+          E2E_BROWSER: chromium
+        run: npm run e2e
+      - name: Hata durumunda sunucu günlükleri
+        if: failure()
+        run: docker compose logs --tail 200 api worker web
+      - name: Hata durumunda test izlerini sakla
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-sonuclari
+          path: frontend/test-results
+          retention-days: 7
+
   # Engellemez, hatırlatır: arayüz değişip sürüm artırılmadıysa kullanıcılar "Sistem güncellendi" bildirimini görmez.
   version-reminder:
     name: Sürüm hatırlatması
