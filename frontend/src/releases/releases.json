@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.2.4",
+      "date": "2026-12-08",
+      "features": [],
+      "improvements": [],
+      "fixes": [
+        "Ekip izin takviminde izin türü artık yalnızca izin sahibine, yöneticisine, İK'ya ve sistem yöneticisine görünür; diğerleri \"İzinli\" görür."
+      ]
+    },
+    {
       "version": "1.2.3",
       "date": "2026-12-08",
       "features": [],
