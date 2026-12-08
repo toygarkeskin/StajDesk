@@ -282,6 +282,8 @@ if (!config.GetValue<bool>("SkipMigrations"))
             await Task.Delay(TimeSpan.FromSeconds(3));
         }
     }
+    // Yanlış anahtarla hiçbir şey okunup yazılmadan dur
+    await scope.ServiceProvider.GetRequiredService<FieldEncryptionMigrator>().VerifyKeysAsync();
     var storage = scope.ServiceProvider.GetRequiredService<FileStorage>();
     await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync(new SeedOptions(
         config["Seed:DefaultPassword"] ?? throw new InvalidOperationException("Seed:DefaultPassword tanımlı değil (ortam değişkeni Seed__DefaultPassword)."),

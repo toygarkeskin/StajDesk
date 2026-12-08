@@ -27,7 +27,7 @@ Kişisel veriler (KVKK) veritabanında **uygulama katmanında AES-256-GCM** ile 
 node scripts/setup-secrets.mjs
 ```
 
-`.env` içine `ENCRYPTION_KEY_1` (32 bayt, base64) yazar; yerel çalıştırma için `appsettings.Local.json` dosyalarına da ekler. **Anahtar kaybolursa şifreli veri geri getirilemez.** Anahtarı veritabanı yedeğinden **ayrı** ve güvenli bir yerde (parola yöneticisi / kasa) saklayın. Aynı yere koymak şifrelemenin amacını ortadan kaldırır.
+`.env` içine `ENCRYPTION_KEY_1` (32 bayt, base64) yazar; yerel çalıştırma için `appsettings.Local.json` dosyalarına da ekler. **Anahtar kaybolursa şifreli veri geri getirilemez.** Anahtarı veritabanı yedeğinden **ayrı** ve güvenli bir yerde (parola yöneticisi / kasa) saklayın. Aynı yere koymak şifrelemenin amacını ortadan kaldırır. API açılışta mevcut şifreli veriden örnek çözer; anahtar uyuşmazsa hiçbir şey yazmadan durur.
 
 Canlıda (`docker-compose.prod.yml`) değeri gizli değer yöneticisinden verin; depoya girmemelidir.
 

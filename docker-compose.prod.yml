@@ -49,6 +49,8 @@ services:
       Swagger__Enabled: "false"
       Auth__SecureCookie: "true"
       Cors__Origins__0: https://${DOMAIN:?DOMAIN tanımlı değil}
+      # appsettings.json'daki ikinci geliştirme kaynağını (localhost:3000) da ezer; yoksa canlıda izinli kalır
+      Cors__Origins__1: https://${DOMAIN:?DOMAIN tanımlı değil}
       Smtp__Host: ${SMTP_HOST:?SMTP_HOST tanımlı değil, canlıda gerçek e-posta sunucusu gerekir}
       Smtp__PortalUrl: https://${DOMAIN:?DOMAIN tanımlı değil}
       Auth__LoginCode__DevMailboxUrl: ""

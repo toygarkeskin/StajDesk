@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using StajDesk.Domain;
@@ -13,6 +14,44 @@ namespace StajDesk.Infrastructure.Security;
 public class FieldEncryptionMigrator(AppDbContext db, FieldCrypto crypto, ILogger<FieldEncryptionMigrator> logger)
 {
     private const int Batch = 200;
+
+    /// <summary>
+    /// Veritabanındaki şifreli verinin yapılandırılan anahtarlarla çözülebildiğini doğrular; her alan ve anahtar sürümünden bir örnek dener.
+    /// Yanlış anahtarla (ör. .env olmadan geri yükleme) uygulama sağlıklı görünür ama kimse giriş yapamaz; bu yüzden açılışta durdurulur.
+    /// </summary>
+    public async Task VerifyKeysAsync(CancellationToken ct = default)
+    {
+        var phones = await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT ON (split_part("Phone", ':', 2)) "Phone" AS "Value" FROM users WHERE "Phone" LIKE 'enc:v%' ORDER BY split_part("Phone", ':', 2)
+            """).ToListAsync(ct);
+        var bios = await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT ON (split_part("Bio", ':', 2)) "Bio" AS "Value" FROM users WHERE "Bio" LIKE 'enc:v%' ORDER BY split_part("Bio", ':', 2)
+            """).ToListAsync(ct);
+        var birthDates = await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT ON (split_part("BirthDate", ':', 2)) "BirthDate" AS "Value" FROM users WHERE "BirthDate" LIKE 'enc:v%' ORDER BY split_part("BirthDate", ':', 2)
+            """).ToListAsync(ct);
+
+        EnsureReadable(crypto,
+        [
+            .. phones.Select(v => (v, "User.Phone")),
+            .. bios.Select(v => (v, "User.Bio")),
+            .. birthDates.Select(v => (v, "User.BirthDate")),
+        ]);
+    }
+
+    /// <exception cref="InvalidOperationException">Örneklerden biri çözülemiyorsa.</exception>
+    public static void EnsureReadable(FieldCrypto crypto, IEnumerable<(string Stored, string Context)> samples)
+    {
+        foreach (var (stored, context) in samples)
+        {
+            try { crypto.Decrypt(stored, context); }
+            catch (Exception ex) when (ex is CryptographicException or FormatException)
+            {
+                throw new InvalidOperationException(
+                    $"Şifreleme anahtarı veritabanıyla uyuşmuyor ({context} çözülemedi). Bu veritabanı yazılırken kullanılan ENCRYPTION_KEY değerini .env dosyasına geri koyun.", ex);
+            }
+        }
+    }
 
     /// <returns>Yeniden şifrelenen kullanıcı sayısı.</returns>
     public async Task<int> RunAsync(CancellationToken ct = default)
