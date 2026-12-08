@@ -18,8 +18,8 @@ node scripts/setup-secrets.mjs --force    # yeniden üretir
 | `backend/src/StajDesk.Api/appsettings.Local.json` | API'yi yerelde çalıştırırken |
 | `backend/src/StajDesk.Worker/appsettings.Local.json` | Worker'ı yerelde çalıştırırken |
 
-Demo hesaplarının parolası yalnızca bir kez ekrana yazdırılır; sonra `.env` içindeki
-`SEED_DEFAULT_PASSWORD` değerinden okunabilir.
+Demo hesaplarının parolası ekrana yazdırılmaz; `.env` içindeki `SEED_DEFAULT_PASSWORD`
+satırından okunur.
 
 > `--force` veritabanı parolasını da değiştirir. Mevcut PostgreSQL birimi eski parolayla kurulduğu için
 > `docker compose down -v` ile birimleri silmeniz gerekir (veriler silinir; önce [yedek alın](backup.md)).

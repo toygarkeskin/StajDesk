@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using StajDesk.Domain;
 using StajDesk.Infrastructure.Data;
+using StajDesk.Api.Common.Http;
 
 namespace StajDesk.Api.Common;
 
@@ -19,7 +20,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
         }
         catch (AppException ex)
         {
-            logger.LogInformation("İstek reddedildi {Status} {Path}: {Message}", (int)ex.Status, ctx.Request.Path, ex.Message);
+            logger.LogInformation("İstek reddedildi {Status} {Path}: {Message}", (int)ex.Status, LogText.Clean(ctx.Request.Path.Value), LogText.Clean(ex.Message));
             if (ex.RetryAfterSeconds is { } s) ctx.Response.Headers.RetryAfter = s.ToString();
             await Write(ctx, ex.Status, ex.Message, ex.Code, (ex as Features.ValidationAppException)?.Errors);
         }
@@ -37,7 +38,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Beklenmeyen hata {Method} {Path}", ctx.Request.Method, ctx.Request.Path);
+            logger.LogError(ex, "Beklenmeyen hata {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
             await Write(ctx, HttpStatusCode.InternalServerError, "Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyiniz.", null);
         }
     }
