@@ -5,7 +5,13 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.2] - 2026-12-08
 
+### Güvenlik
+
+- **Günlüğe sahte satır ekleme (log forging):** İstek yolundaki satır sonu (`%0D%0A`) API günlüğünde yeni bir satır başlatabiliyordu; giriş yapmadan da denenebiliyordu. Tüm günlük olaylarındaki metin artık tek satırda tutulur (`SingleLineEnricher`).
+- `scripts/setup-secrets.mjs` demo parolasını artık ekrana yazmaz; parola `.env` içindeki `SEED_DEFAULT_PASSWORD` satırından okunur.
+- Depoya CodeQL kod güvenlik analizi (C# ve TypeScript) eklendi; bulduğu 8 uyarı kapatıldı.
 
 ## [1.2.1] - 2026-12-08
 
@@ -98,7 +104,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.1...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.0.0...v1.1.0

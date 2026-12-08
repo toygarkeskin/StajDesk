@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.2.2",
+      "date": "2026-12-08",
+      "features": [],
+      "improvements": [
+        "Sistem güvenliği güçlendirildi: sunucu günlükleri dışarıdan gönderilen metinle yanıltılamaz."
+      ],
+      "fixes": []
+    },
+    {
       "version": "1.2.1",
       "date": "2026-12-08",
       "features": [],
