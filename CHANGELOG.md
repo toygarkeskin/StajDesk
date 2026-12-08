@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- Görev, duyuru, nöbet ve mağaza kaydında, kayıt listenin sınırı ya da süzgeci dışında kalırsa veri yazılıyor ama ekranda "beklenmeyen hata" çıkıyordu; yeniden deneme çift kayda yol açabiliyordu.
+
 ## [1.2.4] - 2026-12-08
 
 ### Güvenlik
