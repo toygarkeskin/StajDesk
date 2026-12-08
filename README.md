@@ -147,6 +147,10 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **Ciro** | Yalnızca açık mağazalar, nakit + kart = toplam kontrolü, aynı mağaza/gün için mükerrer engeli, ortalama sepet, 30 günlük panel ve mağaza sıralaması |
 | **Vardiya** | 60 güne kadar ileri tarih, izinli güne ve aynı güne ikinci talep engeli; takas edilen kişi aynı departmandan olmalı ve **önce onun onayı** alınır |
 | **Güvenlik** | Parolalar PBKDF2 (100.000 tekrar) ile özetlenir; canlıda HTTPS + HSTS, sıkı içerik güvenlik politikası (CSP), altyapı servisleri parolalı ve dışarıya kapalı. Ayrıntı: [şifreleme özeti](SECURITY.md#şifreleme-özeti) |
+| **Passkey** | Parmak izi, yüz tanıma veya cihaz PIN'i ile parolasız giriş (WebAuthn). Biyometrik veri cihazdan çıkmaz; sunucu yalnızca açık anahtarı saklar |
+| **Şifreli mesajlaşma** | Birebir mesajlar uçtan uca şifreli (Olm); sunucu içeriği okuyamaz. [Ayrıntı ve sınırlar](docs/guides/e2ee.md) |
+| **Kişisel veri şifreleme** | Telefon, doğum tarihi ve "hakkımda" veritabanında AES-256-GCM ile şifreli. [Alan şifreleme](docs/guides/encryption.md) |
+| **Hesap yaşam döngüsü** | Departman değişince departmana bağlı roller kalkar; ayrılan çalışanın açık işleri devredilir, oturumları ve cihazları kapatılır |
 | **Giriş ve hesap** | Dışarıdan kayıt yok: İK talep eder → IT onaylar → geçici parola → ilk girişte zorunlu değişiklik. E-posta doğrulama kodlu iki adımlı giriş, 5 dk'da 5 hatalı denemede `429` |
 | **Yetki** | 10 sistem rolü, izin matrisi; görünürlük veri sorgusunda uygulanır (talep, başvuru, dosya, doküman, zimmet) |
 | **Bildirim** | Uygulama içi kayıt + SignalR ile anlık sayaç ve bildirim + SMTP e-posta. Anlık bağlantı koparsa arayüz periyodik sorguya döner |
@@ -158,8 +162,8 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 
 **Henüz yok:** Ciro, Vardiya, İzin, Avans ve Masraf dışındaki 38 departman uygulaması ortak form +
 onay motoruyla çalışır, kendine özel hesaplama içermez. Kurumsal dizin (LDAP/Entra ID) entegrasyonu ve
-nesne depolama (S3) yoktur; dosyalar Docker biriminde tutulur. Diskteki veri uygulama düzeyinde
-şifrelenmez; sunucu disk şifrelemesi önerilir ([SECURITY.md](SECURITY.md#şifreleme-özeti)).
+nesne depolama (S3) yoktur; dosyalar Docker biriminde tutulur. Yüklenen dosyalar ve yukarıdaki üç alan
+dışındaki veriler diskte şifrelenmez; sunucu disk şifrelemesi önerilir ([SECURITY.md](SECURITY.md#şifreleme-özeti)).
 
 ## Mimari
 
@@ -235,15 +239,15 @@ aynı klasördedir.
 ## Testler
 
 ```bash
-cd backend && dotnet test        # 63 xUnit: talep, iş akışı, ciro/vardiya, doğrulama kodu, mimari kuralları
-cd frontend && npm test          # 86 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
-cd frontend && npm run e2e       # 39 Playwright: çalışan sisteme karşı uçtan uca (yerleşim, menü, sürüm bildirimi dahil)
+cd backend && dotnet test        # 112 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
+cd frontend && npm test          # 107 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
+cd frontend && npm run e2e       # 46 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
 ```
 
 Uçtan uca testler gerçek girişi (e-posta kodu Mailpit'ten okunur), **7 rol × 40 sayfa** taramasını,
 telefon genişliğinde taşmayı, talep/izin/ciro/vardiya akışlarını, anlık bildirimi ve kaydırma
-davranışını denetler. Her push'ta CI; derleme (uyarı = hata), testler, lint ve gizli bilgi taraması
-çalıştırır. Ayrıntı: [docs/guides/testing.md](docs/guides/testing.md)
+davranışını denetler. Her push'ta CI; derleme (uyarı = hata), birim ve uçtan uca testler, lint ve gizli
+bilgi taraması çalıştırır; CodeQL kod güvenlik analizi yapar. Ayrıntı: [docs/guides/testing.md](docs/guides/testing.md)
 
 ## Geliştirme
 

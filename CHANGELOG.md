@@ -5,6 +5,15 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- **İzin takvimi:** İzin türü (ör. hastalık izni) aynı departmandaki herkese görünüyordu. Artık yalnızca izin sahibi, yöneticisi, İK ve admin görür; diğerleri "İzinli" görür.
+
+### Değiştirildi
+
+- CI, uçtan uca testleri her gönderimde sıfır veritabanıyla çalıştırır.
+- README ve güvenlik özeti güncel özellikleri ve test sayılarını yansıtır.
+
 ## [1.2.3] - 2026-12-08
 
 ### Güvenlik

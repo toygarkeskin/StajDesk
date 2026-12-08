@@ -73,6 +73,27 @@ public class WorkflowServiceTests
     };
 
     [Fact]
+    public async Task Leave_calendar_hides_the_leave_type_from_colleagues()
+    {
+        var w = new TestWorld();
+        w.Db.FormDefinitions.Add(LeaveForm(w));
+        w.Db.LeaveBalances.Add(new LeaveBalance { UserId = w.Employee.Id, Year = 2026, Entitled = 14 });
+        await w.Db.SaveChangesAsync();
+        await w.Workflow().SubmitAsync("leave", new SubmitRequest(Data(new { leaveType = "Mazeret İzni", startDate = "2026-11-23", endDate = "2026-11-24" })), w.EmployeeCtx);
+
+        async Task<string> SeenBy(UserContext viewer) =>
+            Assert.Single(await w.Leave().LeaveCalendarAsync(viewer, new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31), default)).LeaveType;
+
+        var colleague = new UserContext(Guid.NewGuid(), "İş arkadaşı", w.Employee.DepartmentId, new HashSet<string>(), new HashSet<string>());
+        var hr = colleague with { Roles = new HashSet<string> { RoleCodes.Hr } };
+
+        Assert.Equal("İzinli", await SeenBy(colleague));
+        Assert.Equal("Mazeret İzni", await SeenBy(w.EmployeeCtx));
+        Assert.Equal("Mazeret İzni", await SeenBy(TestWorld.Ctx(w.Manager)));
+        Assert.Equal("Mazeret İzni", await SeenBy(hr));
+    }
+
+    [Fact]
     public async Task Leave_is_routed_to_manager_and_deducted_from_balance_after_approval()
     {
         var w = new TestWorld();
