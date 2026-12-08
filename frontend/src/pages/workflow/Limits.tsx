@@ -31,7 +31,7 @@ export default function Limits() {
                 {can('limits.manage') && (
                   <div className="mt-4 flex gap-2">
                     <input type="number" className="input" placeholder="Yeni limit" value={edit[l.id] ?? ''} onChange={(e) => setEdit({ ...edit, [l.id]: e.target.value })} aria-label="Yeni limit" />
-                    <button className="btn-primary" disabled={!edit[l.id]} onClick={() => save.mutate({ id: l.id, value: Number(edit[l.id]) })}><Save className="h-4 w-4" /></button>
+                    <button className="btn-primary" aria-label="Limiti kaydet" disabled={!edit[l.id]} onClick={() => save.mutate({ id: l.id, value: Number(edit[l.id]) })}><Save className="h-4 w-4" /></button>
                   </div>
                 )}
               </Card>

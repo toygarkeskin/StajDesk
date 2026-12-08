@@ -374,7 +374,7 @@ export function UserPicker({ value, onChange, placeholder = 'Çalışan ara…',
     )
   return (
     <div className="relative" ref={ref}>
-      <input className={cn('input', invalid && 'input-error')} value={q} placeholder={placeholder} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
+      <input className={cn('input', invalid && 'input-error')} value={q} placeholder={placeholder} aria-label={placeholder} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
         role="combobox" aria-expanded={open} aria-controls={listId} />
       {open && (
         <div id={listId} className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-ink-200 bg-white p-1 shadow-pop dark:border-white/10 dark:bg-ink-850">

@@ -80,7 +80,7 @@ export default function NewTicket() {
                 <Field label="Öncelik"><select className="input" {...register('priority')}>{(['Low', 'Medium', 'High', 'Critical'] as const).map((p) => <option key={p} value={p}>{priorityMeta[p].label}</option>)}</select></Field>
                 <Field label="İlgili cihaz">
                   <Controller control={control} name="assetId" render={({ field }) => (
-                    <select className="input" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}>
+                    <select className="input" aria-label="İlgili cihaz" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}>
                       <option value="">Seçilmedi</option>
                       {myAssets.data?.items.map((a) => <option key={a.id} value={a.id}>{assetTypeLabel[a.type]} · {a.assetTag}</option>)}
                     </select>
