@@ -17,12 +17,13 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     private static UserRef R(User u) => new(u.Id, u.FullName, u.Email);
 
     // ---------------- Duyurular ve haberler ----------------
-    public Task<List<AnnouncementDto>> AnnouncementsAsync(UserContext me, AnnouncementKind? kind, bool manage, int take, CancellationToken ct)
+    public Task<List<AnnouncementDto>> AnnouncementsAsync(UserContext me, AnnouncementKind? kind, bool manage, int take, CancellationToken ct, int? onlyId = null)
     {
         var now = Now;
         var q = db.Announcements.AsNoTracking().AsQueryable();
         if (!manage) q = q.Where(a => a.PublishAt <= now && (a.ExpiresAt == null || a.ExpiresAt > now) && (a.DepartmentId == null || a.DepartmentId == me.DepartmentId));
         if (kind is { } k) q = q.Where(a => a.Kind == k);
+        if (onlyId is { } oid) q = q.Where(a => a.Id == oid);
         return q.OrderByDescending(a => a.IsPinned).ThenByDescending(a => a.PublishAt).Take(Math.Clamp(take, 1, 100))
             .Select(a => new AnnouncementDto(a.Id, a.Title, a.Summary, a.Body, a.Kind, a.IsPublic, a.IsPinned, a.PublishAt, a.ExpiresAt,
                 a.Department == null ? null : new DeptRef(a.Department.Id, a.Department.Name), new UserRef(a.Author.Id, a.Author.FirstName + " " + a.Author.LastName, a.Author.Email)))
@@ -43,7 +44,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         }
         await db.SaveChangesAsync(ct);
         await cache.RemoveAsync(CacheKeys.PublicHome);
-        return (await AnnouncementsAsync(me, null, true, 100, ct)).First(x => x.Id == a.Id);
+        return (await AnnouncementsAsync(me, null, true, 1, ct, a.Id)).Single();
     }
 
     public async Task DeleteAnnouncementAsync(int id, CancellationToken ct)
@@ -361,7 +362,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         return (await ProjectsAsync(ct)).First(x => x.Id == p.Id);
     }
 
-    public Task<PagedResult<TaskDto>> TasksAsync(TaskQuery q, UserContext me, CancellationToken ct)
+    public Task<PagedResult<TaskDto>> TasksAsync(TaskQuery q, UserContext me, CancellationToken ct, int? onlyId = null)
     {
         var today = BusinessTime.DateOf(Now);
         var query = db.Tasks.AsNoTracking().AsQueryable();
@@ -372,6 +373,8 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
             "all" => query.Where(t => t.AssigneeId == me.Id || t.CreatedById == me.Id || (t.Project != null && t.Project.OwnerId == me.Id)),
             _ => query.Where(t => t.AssigneeId == me.Id),
         };
+        // Kayıt sonrası yanıt: yetki kaydederken denetlendi, kapsam ve sayfa süzgeci uygulanmaz
+        if (onlyId is { } oid) query = db.Tasks.AsNoTracking().Where(t => t.Id == oid);
         if (q.ProjectId is { } pid) query = query.Where(t => t.ProjectId == pid);
         if (q.Status is { } s) query = query.Where(t => t.Status == s);
         if (!string.IsNullOrWhiteSpace(q.Search)) query = query.Where(t => EF.Functions.ILike(t.Title, q.Search.Like()));
@@ -397,7 +400,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         if (assigneeChanged && req.AssigneeId is { } a && a != me.Id)
             events.Enqueue(new DirectNotificationEvent([a], "Size görev atandı", t.Title, "info", "/tasks") { ActorId = me.Id, ActorName = me.Name });
         await db.SaveChangesAsync(ct);
-        return (await TasksAsync(new TaskQuery { Scope = "all", PageSize = 200 }, me with { Permissions = new HashSet<string>(me.Permissions) { Permissions.ProjectsManage } }, ct)).Items.First(x => x.Id == t.Id);
+        return (await TasksAsync(new TaskQuery(), me, ct, t.Id)).Items.Single();
     }
 
     public async Task MoveTaskAsync(int id, MoveTaskRequest req, UserContext me, CancellationToken ct)
@@ -424,9 +427,10 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     }
 
     // ---------------- Mağazalar ----------------
-    public Task<PagedResult<StoreDto>> StoresAsync(PagedQuery q, string? city, StoreStatus? status, CancellationToken ct)
+    public Task<PagedResult<StoreDto>> StoresAsync(PagedQuery q, string? city, StoreStatus? status, CancellationToken ct, int? onlyId = null)
     {
         var query = db.Stores.AsNoTracking().AsQueryable();
+        if (onlyId is { } oid) query = query.Where(s => s.Id == oid);
         if (!string.IsNullOrWhiteSpace(city)) query = query.Where(s => s.City == city);
         if (status is { } st) query = query.Where(s => s.Status == st);
         if (!string.IsNullOrWhiteSpace(q.Search)) query = query.Where(s => EF.Functions.ILike(s.Name, q.Search.Like()) || EF.Functions.ILike(s.Code, q.Search.Like()));
@@ -444,14 +448,14 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         s.Code = req.Code.Trim().ToUpperInvariant(); s.Name = req.Name.Trim(); s.City = req.City?.Trim(); s.ManagerId = req.ManagerId; s.Phone = req.Phone?.Trim();
         s.Address = req.Address?.Trim(); s.Status = req.Status; s.AreaSqm = req.AreaSqm;
         await db.SaveChangesAsync(ct);
-        return (await StoresAsync(new PagedQuery { Search = s.Code, PageSize = 5 }, null, null, ct)).Items.First(x => x.Id == id);
+        return (await StoresAsync(new PagedQuery(), null, null, ct, id)).Items.Single();
     }
 
     // ---------------- Nöbetçi kişi ----------------
-    public Task<List<OnCallDto>> OnCallAsync(bool currentOnly, CancellationToken ct)
+    public Task<List<OnCallDto>> OnCallAsync(bool currentOnly, CancellationToken ct, int? onlyId = null)
     {
         var now = Now;
-        var q = db.OnCallShifts.AsNoTracking().Where(s => s.EndsAt >= now.AddDays(-7));
+        var q = db.OnCallShifts.AsNoTracking().Where(s => onlyId == null ? s.EndsAt >= now.AddDays(-7) : s.Id == onlyId);
         if (currentOnly) q = q.Where(s => s.StartsAt <= now && s.EndsAt >= now);
         return q.OrderBy(s => s.StartsAt).ThenBy(s => s.Team).Select(s => new OnCallDto(s.Id, new UserRef(s.User.Id, s.User.FirstName + " " + s.User.LastName, s.User.Email),
             s.User.Phone, s.User.JobTitle == null ? null : s.User.JobTitle.Name, s.Team, s.StartsAt, s.EndsAt, s.Note, s.StartsAt <= now && s.EndsAt >= now)).ToListAsync(ct);
@@ -464,7 +468,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         var s = new OnCallShift { UserId = req.UserId, Team = req.Team.Trim(), StartsAt = req.StartsAt.ToUniversalTime(), EndsAt = req.EndsAt.ToUniversalTime(), Note = req.Note?.Trim() };
         db.OnCallShifts.Add(s);
         await db.SaveChangesAsync(ct);
-        return (await OnCallAsync(false, ct)).First(x => x.Id == s.Id);
+        return (await OnCallAsync(false, ct, s.Id)).Single();
     }
 
     public Task DeleteOnCallAsync(int id, CancellationToken ct) => db.OnCallShifts.Where(s => s.Id == id).ExecuteDeleteAsync(ct);
