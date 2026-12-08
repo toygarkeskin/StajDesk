@@ -41,6 +41,7 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         return await MyLeaveAsync(userId, ct);
     }
 
+    /// <remarks>İzin türü (ör. hastalık) kişisel veridir: yalnızca izin sahibi, yöneticisi, İK ve yöneticiler (admin) görür; diğerleri "İzinli" görür.</remarks>
     public async Task<List<LeaveCalendarEntry>> LeaveCalendarAsync(UserContext me, DateOnly from, DateOnly to, CancellationToken ct)
     {
         var subs = await db.FormSubmissions.AsNoTracking()
@@ -48,13 +49,15 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
                         && (s.DepartmentId == me.DepartmentId || s.SubmitterId == me.Id))
             .Select(s => new { s.Id, s.Data, s.Status, User = new UserRef(s.Submitter.Id, s.Submitter.FirstName + " " + s.Submitter.LastName, s.Submitter.Email) })
             .ToListAsync(ct);
+        var seesAll = me.IsAdmin || me.HasRole(RoleCodes.Hr);
+        var directReports = (await db.Users.AsNoTracking().Where(u => u.ManagerId == me.Id).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
         var list = new List<LeaveCalendarEntry>();
         foreach (var s in subs)
         {
             var d = WorkflowData.Parse(s.Data);
             if (WorkflowData.DateOf(d, "startDate") is not { } start || WorkflowData.DateOf(d, "endDate") is not { } end) continue;
             if (end < from || start > to) continue;
-            list.Add(new LeaveCalendarEntry(s.Id, s.User, d.GetValueOrDefault("leaveType").ToString(), start, end, LeaveRules.WorkingDays(start, end), s.Status));
+            list.Add(new LeaveCalendarEntry(s.Id, s.User, seesAll || s.User.Id == me.Id || directReports.Contains(s.User.Id) ? d.GetValueOrDefault("leaveType").ToString() : "İzinli", start, end, LeaveRules.WorkingDays(start, end), s.Status));
         }
         return list.OrderBy(x => x.Start).ToList();
     }
