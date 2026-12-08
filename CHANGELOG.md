@@ -7,6 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Düzeltildi
 
+- Erişilebilirlik: kişi arama ve "İlgili cihaz" alanları ile limit kaydet düğmesinin ekran okuyucu adı yoktu; logo aynı kimliği sayfada iki kez kullanıyordu.
 - Görev, duyuru, nöbet ve mağaza kaydında, kayıt listenin sınırı ya da süzgeci dışında kalırsa veri yazılıyor ama ekranda "beklenmeyen hata" çıkıyordu; yeniden deneme çift kayda yol açabiliyordu.
 
 ## [1.2.4] - 2026-12-08

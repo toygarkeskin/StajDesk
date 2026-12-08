@@ -4,7 +4,7 @@ import {
   FileStack, FolderKanban, FolderOpen, Gauge, Home, Inbox, KeyRound, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessagesSquare, Moon, Network, PhoneCall,
   History, Plus, ScrollText, Search, Shield, ShieldCheck, Store, Sun, Trophy, UserCog, UserPlus, Users, Wallet, Workflow, X,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { fmt, roleLabel } from '@/lib/format'
@@ -20,11 +20,13 @@ import { Avatar, Spinner } from './ui'
 import { useEscape } from './useEscape'
 
 export function Logo({ compact, light }: { compact?: boolean; light?: boolean }) {
+  // Logo aynı sayfada birden çok kez çizilir; gradyan kimliği her birinde ayrı olmalı
+  const gradient = `lg${useId().replace(/W/g, '')}`
   return (
     <span className="inline-flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="h-8 w-8 shrink-0" aria-hidden>
-        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f43f5e" /><stop offset="1" stopColor="#9f1239" /></linearGradient></defs>
-        <rect width="32" height="32" rx="9" fill="url(#lg)" />
+        <defs><linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f43f5e" /><stop offset="1" stopColor="#9f1239" /></linearGradient></defs>
+        <rect width="32" height="32" rx="9" fill={`url(#${gradient})`} />
         <path d="M10 11.5a2.5 2.5 0 0 1 2.5-2.5h7a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5H16l-3.5 3v-3A2.5 2.5 0 0 1 10 16.5z" fill="#fff" />
         <path d="M13.5 13.6l1.7 1.7 3.3-3.3" fill="none" stroke="#be123c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
