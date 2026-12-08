@@ -1,3 +1,4 @@
+using StajDesk.Api.Common.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
 using System.Security.Cryptography;
@@ -112,7 +113,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
             throw AppException.BadRequest("Kendi yönetici rolünüzü kaldıramazsınız.");
         await SetRolesInternalAsync(user, req.RoleCodes, actor, ct);
         await db.SaveChangesAsync(ct);
-        logger.LogWarning("Rol değişikliği {UserId}: {Roles} (işlemi yapan {ActorId})", id, string.Join(",", req.RoleCodes), actor.Id);
+        logger.LogWarning("Rol değişikliği {UserId}: {Roles} (işlemi yapan {ActorId})", id, LogText.Clean(string.Join(",", req.RoleCodes)), actor.Id);
         return await GetAsync(id, ct);
     }
 

@@ -1,3 +1,4 @@
+using StajDesk.Api.Common.Http;
 using System.Diagnostics;
 using System.Security.Claims;
 using System.Text;
@@ -28,7 +29,7 @@ public class RedisCacheService(IConnectionMultiplexer redis, ILogger<RedisCacheS
             var cached = await redis.GetDatabase().StringGetAsync(key);
             if (cached.HasValue)
             {
-                logger.LogDebug("Önbellek isabeti {Key} {Elapsed} ms", key, sw.ElapsedMilliseconds);
+                logger.LogDebug("Önbellek isabeti {Key} {Elapsed} ms", LogText.Clean(key), sw.ElapsedMilliseconds);
                 return JsonSerializer.Deserialize<T>(cached.ToString(), Json)!;
             }
         }
@@ -39,7 +40,7 @@ public class RedisCacheService(IConnectionMultiplexer redis, ILogger<RedisCacheS
         }
 
         var value = await factory();
-        logger.LogDebug("Önbellek ıskası {Key}, kaynak {Elapsed} ms", key, sw.ElapsedMilliseconds);
+        logger.LogDebug("Önbellek ıskası {Key}, kaynak {Elapsed} ms", LogText.Clean(key), sw.ElapsedMilliseconds);
         try { await redis.GetDatabase().StringSetAsync(key, JsonSerializer.Serialize(value, Json), ttl(value)); }
         catch (Exception ex) when (ex is RedisException or TimeoutException) { logger.LogWarning("Redis'e yazılamadı: {Error}", ex.Message); }
         return value;

@@ -1,3 +1,4 @@
+using StajDesk.Api.Common.Http;
 using System.Globalization;
 using System.Text.Json;
 using FluentValidation;
@@ -61,7 +62,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         f.Key = req.Key; f.Name = req.Name.Trim(); f.Description = req.Description?.Trim(); f.Module = req.Module.Trim(); f.Icon = req.Icon; f.Color = req.Color;
         f.Kind = req.Kind; f.OwnerDepartmentId = req.OwnerDepartmentId; f.Fields = req.Fields; f.Steps = req.Steps; f.AllowedRoles = req.AllowedRoles ?? []; f.IsActive = req.IsActive;
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Form tanımı kaydedildi {FormKey} (işlemi yapan {ActorId})", f.Key, me.Id);
+        logger.LogInformation("Form tanımı kaydedildi {FormKey} (işlemi yapan {ActorId})", LogText.Clean(f.Key), me.Id);
         return await FormAsync(f.Key, me, ct, raw: true);
     }
 

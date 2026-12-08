@@ -9,7 +9,7 @@
 //   backend/src/StajDesk.Api/appsettings.Local.json   → API'yi yerelde (dotnet run) çalıştırırken
 //   backend/src/StajDesk.Worker/appsettings.Local.json→ Worker'ı yerelde çalıştırırken
 //
-// Parolalar ve JWT anahtarı kriptografik rastgele üretilir. Demo hesaplarının parolası yalnızca bir kez ekrana yazdırılır.
+// Parolalar ve JWT anahtarı kriptografik rastgele üretilir. Demo parolası ekrana yazdırılmaz, yalnızca .env içinde durur.
 import { randomBytes, randomInt } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -69,8 +69,8 @@ if (existsSync(envPath) && !force) {
   const text = example.replace(/^([A-Z0-9_]+)=.*$/gm, (_, k) => `${k}=${env[k] ?? ''}`)
   writeFileSync(envPath, text)
   console.log('✓ .env oluşturuldu (rastgele parolalar ve JWT anahtarı).')
-  console.log(`  Demo hesaplarının parolası: ${env.SEED_DEFAULT_PASSWORD}`)
-  console.log('  (Bu parola yalnızca .env dosyanızda durur; depoya girmez.)')
+  console.log('  Demo hesaplarının parolası .env içindeki SEED_DEFAULT_PASSWORD satırındadır.')
+  console.log('  (Parola ekrana yazılmaz; yalnızca .env dosyanızda durur, depoya girmez.)')
 }
 
 // Yerel (docker dışı) çalıştırma için: compose'un dışarı açtığı portlar

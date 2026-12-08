@@ -97,7 +97,7 @@ Görüntüler gerçek arayüzden, kurgusal demo verisiyle
 Gerekenler: **Docker** (Compose v2) ve **Node.js 20+** (yalnızca gizli değerleri üretmek için).
 
 ```bash
-node scripts/setup-secrets.mjs   # .env: rastgele parolalar ve JWT anahtarı (demo parolasını bir kez yazdırır)
+node scripts/setup-secrets.mjs   # .env: rastgele parolalar ve JWT anahtarı (demo parolası SEED_DEFAULT_PASSWORD satırında)
 docker compose up -d --build
 ```
 

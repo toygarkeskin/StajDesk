@@ -2,7 +2,7 @@
 
 | Katman | Araç | Sayı | Nerede |
 |---|---|---|---|
-| Backend birim + iş akışı | xUnit, EF Core InMemory | 98 | `backend/tests/StajDesk.Tests` |
+| Backend birim + iş akışı | xUnit, EF Core InMemory | 103 | `backend/tests/StajDesk.Tests` |
 | Mimari kuralları | xUnit + yansıma | 5 | `backend/tests/StajDesk.Tests/ArchitectureTests.cs` |
 | Frontend birim | Vitest + Testing Library | 107 | `frontend/src/**/*.test.ts(x)` |
 | Uçtan uca | Playwright | 46 | `frontend/e2e/*.spec.ts` |
@@ -58,6 +58,8 @@ Her push ve pull request'te [`.github/workflows/ci.yml`](../../.github/workflows
 1. **Gizli bilgi taraması:** gitleaks, tüm geçmiş
 2. **Backend:** `dotnet build -warnaserror` + `dotnet test`
 3. **Frontend:** `oxlint --deny-warnings`, `npm test`, `npm run build` (tip kontrolü dahil)
+
+Ayrıca [`codeql.yml`](../../.github/workflows/codeql.yml) her push'ta ve haftada bir C# ile TypeScript kodunda güvenlik analizi yapar.
 
 Bir sürüm yayınlandığında [`release.yml`](../../.github/workflows/release.yml) API, Worker ve Web
 imajlarını `ghcr.io`'ya gönderir.

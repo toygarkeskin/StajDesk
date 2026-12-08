@@ -1,3 +1,4 @@
+using StajDesk.Api.Common.Http;
 using StajDesk.Infrastructure.Security;
 using Fido2NetLib;
 using Microsoft.AspNetCore.DataProtection;
@@ -44,6 +45,7 @@ builder.Host.UseSerilog((ctx, lc) => lc
     .Filter.ByExcluding(e => e.MessageTemplate.Text.StartsWith("No XML encryptor configured"))
     .Enrich.FromLogContext()
     .Enrich.WithProperty("Application", "StajDesk.Api")
+    .Enrich.With<SingleLineEnricher>() // en sonda: istek yolu vb. kullanıcı metni tek satırda kalsın
     .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
     .WriteTo.Seq(ctx.Configuration["Seq:ServerUrl"] ?? "http://localhost:5341"));
 
