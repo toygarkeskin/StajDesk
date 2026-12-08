@@ -1,11 +1,15 @@
 # Yedekleme ve geri yükleme
 
-Kalıcı veri iki yerdedir:
+Kalıcı veri iki yerdedir; bunları okuyabilmek için ayrıca `.env` dosyası gerekir:
 
 | Birim | İçerik |
 |---|---|
 | `pgdata` | PostgreSQL: kullanıcılar, talepler, başvurular, bildirimler, denetim kayıtları |
 | `uploads` | Talep ve başvurulara eklenen dosyalar |
+
+> **`.env` dosyasını da yedekleyin.** Telefon, hakkımda ve doğum tarihi alanları `ENCRYPTION_KEY_*`
+> anahtarlarıyla şifrelidir; anahtar olmadan veritabanı yedeğindeki bu veri geri getirilemez. Anahtarı
+> veritabanı yedeğinden **ayrı** bir yerde (parola yöneticisi / kasa) saklayın ([Şifreleme](encryption.md)).
 
 Redis yalnızca önbellek ve hız sınırı tutar; RabbitMQ'daki olaylar zaten veritabanındaki outbox'tan
 üretilir. Bu ikisinin yedeği gerekmez.
@@ -13,6 +17,9 @@ Redis yalnızca önbellek ve hız sınırı tutar; RabbitMQ'daki olaylar zaten v
 ## Yedek almak
 
 Komutlar depo kökünde çalıştırılır; `.env` içindeki kullanıcı ve veritabanı adlarını kullanır.
+
+Komutları Linux kabuğunda ya da Git Bash'te çalıştırın. **Windows PowerShell 5.1'de çalıştırmayın:**
+`>` ikili çıktıyı metne çevirip yedeği bozar.
 
 ```bash
 # Veritabanı: sıkıştırılmış, tek dosya
@@ -25,6 +32,10 @@ docker compose exec -T api tar -C /app/data -czf - uploads > stajdesk-uploads-$(
 Yedek dosyaları kişisel veri içerir. Depoya koymayın, şifreli bir yerde saklayın.
 
 ## Geri yüklemek
+
+Yeni bir sunucuya dönüyorsanız **önce yedeklediğiniz `.env` dosyasını** depo köküne koyun, sonra sistemi
+başlatın. Anahtar veritabanıyla uyuşmazsa API açılmaz ve günlüğe
+"Şifreleme anahtarı veritabanıyla uyuşmuyor" yazar (`docker compose logs api`).
 
 ```bash
 # Sistemi durdurun, yalnızca veritabanını açık bırakın

@@ -5,6 +5,15 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- **Canlıda CORS:** Canlı yapılandırma yalnızca ilk geliştirme adresini eziyordu; `http://localhost:3000` izinli kalıyordu. Artık yalnızca `https://<DOMAIN>` izinlidir.
+
+### Değiştirildi
+
+- API, veritabanındaki şifreli veriyi çözemeyen bir anahtarla artık açılmaz ve nedenini günlüğe yazar. Önceden sağlıklı görünüyor ama giriş "beklenmeyen hata" veriyordu.
+- Yedekleme rehberi `.env` ve şifreleme anahtarının yedeğini, Windows PowerShell uyarısını ve geri yükleme sırasını anlatır; canlıya alma listesi güncellendi.
+
 ## [1.2.2] - 2026-12-08
 
 ### Güvenlik

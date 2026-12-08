@@ -70,5 +70,7 @@ DOMAIN=localhost ACME_EMAIL=deneme@example.com SMTP_HOST=mailpit \
 - [ ] `node scripts/setup-secrets.mjs` ile üretilmiş, kimseyle paylaşılmamış gizli değerler
 - [ ] Gerçek SMTP sunucusu tanımlı, `DEV_MAILBOX_URL` boş
 - [ ] Demo hesapları silindi ya da parolaları değiştirildi; gerçek kurum verisi `backend/seed-private/` ile yüklendi
+- [ ] `.env` (özellikle `ENCRYPTION_KEY_1`) veritabanı yedeğinden ayrı, güvenli bir yere kaydedildi
 - [ ] [Yedekleme](backup.md) zamanlandı ve bir kez geri yükleme denendi
+- [ ] `DOMAIN` kalıcı adres: Passkey'ler alan adına bağlıdır, adres değişirse kullanıcıların yeniden kaydetmesi gerekir
 - [ ] [SECURITY.md](../../SECURITY.md) okundu
