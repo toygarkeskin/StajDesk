@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.4] - 2026-12-08
+
 ### Güvenlik
 
 - **İzin takvimi:** İzin türü (ör. hastalık izni) aynı departmandaki herkese görünüyordu. Artık yalnızca izin sahibi, yöneticisi, İK ve admin görür; diğerleri "İzinli" görür.
@@ -124,7 +126,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...HEAD
+[1.2.4]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.0...v1.2.1
