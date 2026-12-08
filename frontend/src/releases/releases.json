@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.2.3",
+      "date": "2026-12-08",
+      "features": [],
+      "improvements": [
+        "Sunucu güvenliği ve yedekten geri dönüş güçlendirildi; ekranlarda bir değişiklik yoktur."
+      ],
+      "fixes": []
+    },
+    {
       "version": "1.2.2",
       "date": "2026-12-08",
       "features": [],
