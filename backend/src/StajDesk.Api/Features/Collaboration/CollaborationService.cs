@@ -190,6 +190,8 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     public async Task<SurveyDto> SurveyAsync(int id, UserContext me, CancellationToken ct)
     {
         var s = await db.Surveys.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Anket");
+        // Listede yalnızca yöneticiler pasif (taslak/kapatılmış) anketi görür; kimlikle doğrudan açınca da aynı kural geçerli olsun
+        if (!s.IsActive && !me.Has(Permissions.SurveysManage)) throw AppException.NotFound("Anket");
         var hash = RespondentHash(me.Id, id);
         return new SurveyDto(s.Id, s.Title, s.Description, s.IsAnonymous, s.IsActive && (s.EndsAt == null || s.EndsAt > Now), s.EndsAt, s.Questions,
             await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && r.RespondentHash == hash, ct), me.Has(Permissions.SurveysManage));
@@ -233,19 +235,22 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
             if (empty) { if (q.Required) errors[q.Id] = ["Bu soru zorunludur."]; continue; }
             switch (q.Type)
             {
+                // Beklenmeyen JSON türü (ör. seçim sorusuna sayı, puan sorusuna 3.5) GetString/GetInt32 ile 500 verirdi; 400 dönsün
                 case "rating":
-                    var n = v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+                    var n = v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var rating) ? rating : 0;
                     if (n is < 1 or > 5) errors[q.Id] = ["1 ile 5 arasında puan veriniz."]; else answers[q.Id] = n;
                     break;
                 case "single":
-                    var opt = v.GetString();
-                    if (!q.Options.Contains(opt!)) errors[q.Id] = ["Geçersiz seçim."]; else answers[q.Id] = opt;
+                    var opt = v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                    if (opt is null || !q.Options.Contains(opt)) errors[q.Id] = ["Geçersiz seçim."]; else answers[q.Id] = opt;
                     break;
                 case "multi":
+                    if (v.ValueKind != JsonValueKind.Array || v.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.String)) { errors[q.Id] = ["Geçersiz seçim."]; break; }
                     var opts = v.EnumerateArray().Select(x => x.GetString()!).Distinct().ToList();
                     if (opts.Any(o => !q.Options.Contains(o))) errors[q.Id] = ["Geçersiz seçim."]; else answers[q.Id] = opts;
                     break;
                 default:
+                    if (v.ValueKind != JsonValueKind.String) { errors[q.Id] = ["Geçerli bir metin giriniz."]; break; }
                     var text = v.GetString()!.Trim();
                     answers[q.Id] = text.Length > 2000 ? text[..2000] : text;
                     break;
@@ -352,7 +357,9 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     public async Task<ProjectDto> SaveProjectAsync(int? id, SaveProjectRequest req, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.Name) || string.IsNullOrWhiteSpace(req.Code)) throw AppException.BadRequest("Proje kodu ve adı zorunludur.");
-        if (await db.Projects.AnyAsync(p => p.Code == req.Code && p.Id != id, ct)) throw AppException.Conflict("Bu proje kodu kullanılıyor.");
+        // Kayıtta kod kırpılıp büyük harfe çevrilir; benzersizlik kontrolü de aynı biçimle yapılmalı (aksi hâlde "abc" kontrolü geçip veritabanı hatası verirdi)
+        var code = req.Code.Trim().ToUpperInvariant();
+        if (await db.Projects.AnyAsync(p => p.Code == code && p.Id != id, ct)) throw AppException.Conflict("Bu proje kodu kullanılıyor.");
         Project p;
         if (id is { } e) p = await db.Projects.FirstOrDefaultAsync(x => x.Id == e, ct) ?? throw AppException.NotFound("Proje");
         else db.Projects.Add(p = new Project { Code = req.Code, Name = req.Name, OwnerId = req.OwnerId });
@@ -444,7 +451,8 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     public async Task<StoreDto> SaveStoreAsync(int id, SaveStoreRequest req, CancellationToken ct)
     {
         var s = await db.Stores.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Mağaza");
-        if (await db.Stores.AnyAsync(x => x.Code == req.Code && x.Id != id, ct)) throw AppException.Conflict("Bu mağaza kodu kullanılıyor.");
+        var code = req.Code.Trim().ToUpperInvariant();
+        if (await db.Stores.AnyAsync(x => x.Code == code && x.Id != id, ct)) throw AppException.Conflict("Bu mağaza kodu kullanılıyor.");
         s.Code = req.Code.Trim().ToUpperInvariant(); s.Name = req.Name.Trim(); s.City = req.City?.Trim(); s.ManagerId = req.ManagerId; s.Phone = req.Phone?.Trim();
         s.Address = req.Address?.Trim(); s.Status = req.Status; s.AreaSqm = req.AreaSqm;
         await db.SaveChangesAsync(ct);

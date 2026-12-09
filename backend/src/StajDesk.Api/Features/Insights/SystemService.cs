@@ -57,7 +57,8 @@ public class SystemService(AppDbContext db, IConnectionMultiplexer redis, Rabbit
     {
         var p = string.IsNullOrWhiteSpace(prefix) ? CacheKeys.Prefix : prefix;
         if (!p.StartsWith(CacheKeys.Prefix)) throw AppException.BadRequest("Yalnızca StajDesk önbellek anahtarları temizlenebilir.");
-        if (p.StartsWith("stajdesk:ratelimit")) throw AppException.BadRequest("Güvenlik nedeniyle hız sınırlama sayaçları buradan temizlenemez.");
+        // "stajdesk:r" gibi kısa bir önek de hız sınırı sayaçlarını silerdi: sayaçların öneki, istenen önekle başlıyorsa reddet
+        if (p != CacheKeys.Prefix && ("stajdesk:ratelimit".StartsWith(p, StringComparison.Ordinal) || p.StartsWith("stajdesk:ratelimit", StringComparison.Ordinal))) throw AppException.BadRequest("Güvenlik nedeniyle hız sınırlama sayaçları buradan temizlenemez.");
         return p == CacheKeys.Prefix ? ClearAllExceptRateLimitAsync() : cache.RemoveByPrefixAsync(p);
     }
 
