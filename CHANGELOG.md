@@ -28,6 +28,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Düzeltildi
 
+- **Beğeni ve "yararlı" oyları:** Takdir beğenisi ve bilgi bankası "yararlı" oyu için kişi başına sınır yoktu; tek kişi sayacı sınırsız artırabiliyordu. Artık kişi başına bir kez sayılır (tekrar tıklamak hata vermez, sayı artmaz). **Veritabanı değişikliği:** `achievement_likes` ve `knowledge_votes` tabloları eklenir; mevcut sayaçlar korunur.
+- **Zimmet çakışması:** Aynı varlığa aynı anda iki zimmet/iade/düzenleme yazılabiliyor, son yazan öncekini eziyordu. Varlığa eşzamanlılık belirteci (`Version`) eklendi; çakışan ikinci işlem 409 alır. **Veritabanı değişikliği:** `assets` tablosuna `Version` sütunu eklenir (mevcut kayıtlar etkilenmez).
 - Ankete beklenmeyen türde yanıt (seçime sayı, puana `3.5`, metne sayı) "beklenmeyen hata" (500) veriyordu; artık ilgili soruda doğrulama hatası (400) döner.
 - Proje ve mağaza kodu, kayıtta büyük harfe çevrilip kırpıldığı hâlde benzersizlik kontrolü ham değerle yapılıyordu (`prj-1` kontrolü geçip veritabanı hatası verirdi); artık "kod kullanılıyor" (409) döner.
 - **Eşzamanlı işlemler:** İki onaylayıcı aynı başvuruya aynı anda karar verince veya onay ile iptal çakışınca son yazan öncekini sessizce eziyor, iki izin aynı anda onaylanınca bakiyeden düşülen gün kayboluyordu. Başvuru ve izin bakiyesine eşzamanlılık belirteci (`Version`) eklendi; çakışan ikinci işlem "kayıt değişti, sayfayı yenileyip tekrar deneyin" (409) yanıtı alır, ilk işlem korunur. **Veritabanı değişikliği:** `form_submissions` ve `leave_balances` tablolarına birer `Version` sütunu eklenir (mevcut kayıtlar etkilenmez; açılışta otomatik uygulanır).
