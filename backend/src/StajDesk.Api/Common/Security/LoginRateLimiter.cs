@@ -65,12 +65,13 @@ public sealed class MemoryLoginCounterStore(TimeProvider clock) : ILoginCounterS
 /// Hatalı giriş sınırı, üç sayaçla:
 /// <list type="bullet">
 /// <item>e-posta + IP: 5 dakikada 5 hata. Saldırgan yalnızca kendi IP'sinden o hesaba girişi kapatır; hesap sahibi etkilenmez.</item>
-/// <item>IP: 5 dakikada 30 hata. Tek adresten birçok hesabı denemeyi (parola püskürtme) keser.</item>
+/// <item>IP: 5 dakikada 30 hata (<c>Auth:RateLimit:MaxAttemptsPerIp</c>; 0 = kapalı). Tek adresten birçok hesabı denemeyi (parola püskürtme) keser.
+/// İstemci IP'si çözülemeyen kurulumda (ör. Docker geliştirme: herkes ağ geçidi adresinden görünür) herkes tek sayaç paylaşır; orada 0 verilir.</item>
 /// <item>e-posta (tüm IP'ler): 15 dakikada 25 hata. Dağıtık denemeye karşı üst sınır; eşiği yüksek tutulur ki tek kişi başkasını kolayca kilitleyemesin.</item>
 /// </list>
 /// Redis erişilemezse sayaçlar süreç içi belleğe düşer (koruma kalkmaz, yalnızca çok kopyalı kurulumda kopya başına sayılır).
 /// </summary>
-public class LoginRateLimiter(ILoginCounterStore primary, ILoginCounterStore fallback, ILogger<LoginRateLimiter> logger)
+public class LoginRateLimiter(ILoginCounterStore primary, ILoginCounterStore fallback, ILogger<LoginRateLimiter> logger, int maxAttemptsPerIp = LoginRateLimiter.MaxAttemptsPerIp)
 {
     public const int MaxAttempts = 5;
     public const int MaxAttemptsPerIp = 30;
@@ -117,10 +118,10 @@ public class LoginRateLimiter(ILoginCounterStore primary, ILoginCounterStore fal
         await RunAsync(async s => { await s.DeleteAsync(key); return 0; });
     }
 
-    private static IEnumerable<(string Key, int Max, TimeSpan Window)> Counters(string email, string? ip)
+    private IEnumerable<(string Key, int Max, TimeSpan Window)> Counters(string email, string? ip)
     {
-        yield return (PairKey(email, ip), MaxAttempts, Window);
-        yield return (IpKey(ip), MaxAttemptsPerIp, Window);
+        yield return (PairKey(email, ip), MaxAttempts, Window); // her zaman ilk: RegisterFailureAsync bunu döner
+        if (maxAttemptsPerIp > 0) yield return (IpKey(ip), maxAttemptsPerIp, Window);
         yield return (EmailKey(email), MaxAttemptsPerEmail, EmailWindow);
     }
 

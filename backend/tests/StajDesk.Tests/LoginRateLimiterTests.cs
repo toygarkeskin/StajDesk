@@ -59,6 +59,19 @@ public class LoginRateLimiterTests
     }
 
     [Fact]
+    public async Task Ip_siniri_sifirsa_kapalidir_ve_ortak_ip_herkesi_kilitlemez()
+    {
+        var clock = new Clock();
+        var l = new LoginRateLimiter(new MemoryLoginCounterStore(clock), new MemoryLoginCounterStore(clock), NullLogger<LoginRateLimiter>.Instance, maxAttemptsPerIp: 0);
+        // Docker geliştirme: herkes aynı ağ geçidi IP'sinden görünür
+        for (var i = 0; i < LoginRateLimiter.MaxAttemptsPerIp * 2; i++) await l.RegisterFailureAsync($"u{i}@x.com", "172.18.0.1");
+        Assert.Null(await l.GetLockSecondsAsync("masum@x.com", "172.18.0.1"));
+        // e-posta+IP sayacı yine çalışır
+        await Fail(l, "hedef@x.com", "172.18.0.1", LoginRateLimiter.MaxAttempts);
+        Assert.NotNull(await l.GetLockSecondsAsync("hedef@x.com", "172.18.0.1"));
+    }
+
+    [Fact]
     public async Task Dagitik_denemede_hesap_ust_sinirda_kilitlenir()
     {
         var (l, _) = Make();

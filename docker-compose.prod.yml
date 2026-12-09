@@ -48,6 +48,8 @@ services:
     environment:
       Swagger__Enabled: "false"
       Auth__SecureCookie: "true"
+      # Canlıda gerçek istemci IP'si gelir (nginx-real-ip.conf); IP başına giriş sınırı açık
+      Auth__RateLimit__MaxAttemptsPerIp: "30"
       Cors__Origins__0: https://${DOMAIN:?DOMAIN tanımlı değil}
       # appsettings.json'daki ikinci geliştirme kaynağını (localhost:3000) da ezer; yoksa canlıda izinli kalır
       Cors__Origins__1: https://${DOMAIN:?DOMAIN tanımlı değil}
