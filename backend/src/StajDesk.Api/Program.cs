@@ -231,8 +231,12 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // X-Forwarded-* yalnızca özel ağlardaki (Docker/iç ağ) ara katmandan kabul edilir. API yanlışlıkla doğrudan internete açılsa
+    // bile dışarıdan gelen sahte başlık IP'yi değiştiremez (hız sınırı ve denetim kaydı atlatılamaz).
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
+    foreach (var (net, bits) in new[] { ("127.0.0.0", 8), ("10.0.0.0", 8), ("172.16.0.0", 12), ("192.168.0.0", 16), ("::1", 128), ("fc00::", 7) })
+        o.KnownIPNetworks.Add(new System.Net.IPNetwork(System.Net.IPAddress.Parse(net), bits));
 });
 
 var app = builder.Build();
@@ -249,8 +253,9 @@ app.UseAuthentication();
 app.UseMiddleware<PasswordChangeGateMiddleware>();
 app.UseAuthorization();
 
-// API belgesi demo ve geliştirmede açıktır; canlıda Swagger__Enabled=false ile kapatılır (uç noktaların listesi dışarı verilmez).
-if (config.GetValue("Swagger:Enabled", true))
+// API belgesi varsayılan olarak KAPALIDIR (uç noktaların listesi dışarı verilmez); geliştirme (appsettings.Development.json) ve
+// Docker geliştirme kurulumu (docker-compose.yml) Swagger__Enabled=true ile açar.
+if (config.GetValue("Swagger:Enabled", false))
 {
     app.MapOpenApi();
     app.UseSwaggerUI(o =>

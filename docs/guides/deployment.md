@@ -15,7 +15,7 @@ yönlendirme ve HSTS otomatiktir; elle sertifika kopyalamazsınız.
 | Aktarım şifrelemesi | Yok | TLS 1.2+/1.3, HSTS 1 yıl |
 | PostgreSQL, Redis, RabbitMQ, Seq, API portları | Yalnızca `127.0.0.1` | Dışarıya hiç açılmaz |
 | Mailpit (test posta kutusu) | Açık | Çalışmaz; gerçek SMTP zorunlu |
-| Swagger | Açık | Kapalı (`Swagger__Enabled=false`) |
+| Swagger | Açık (`Swagger__Enabled=true`) | Kapalı (varsayılan; `Swagger__Enabled=false`) |
 | İstemci IP'si | Docker ağ geçidi | Gerçek istemci IP'si (hız sınırı ve denetim kaydı için) |
 
 ## Adımlar

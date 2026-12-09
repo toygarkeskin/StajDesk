@@ -7,6 +7,13 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Güvenlik
 
+- **Refresh yarışı:** İki sekme aynı çerezle aynı anda oturum yenileyince ikincisi "token yeniden kullanımı" sayılıp kullanıcının tüm oturumlarını kapatıyordu. Yenileme artık atomik sahiplenilir; döndürmeden sonraki 10 saniyede gelen eski token oturumları kapatmaz (`REFRESH_IN_PROGRESS`), arayüz yeni çerezle bir kez daha dener. Süre sonrasında yeniden kullanım yine çalıntı sayılır ve tüm oturumlar kapanır.
+- **Hesap varlığı sızıntısı:** Olmayan e-postada parola karması hesaplanmadığı için yanıt daha hızlıydı; artık sahte bir karma doğrulanır, süre hesabın var olup olmadığını belli etmez.
+- **Sahte `X-Forwarded-For`:** Başlık artık yalnızca özel ağlardaki (127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7) ara katmandan kabul edilir; API yanlışlıkla doğrudan internete açılsa bile hız sınırı ve denetim kaydındaki IP sahtelenemez.
+- **Swagger** varsayılan olarak kapalıdır (`Swagger:Enabled=false`); geliştirme ve Docker geliştirme kurulumu açıkça açar.
+- **Canlıda `AllowedHosts`** yalnızca `<DOMAIN>` ve `localhost` olarak kısıtlandı.
+- **Dosya yolu:** Kök klasör kontrolü dizin ayracıyla yapılır; `uploads` köküne `uploads-evil` gibi aynı önekli kardeş klasör artık kabul edilmez.
+
 - **Giriş hız sınırı:** Sayaç yalnızca e-postaya bakıyordu; biri başkasının e-postasıyla 5 hatalı deneme yaparak o kişiyi 5 dakika girişten engelleyebiliyordu. Artık e-posta+IP (5 dk'da 5), IP (5 dk'da 30, `Auth:RateLimit:MaxAttemptsPerIp`) ve hesap (15 dk'da 25) ayrı sayılır. Docker geliştirme kurulumunda IP sayacı kapalıdır (herkes tek ağ geçidi IP'siyle görünür), canlıda açıktır.
 - Redis erişilemezse giriş sayaçları süreç içi belleğe düşer; sınır tamamen kalkmaz.
 - `/api/auth/refresh` ve `/api/auth/logout` uçlarına hız sınırı eklendi.

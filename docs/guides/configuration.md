@@ -87,7 +87,8 @@ kayıtları içe aktarılmaz; departman ve unvanlar yalnızca CSV'nin bu iki sü
 | `Storage:MaxBytes` | `10485760` | Dosya başına üst sınır (10 MB) |
 | `DataProtection:KeysPath` | — | ASP.NET Data Protection anahtarları; Docker'da `dpkeys` birimi |
 | `Auth:SecureCookie` | geliştirmede `false`, aksi hâlde `true` | Yenileme çerezinin `Secure` olması; HTTPS isteklerinde her zaman `true`. Docker geliştirme kurulumu `false`, canlı katman `true` verir |
-| `Swagger:Enabled` | `true` | API belgesi (`/swagger`); canlı katmanda `false` |
+| `Swagger:Enabled` | `false` | API belgesi (`/swagger`). Varsayılan kapalıdır; `dotnet run` (Development) ve Docker geliştirme kurulumu `true` verir, canlı katman `false` |
+| `AllowedHosts` | `*` | İzin verilen `Host` başlıkları (`;` ile ayrılır). Canlı katman `<DOMAIN>;localhost` verir; başka Host başlıklı istekler 400 alır |
 | `Cors:Origins` | `localhost:5173`, `localhost:3000` | Yerel geliştirmede izin verilen kökenler |
 | `Auth:RateLimit:MaxAttemptsPerIp` | `30` | Bir IP'den 5 dakikada kabul edilen hatalı giriş sayısı (parola püskürtmeyi keser). `0` kapatır. İstemci IP'si çözülemiyorsa (Docker geliştirme kurulumu) herkes tek sayaç paylaşacağından orada `0` verilir; canlı katman `30` verir |
 | `Auth:Passkey:Origins` | `Cors:Origins` değeri | Passkey (WebAuthn) için izinli kaynaklar. **Canlıda gerçek HTTPS adresinizi yazın**; yanlışsa passkey kaydı ve girişi reddedilir |

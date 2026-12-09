@@ -28,9 +28,18 @@ http.interceptors.request.use((config) => {
 
 let refreshing: Promise<string | null> | null = null
 
+const postRefresh = () => axios.post<Envelope<AuthResponse>>(`${http.defaults.baseURL}/auth/refresh`, null, { withCredentials: true })
+
 export async function refreshSession(): Promise<string | null> {
-  refreshing ??= axios
-    .post<Envelope<AuthResponse>>(`${http.defaults.baseURL}/auth/refresh`, null, { withCredentials: true })
+  refreshing ??= postRefresh()
+    .catch(async (e: unknown) => {
+      // Başka bir sekme aynı anda yeniledi: onun yanıtı çerezi güncelledi, kısa süre sonra yeni çerezle bir kez daha dene
+      if (axios.isAxiosError<Envelope<unknown>>(e) && e.response?.data?.code === 'REFRESH_IN_PROGRESS') {
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        return postRefresh()
+      }
+      throw e
+    })
     .then((r) => {
       // 204: oturum çerezi yok (giriş yapılmamış ziyaretçi); hata değildir
       if (r.status === 204 || !r.data?.data) {
