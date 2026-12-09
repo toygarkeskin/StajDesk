@@ -51,6 +51,8 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         {
             f = await db.FormDefinitions.FirstOrDefaultAsync(x => x.Id == e, ct) ?? throw AppException.NotFound("Form");
             if (!CanManage(f, me)) throw AppException.Forbidden("Bu formu yalnızca sahibi departmanın yöneticisi veya sistem yöneticisi düzenleyebilir.");
+            if (!me.IsAdmin && req.OwnerDepartmentId != f.OwnerDepartmentId)
+                throw AppException.Forbidden("Formun sahibi departmanını yalnızca sistem yöneticisi değiştirebilir.");
             if (f.Kind != req.Kind && await db.FormSubmissions.AnyAsync(s => s.FormDefinitionId == e, ct))
                 throw AppException.BadRequest("Başvurusu olan formun türü değiştirilemez.");
         }
