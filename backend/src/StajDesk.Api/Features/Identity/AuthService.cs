@@ -19,6 +19,14 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
+    /// <summary>Döndürmeden bu kadar sonra gelen eski refresh token, çalıntı değil eşzamanlı yenileme (ör. iki sekme) sayılır.</summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(10);
+    public const string RefreshInProgress = "REFRESH_IN_PROGRESS";
+
+    private static readonly User DummyUser = new() { FirstName = "-", LastName = "-", Email = "-" };
+    private static string? dummyHash;
+    private string DummyHash => dummyHash ??= hasher.HashPassword(DummyUser, Guid.NewGuid().ToString("N"));
+
     /// <summary>
     /// 1. adım: e-posta + parola. Doğrulama kodu açıksa oturum açılmaz, e-postaya kod gönderilip meydan okuma döner;
     /// kapalıysa (ör. SMTP tanımsız) doğrudan oturum açılır.
@@ -30,6 +38,8 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
             throw new AppException(HttpStatusCode.TooManyRequests, "Çok fazla deneme yaptınız, lütfen birkaç dakika sonra tekrar deneyiniz.", "TOO_MANY_ATTEMPTS") { RetryAfterSeconds = wait };
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        // Hesap yoksa da bir parola karması hesaplanır: yanıt süresi hesabın var olup olmadığını belli etmesin
+        if (user is null) hasher.VerifyHashedPassword(DummyUser, DummyHash, req.Password);
         if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
         {
             var attempts = await limiter.RegisterFailureAsync(email, ip);
@@ -89,6 +99,10 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
 
         if (token.RevokedAt is not null)
         {
+            // Döndürmenin hemen ardından gelen istek: iki sekme aynı çerezle aynı anda yeniliyor olabilir. Kazanan yanıtı çerezi
+            // yeniledi; istemci kısa süre sonra yeni çerezle tekrar dener. Oturumlar kapatılmaz.
+            if (token.ReplacedByHash is not null && Now - token.RevokedAt.Value < RotationGrace)
+                throw new AppException(HttpStatusCode.Unauthorized, "Oturum yenileniyor, lütfen tekrar deneyiniz.", RefreshInProgress);
             // Daha önce kullanılmış (döndürülmüş) bir token tekrar geldi: çalınmış olabilir, tüm oturumları kapat.
             logger.LogWarning("Refresh token yeniden kullanımı tespit edildi {UserId}; tüm oturumlar kapatıldı", token.UserId);
             await RevokeAllAsync(token.UserId, ct);
@@ -97,9 +111,10 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         if (!token.IsActive(Now) || !token.User.IsActive) throw AppException.Unauthorized("Oturumunuz sona erdi. Lütfen tekrar giriş yapınız.");
 
         var newRaw = IssueRefreshToken(token.UserId, ip, out var newHash);
-        token.RevokedAt = Now;
-        token.ReplacedByHash = newHash;
-        await db.SaveChangesAsync(ct);
+        // Tek atomik adımda "sahiplen": aynı token ile eşzamanlı iki istekten yalnızca biri satırı döndürebilir
+        if (!await ClaimAsync(token, newHash, ct))
+            throw new AppException(HttpStatusCode.Unauthorized, "Oturum yenileniyor, lütfen tekrar deneyiniz.", RefreshInProgress);
+        await db.SaveChangesAsync(ct); // yeni token kaydı
         return (await BuildAsync(token.UserId, ct), newRaw);
     }
 
@@ -165,6 +180,28 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         return raw;
     }
 
-    private Task RevokeAllAsync(Guid userId, CancellationToken ct) =>
-        db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, Now), ct);
+    /// <summary>
+    /// Token'ı döndürülmek üzere tek atomik adımda sahiplenir (UPDATE ... WHERE RevokedAt IS NULL); eşzamanlı iki istekten yalnızca biri true alır.
+    /// Bellek-içi sağlayıcı (yalnızca testler) ExecuteUpdate desteklemez; orada izlenen kayıt güncellenir.
+    /// </summary>
+    private async Task<bool> ClaimAsync(RefreshToken token, string newHash, CancellationToken ct)
+    {
+        if (db.Database.IsRelational())
+            return await db.RefreshTokens.Where(t => t.Id == token.Id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, Now).SetProperty(t => t.ReplacedByHash, newHash), ct) == 1;
+        token.RevokedAt = Now;
+        token.ReplacedByHash = newHash;
+        return true;
+    }
+
+    private async Task RevokeAllAsync(Guid userId, CancellationToken ct)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, Now), ct);
+            return;
+        }
+        foreach (var t in await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null).ToListAsync(ct)) t.RevokedAt = Now;
+        await db.SaveChangesAsync(ct);
+    }
 }

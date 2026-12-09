@@ -77,16 +77,26 @@ public class FileStorage(IOptions<FileStorageOptions> options, AppDbContext db, 
     /// <summary>Kaydı ve diskteki dosyayı siler (kayıt SaveChanges ile kalıcı olur). Dosya yoksa sessizce geçer.</summary>
     public void Delete(StoredFile file)
     {
-        var full = Path.GetFullPath(Path.Combine(Root, file.StoragePath));
-        if (full.StartsWith(Root, StringComparison.OrdinalIgnoreCase) && File.Exists(full)) File.Delete(full);
+        var full = Resolve(file.StoragePath);
+        if (full is not null && File.Exists(full)) File.Delete(full);
         db.Files.Remove(file);
     }
 
     public Stream Open(StoredFile file)
     {
-        var full = Path.GetFullPath(Path.Combine(Root, file.StoragePath));
-        if (!full.StartsWith(Root, StringComparison.OrdinalIgnoreCase)) throw AppException.Forbidden();
+        var full = Resolve(file.StoragePath) ?? throw AppException.Forbidden();
         if (!File.Exists(full)) throw AppException.NotFound("Dosya");
         return File.OpenRead(full);
+    }
+
+    /// <summary>
+    /// Göreli yolu tam yola çevirir; kök klasörün dışına (".." veya "uploads-evil" gibi aynı önekli kardeş klasöre) çıkıyorsa null döner.
+    /// Karşılaştırma dizin ayracıyla yapılır: yalnızca "StartsWith(Root)" kök "…/uploads" iken "…/uploads-evil"i de kabul ederdi.
+    /// </summary>
+    public string? Resolve(string relativePath)
+    {
+        var root = Root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(Path.Combine(root, relativePath));
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
     }
 }

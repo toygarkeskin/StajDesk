@@ -47,6 +47,8 @@ services:
     ports: !reset []
     environment:
       Swagger__Enabled: "false"
+      # Yalnızca portal alan adı ve konteyner içi sağlık denetimi (localhost) kabul edilir; başka Host başlıklı istekler 400 alır
+      AllowedHosts: ${DOMAIN:?DOMAIN tanımlı değil};localhost
       Auth__SecureCookie: "true"
       # Canlıda gerçek istemci IP'si gelir (nginx-real-ip.conf); IP başına giriş sınırı açık
       Auth__RateLimit__MaxAttemptsPerIp: "30"
