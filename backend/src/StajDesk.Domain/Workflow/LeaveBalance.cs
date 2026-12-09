@@ -10,4 +10,6 @@ public class LeaveBalance : Entity
     public decimal CarriedOver { get; set; }
     public decimal Used { get; set; }
     public decimal Remaining => Entitled + CarriedOver - Used;
+    /// <summary>Eşzamanlılık belirteci: iki onayın aynı bakiyeden aynı anda düşmesini engeller.</summary>
+    public Guid Version { get; set; }
 }
