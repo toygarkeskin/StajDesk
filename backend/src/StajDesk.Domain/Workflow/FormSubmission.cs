@@ -23,4 +23,6 @@ public class FormSubmission : Entity, IAuditable
     public DateTime? CompletedAt { get; set; }
     public ICollection<SubmissionAction> Actions { get; set; } = [];
     public ICollection<SubmissionFile> Files { get; set; } = [];
+    /// <summary>Eşzamanlılık belirteci: her güncellemede yenilenir; aynı anda iki işlem aynı başvuruyu değiştiremez.</summary>
+    public Guid Version { get; set; }
 }

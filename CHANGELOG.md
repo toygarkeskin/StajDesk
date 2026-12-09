@@ -24,6 +24,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Düzeltildi
 
+- **Eşzamanlı işlemler:** İki onaylayıcı aynı başvuruya aynı anda karar verince veya onay ile iptal çakışınca son yazan öncekini sessizce eziyor, iki izin aynı anda onaylanınca bakiyeden düşülen gün kayboluyordu. Başvuru ve izin bakiyesine eşzamanlılık belirteci (`Version`) eklendi; çakışan ikinci işlem "kayıt değişti, sayfayı yenileyip tekrar deneyin" (409) yanıtı alır, ilk işlem korunur. **Veritabanı değişikliği:** `form_submissions` ve `leave_balances` tablolarına birer `Version` sütunu eklenir (mevcut kayıtlar etkilenmez; açılışta otomatik uygulanır).
 - `startDate`/`endDate` alanı olmayan bir izin formu başvuruda "beklenmeyen hata" (500) veriyordu; artık eksik alanı söyleyen açık bir hata (400) dönüyor.
 
 - **Yıllık izin bakiyesi yıl sınırında:** Başvuru her zaman bu yılın bakiyesine karşı doğrulanıyor, onayda ise iznin başlangıç yılının bakiyesinden düşülüyordu. Aralıkta verilen Ocak izni, bu yılın hakkına bakılarak onaylanıp hakkı 0 olan yeni bir bakiye açarak negatife düşüyor, bu yılın hakkı da dokunulmadan kalıyordu (aynı hak iki kez kullanılabiliyordu). Artık iznin yazılacağı yıl tek kuralla belirlenir ve doğrulama, bekleyen toplamı ve düşüm aynı yılı kullanır: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl. Yıl sınırını aşan izin tamamen başlangıç yılına yazılır.

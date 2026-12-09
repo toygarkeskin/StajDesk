@@ -10,6 +10,35 @@ namespace StajDesk.Infrastructure.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    /// <summary>
+    /// Eşzamanlılık belirteci olan kayıtlar (başvuru, izin bakiyesi) değiştirilirken belirteci yeniler. Böylece aynı kaydı
+    /// aynı anda değiştiren ikinci işlem <see cref="DbUpdateConcurrencyException"/> alır (çift onay, onay/iptal çakışması).
+    /// </summary>
+    private void RenewVersions()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Modified or EntityState.Added)) continue;
+            switch (entry.Entity)
+            {
+                case FormSubmission s: s.Version = Guid.NewGuid(); break;
+                case LeaveBalance b: b.Version = Guid.NewGuid(); break;
+            }
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RenewVersions();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RenewVersions();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     private static ValueConverter<string?, string> EncryptedString(string context) =>
         new(v => FieldCryptoProvider.Current.Encrypt(v!, context), v => FieldCryptoProvider.Current.Decrypt(v, context));
 
@@ -378,6 +407,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Data).HasColumnType("jsonb");
             e.Property(x => x.Summary).HasMaxLength(300);
             e.Property(x => x.Amount).HasPrecision(14, 2);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => x.SubmitterId);
             e.HasIndex(x => x.Status);
@@ -410,6 +440,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Entitled).HasPrecision(6, 1);
             e.Property(x => x.CarriedOver).HasPrecision(6, 1);
             e.Property(x => x.Used).HasPrecision(6, 1);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => new { x.UserId, x.Year }).IsUnique();
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });

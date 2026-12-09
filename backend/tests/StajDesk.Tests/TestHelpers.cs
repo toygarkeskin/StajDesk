@@ -41,6 +41,9 @@ public sealed class TestWorld
 {
     public static readonly DateTime Now = new(2026, 11, 16, 9, 0, 0, DateTimeKind.Utc); // Pazartesi
 
+    /// <summary>Aynı veritabanına bağlı ikinci bir bağlam açmak için (eşzamanlı işlem benzetimi).</summary>
+    public DbContextOptions<AppDbContext> Options { get; }
+
     public AppDbContext Db { get; }
     public FakeEventBus Events { get; } = new();
     public TimeProvider Clock { get; set; } = new FixedClock(Now);
@@ -60,7 +63,8 @@ public sealed class TestWorld
 
     public TestWorld()
     {
-        Db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        Options = new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        Db = new AppDbContext(Options);
         Accounting = new Department { Name = "Muhasebe", Type = DepartmentType.HeadOffice };
         It = new Department { Name = "BT", Type = DepartmentType.HeadOffice };
         Manager = new User { FirstName = "Mira", LastName = "Müdür", Email = "mudur@test", Department = Accounting, MustChangePassword = false };

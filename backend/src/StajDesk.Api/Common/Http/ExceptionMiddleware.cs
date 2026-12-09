@@ -24,6 +24,12 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
             if (ex.RetryAfterSeconds is { } s) ctx.Response.Headers.RetryAfter = s.ToString();
             await Write(ctx, ex.Status, ex.Message, ex.Code, (ex as Features.ValidationAppException)?.Errors);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            // Aynı kayıt aynı anda başka bir işlemle değişti (ör. iki kişi aynı başvuruyu onayladı, onay ile iptal çakıştı)
+            logger.LogInformation("Eşzamanlılık çakışması {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
+            await Write(ctx, HttpStatusCode.Conflict, "Kayıt siz işlem yaparken başka bir işlemle değişti. Sayfayı yenileyip tekrar deneyiniz.", "CONCURRENCY_CONFLICT");
+        }
         catch (DomainException ex)
         {
             await Write(ctx, HttpStatusCode.BadRequest, ex.Message, null);
