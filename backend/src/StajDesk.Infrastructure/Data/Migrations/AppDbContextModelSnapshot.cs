@@ -163,6 +163,24 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.ToTable("achievements", (string)null);
                 });
 
+            modelBuilder.Entity("StajDesk.Domain.AchievementLike", b =>
+                {
+                    b.Property<int>("AchievementId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AchievementId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("achievement_likes", (string)null);
+                });
+
             modelBuilder.Entity("StajDesk.Domain.Announcement", b =>
                 {
                     b.Property<int>("Id")
@@ -292,6 +310,10 @@ namespace StajDesk.Infrastructure.Data.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
 
                     b.Property<DateOnly?>("WarrantyEndsAt")
                         .HasColumnType("date");
@@ -1156,6 +1178,24 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("knowledge_articles", (string)null);
+                });
+
+            modelBuilder.Entity("StajDesk.Domain.KnowledgeVote", b =>
+                {
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ArticleId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("knowledge_votes", (string)null);
                 });
 
             modelBuilder.Entity("StajDesk.Domain.LeaveBalance", b =>
@@ -2482,6 +2522,25 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("StajDesk.Domain.AchievementLike", b =>
+                {
+                    b.HasOne("StajDesk.Domain.Achievement", "Achievement")
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StajDesk.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Achievement");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StajDesk.Domain.Announcement", b =>
                 {
                     b.HasOne("StajDesk.Domain.User", "Author")
@@ -2793,6 +2852,25 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("StajDesk.Domain.KnowledgeVote", b =>
+                {
+                    b.HasOne("StajDesk.Domain.KnowledgeArticle", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StajDesk.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("StajDesk.Domain.LeaveBalance", b =>
