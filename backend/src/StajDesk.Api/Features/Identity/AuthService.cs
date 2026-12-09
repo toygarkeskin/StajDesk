@@ -26,13 +26,13 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     public async Task<(LoginResult Result, string? RefreshToken)> LoginAsync(LoginRequest req, string? ip, CancellationToken ct)
     {
         var email = req.Email.Trim().ToLowerInvariant();
-        if (await limiter.GetLockSecondsAsync(email) is { } wait)
+        if (await limiter.GetLockSecondsAsync(email, ip) is { } wait)
             throw new AppException(HttpStatusCode.TooManyRequests, "Çok fazla deneme yaptınız, lütfen birkaç dakika sonra tekrar deneyiniz.", "TOO_MANY_ATTEMPTS") { RetryAfterSeconds = wait };
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
         if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
         {
-            var attempts = await limiter.RegisterFailureAsync(email);
+            var attempts = await limiter.RegisterFailureAsync(email, ip);
             logger.LogWarning("Hatalı giriş denemesi ({Attempt}/{Max}) IP {Ip}", attempts, LoginRateLimiter.MaxAttempts, ip);
             if (user is not null) { user.FailedLoginCount++; await db.SaveChangesAsync(ct); }
             throw AppException.Unauthorized("E-posta adresiniz veya parolanız hatalıdır.");
@@ -43,7 +43,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
             throw new AppException(HttpStatusCode.Forbidden, "Hesabınız devre dışı bırakılmıştır. Lütfen İnsan Kaynakları ile iletişime geçiniz.", "ACCOUNT_DISABLED");
         }
 
-        await limiter.ResetAsync(email);
+        await limiter.ResetAsync(email, ip);
         user.FailedLoginCount = 0;
         if (loginCodes.IsActive)
         {

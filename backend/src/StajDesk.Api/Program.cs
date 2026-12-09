@@ -70,7 +70,10 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     return ConnectionMultiplexer.Connect(o);
 });
 builder.Services.AddSingleton<ICacheService, RedisCacheService>();
-builder.Services.AddSingleton<LoginRateLimiter>();
+builder.Services.AddSingleton<LoginRateLimiter>(sp => new LoginRateLimiter(
+    new RedisLoginCounterStore(sp.GetRequiredService<IConnectionMultiplexer>()),
+    new MemoryLoginCounterStore(TimeProvider.System),
+    sp.GetRequiredService<ILogger<LoginRateLimiter>>()));
 
 // ---------- Kimlik doğrulama ve yetkilendirme ----------
 builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));

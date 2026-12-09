@@ -1,60 +1,136 @@
-using System.Diagnostics;
-using System.Security.Claims;
-using System.Text;
-using System.Text.Json;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
+using System.Collections.Concurrent;
 using StackExchange.Redis;
-using StajDesk.Domain;
-using StajDesk.Infrastructure.Data;
-using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Common;
 
-/// <summary>Aynı hesap için 5 dakikada en fazla 5 hatalı giriş (Redis INCR + EXPIRE). Redis yoksa koruma geçici olarak devre dışı kalır.</summary>
-public class LoginRateLimiter(IConnectionMultiplexer redis, ILogger<LoginRateLimiter> logger)
+/// <summary>Hatalı giriş sayaçlarının deposu (Redis; Redis yokken süreç içi bellek).</summary>
+public interface ILoginCounterStore
+{
+    Task<(long Count, TimeSpan? Ttl)> GetAsync(string key);
+    /// <summary>Sayacı artırır; ilk artışta süreyi başlatır.</summary>
+    Task<long> IncrementAsync(string key, TimeSpan window);
+    Task DeleteAsync(string key);
+}
+
+public sealed class RedisLoginCounterStore(IConnectionMultiplexer redis) : ILoginCounterStore
+{
+    public async Task<(long Count, TimeSpan? Ttl)> GetAsync(string key)
+    {
+        var db = redis.GetDatabase();
+        var count = (long?)await db.StringGetAsync(key) ?? 0;
+        return (count, count == 0 ? null : await db.KeyTimeToLiveAsync(key));
+    }
+
+    public async Task<long> IncrementAsync(string key, TimeSpan window)
+    {
+        var db = redis.GetDatabase();
+        var count = await db.StringIncrementAsync(key);
+        if (count == 1) await db.KeyExpireAsync(key, window);
+        return count;
+    }
+
+    public Task DeleteAsync(string key) => redis.GetDatabase().KeyDeleteAsync(key);
+}
+
+/// <summary>Tek süreçlik sayaç; Redis erişilemezken koruma tamamen kalkmasın diye yedek olarak kullanılır.</summary>
+public sealed class MemoryLoginCounterStore(TimeProvider clock) : ILoginCounterStore
+{
+    private readonly ConcurrentDictionary<string, (long Count, DateTimeOffset Expires)> items = new();
+
+    public Task<(long Count, TimeSpan? Ttl)> GetAsync(string key)
+    {
+        var now = clock.GetUtcNow();
+        if (items.TryGetValue(key, out var v) && v.Expires > now) return Task.FromResult((v.Count, (TimeSpan?)(v.Expires - now)));
+        items.TryRemove(key, out _);
+        return Task.FromResult((0L, (TimeSpan?)null));
+    }
+
+    public Task<long> IncrementAsync(string key, TimeSpan window)
+    {
+        var now = clock.GetUtcNow();
+        if (items.Count > 10_000)
+            foreach (var k in items.Where(i => i.Value.Expires <= now).Select(i => i.Key).ToList()) items.TryRemove(k, out _);
+        var updated = items.AddOrUpdate(key, _ => (1, now + window), (_, old) => old.Expires > now ? (old.Count + 1, old.Expires) : (1, now + window));
+        return Task.FromResult(updated.Count);
+    }
+
+    public Task DeleteAsync(string key)
+    {
+        items.TryRemove(key, out _);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Hatalı giriş sınırı, üç sayaçla:
+/// <list type="bullet">
+/// <item>e-posta + IP: 5 dakikada 5 hata. Saldırgan yalnızca kendi IP'sinden o hesaba girişi kapatır; hesap sahibi etkilenmez.</item>
+/// <item>IP: 5 dakikada 30 hata. Tek adresten birçok hesabı denemeyi (parola püskürtme) keser.</item>
+/// <item>e-posta (tüm IP'ler): 15 dakikada 25 hata. Dağıtık denemeye karşı üst sınır; eşiği yüksek tutulur ki tek kişi başkasını kolayca kilitleyemesin.</item>
+/// </list>
+/// Redis erişilemezse sayaçlar süreç içi belleğe düşer (koruma kalkmaz, yalnızca çok kopyalı kurulumda kopya başına sayılır).
+/// </summary>
+public class LoginRateLimiter(ILoginCounterStore primary, ILoginCounterStore fallback, ILogger<LoginRateLimiter> logger)
 {
     public const int MaxAttempts = 5;
+    public const int MaxAttemptsPerIp = 30;
+    public const int MaxAttemptsPerEmail = 25;
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(5);
-    private static string Key(string email) => $"stajdesk:ratelimit:login:{email.Trim().ToLowerInvariant()}";
+    public static readonly TimeSpan EmailWindow = TimeSpan.FromMinutes(15);
 
-    public async Task<int?> GetLockSecondsAsync(string email)
+    private const string Prefix = "stajdesk:ratelimit:login:";
+    private static string Norm(string email) => email.Trim().ToLowerInvariant();
+    private static string NormIp(string? ip) => string.IsNullOrWhiteSpace(ip) ? "unknown" : ip.Trim();
+    private static string PairKey(string email, string? ip) => $"{Prefix}pair:{Norm(email)}|{NormIp(ip)}";
+    private static string IpKey(string? ip) => $"{Prefix}ip:{NormIp(ip)}";
+    private static string EmailKey(string email) => $"{Prefix}{Norm(email)}";
+
+    public async Task<int?> GetLockSecondsAsync(string email, string? ip)
     {
-        try
+        int? longest = null;
+        foreach (var (key, max, window) in Counters(email, ip))
         {
-            var db = redis.GetDatabase();
-            var count = (int?)await db.StringGetAsync(Key(email)) ?? 0;
-            if (count < MaxAttempts) return null;
-            var ttl = await db.KeyTimeToLiveAsync(Key(email));
-            return (int)Math.Ceiling((ttl ?? Window).TotalSeconds);
+            var (count, ttl) = await RunAsync(s => s.GetAsync(key));
+            if (count < max) continue;
+            var secs = (int)Math.Ceiling((ttl ?? window).TotalSeconds);
+            longest = Math.Max(longest ?? 0, secs);
         }
-        catch (Exception ex) when (ex is RedisException or TimeoutException)
-        {
-            logger.LogWarning("Giriş hız sınırlaması devre dışı (Redis erişilemiyor): {Error}", ex.Message);
-            return null;
-        }
+        return longest;
     }
 
-    public async Task<long> RegisterFailureAsync(string email)
+    /// <summary>Üç sayacı da artırır; e-posta + IP sayacını döner.</summary>
+    public async Task<long> RegisterFailureAsync(string email, string? ip)
     {
-        try
+        long pair = 0;
+        foreach (var (key, _, window) in Counters(email, ip))
         {
-            var db = redis.GetDatabase();
-            var count = await db.StringIncrementAsync(Key(email));
-            if (count == 1) await db.KeyExpireAsync(Key(email), Window);
-            return count;
+            var n = await RunAsync(s => s.IncrementAsync(key, window));
+            if (pair == 0) pair = n; // ilk sayaç e-posta + IP
         }
-        catch (Exception ex) when (ex is RedisException or TimeoutException)
-        {
-            logger.LogWarning("Hatalı giriş sayacı yazılamadı: {Error}", ex.Message);
-            return 0;
-        }
+        return pair;
     }
 
-    public async Task ResetAsync(string email)
+    /// <summary>Başarılı girişte yalnızca bu kişinin e-posta + IP sayacı sıfırlanır; IP ve hesap sayaçları süreyle düşer.</summary>
+    public async Task ResetAsync(string email, string? ip)
     {
-        try { await redis.GetDatabase().KeyDeleteAsync(Key(email)); }
-        catch (Exception ex) when (ex is RedisException or TimeoutException) { logger.LogDebug("{Error}", ex.Message); }
+        var key = PairKey(email, ip);
+        await RunAsync(async s => { await s.DeleteAsync(key); return 0; });
+    }
+
+    private static IEnumerable<(string Key, int Max, TimeSpan Window)> Counters(string email, string? ip)
+    {
+        yield return (PairKey(email, ip), MaxAttempts, Window);
+        yield return (IpKey(ip), MaxAttemptsPerIp, Window);
+        yield return (EmailKey(email), MaxAttemptsPerEmail, EmailWindow);
+    }
+
+    private async Task<T> RunAsync<T>(Func<ILoginCounterStore, Task<T>> op)
+    {
+        try { return await op(primary); }
+        catch (Exception ex) when (ex is RedisException or TimeoutException)
+        {
+            logger.LogWarning("Giriş sayaçları Redis yerine bellekte tutuluyor (Redis erişilemiyor): {Error}", ex.Message);
+            return await op(fallback);
+        }
     }
 }
