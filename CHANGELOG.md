@@ -7,6 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Güvenlik
 
+- **Anonim anketler:** Yanıtlayan kimliği anahtarsız SHA-256 ile tutuluyordu; veritabanını okuyan biri her çalışan için aynı özeti hesaplayıp anonim yanıtı kişiye bağlayabilirdi. Artık gizli anahtarlı (HMAC) özet kullanılır (şifreleme anahtarından türetilir, yeni gizli değer gerekmez). Mevcut kayıtlar açılışta otomatik çevrilir; "zaten yanıtladınız" denetimi eski ve yeni biçimde çalışmaya devam eder, anahtar döndürülünce de bozulmaz.
 - **CSV dışa aktarma:** Başlığı `=`, `+`, `-` veya `@` ile başlayan bir talep, raporu Excel'de açan kişinin bilgisayarında formül olarak çalışabiliyordu (örn. `=HYPERLINK(...)`). Bu hücrelerin başına artık `'` konur.
 - **Önbellek temizleme:** Yönetici ekranındaki önek koruması, `stajdesk:r` gibi kısa bir önekle giriş hız sınırı sayaçlarının silinmesine izin veriyordu; artık reddedilir.
 - **Anketler:** Pasif (taslak/kapatılmış) bir anketin soruları, kimliği bilen herhangi bir çalışan tarafından açılabiliyordu; artık yalnızca anket yöneticileri görür.
