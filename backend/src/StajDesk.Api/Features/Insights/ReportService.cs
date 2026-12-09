@@ -87,6 +87,17 @@ public class ReportService(AppDbContext db, AccessScope scope, TimeProvider cloc
             }).OrderByDescending(a => a.Resolved).ToList());
     }
 
+    /// <summary>
+    /// CSV hücresi. Excel/Sheets, "=", "+", "-", "@", sekme veya satır başı ile başlayan hücreyi formül sayar (başlığı
+    /// "=HYPERLINK(...)" olan bir talep, dışa aktaran kişinin bilgisayarında çalışırdı); bu yüzden başına ' konur.
+    /// </summary>
+    public static string Esc(string? s)
+    {
+        var v = s ?? "";
+        if (v.Length > 0 && v[0] is '=' or '+' or '-' or '@' or '\t' or '\r') v = "'" + v;
+        return "\"" + v.Replace("\"", "\"\"") + "\"";
+    }
+
     public async Task<byte[]> TicketsCsvAsync(ReportFilter f, UserContext me, CancellationToken ct)
     {
         var (from, to, _, _) = Range(f);
@@ -99,7 +110,6 @@ public class ReportService(AppDbContext db, AccessScope scope, TimeProvider cloc
         }).Take(20000).ToListAsync(ct);
         var sb = new StringBuilder();
         sb.AppendLine("No;Başlık;Durum;Öncelik;Kategori;Departman;Talep Sahibi;Grup;Atanan;Oluşturma;SLA Hedefi;Çözüm");
-        static string Esc(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
         foreach (var r in rows)
             sb.AppendLine(string.Join(';', r.Id, Esc(r.Title), TicketRules.Label(r.Status), TicketRules.Label(r.Priority), Esc(r.Cat), Esc(r.Dept), Esc(r.Requester), Esc(r.Group), Esc(r.Assignee),
                 r.CreatedAt.ToLocalTime().ToString("g", Tr), r.DueAt.ToLocalTime().ToString("g", Tr), r.ResolvedAt?.ToLocalTime().ToString("g", Tr) ?? ""));

@@ -7,6 +7,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Güvenlik
 
+- **CSV dışa aktarma:** Başlığı `=`, `+`, `-` veya `@` ile başlayan bir talep, raporu Excel'de açan kişinin bilgisayarında formül olarak çalışabiliyordu (örn. `=HYPERLINK(...)`). Bu hücrelerin başına artık `'` konur.
+- **Önbellek temizleme:** Yönetici ekranındaki önek koruması, `stajdesk:r` gibi kısa bir önekle giriş hız sınırı sayaçlarının silinmesine izin veriyordu; artık reddedilir.
+- **Anketler:** Pasif (taslak/kapatılmış) bir anketin soruları, kimliği bilen herhangi bir çalışan tarafından açılabiliyordu; artık yalnızca anket yöneticileri görür.
 - **E2EE anahtar tüketimi:** Giriş yapmış biri, başkasının tek kullanımlık anahtarlarını mesaj göndermeden tüketip yeni sohbet başlatılmasını engelleyebiliyordu. `claim` ucu artık aynı kişi için aynı hedefe 10 dakikada 10 çağrıyla, mesaj gönderimi kullanıcı başına dakikada 60 ile sınırlı. Hız sınırlayıcı kimlik doğrulamadan sonra çalışır (kullanıcı başına sınırlar için).
 - **Banner bağlantısı:** `//evil.com` ve `/\evil.com` gibi protokolsüz adresler site içi yol sayılıp kabul ediliyordu (genel ana sayfada başka siteye yönlendirme). Artık yalnızca `https://`, `/yol` ve `#` kabul edilir.
 - **İzin takvimi:** Departmanı olmayan kullanıcı, departmanı olmayan herkesin iznini görüyordu; artık yalnızca kendi iznini görür.
@@ -24,6 +27,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Düzeltildi
 
+- Ankete beklenmeyen türde yanıt (seçime sayı, puana `3.5`, metne sayı) "beklenmeyen hata" (500) veriyordu; artık ilgili soruda doğrulama hatası (400) döner.
+- Proje ve mağaza kodu, kayıtta büyük harfe çevrilip kırpıldığı hâlde benzersizlik kontrolü ham değerle yapılıyordu (`prj-1` kontrolü geçip veritabanı hatası verirdi); artık "kod kullanılıyor" (409) döner.
 - **Eşzamanlı işlemler:** İki onaylayıcı aynı başvuruya aynı anda karar verince veya onay ile iptal çakışınca son yazan öncekini sessizce eziyor, iki izin aynı anda onaylanınca bakiyeden düşülen gün kayboluyordu. Başvuru ve izin bakiyesine eşzamanlılık belirteci (`Version`) eklendi; çakışan ikinci işlem "kayıt değişti, sayfayı yenileyip tekrar deneyin" (409) yanıtı alır, ilk işlem korunur. **Veritabanı değişikliği:** `form_submissions` ve `leave_balances` tablolarına birer `Version` sütunu eklenir (mevcut kayıtlar etkilenmez; açılışta otomatik uygulanır).
 - `startDate`/`endDate` alanı olmayan bir izin formu başvuruda "beklenmeyen hata" (500) veriyordu; artık eksik alanı söyleyen açık bir hata (400) dönüyor.
 
