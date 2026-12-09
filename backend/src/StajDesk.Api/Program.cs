@@ -202,6 +202,16 @@ builder.Services.AddRateLimiter(o =>
     o.RejectionStatusCode = 429;
     o.AddPolicy("public", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // E2EE: tek kullanımlık anahtar alma (claim). Aynı kişi aynı hedef için 10 dakikada en fazla 10 kez alabilir; böylece biri
+    // başkasının anahtarlarını mesaj göndermeden tüketip yeni sohbet başlatılmasını engelleyemez. Normal kullanım (yeni sohbet,
+    // yeni cihaz) bunun çok altındadır.
+    o.AddPolicy("e2ee-claim", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        $"{ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon"}|{ctx.Request.RouteValues["userId"]}",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+    // E2EE mesaj gönderimi: kullanıcı başına dakikada 60 (bildirim ve depolama şişirmesine karşı)
+    o.AddPolicy("e2ee-send", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // ---------- OpenAPI / Swagger ----------
@@ -248,8 +258,8 @@ app.UseSerilogRequestLogging(o => o.GetLevel = (ctx, _, ex) =>
     : LogEventLevel.Information);
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter(); // kimlik doğrulamadan sonra: kullanıcı başına sınırlar (ctx.User) çalışsın
 app.UseMiddleware<PasswordChangeGateMiddleware>();
 app.UseAuthorization();
 
