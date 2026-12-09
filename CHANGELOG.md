@@ -5,6 +5,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- **Giriş hız sınırı:** Sayaç yalnızca e-postaya bakıyordu; biri başkasının e-postasıyla 5 hatalı deneme yaparak o kişiyi 5 dakika girişten engelleyebiliyordu. Artık e-posta+IP (5 dk'da 5), IP (5 dk'da 30, `Auth:RateLimit:MaxAttemptsPerIp`) ve hesap (15 dk'da 25) ayrı sayılır. Docker geliştirme kurulumunda IP sayacı kapalıdır (herkes tek ağ geçidi IP'siyle görünür), canlıda açıktır.
+- Redis erişilemezse giriş sayaçları süreç içi belleğe düşer; sınır tamamen kalkmaz.
+- `/api/auth/refresh` ve `/api/auth/logout` uçlarına hız sınırı eklendi.
+
 ### Düzeltildi
 
 - Erişilebilirlik: kişi arama ve "İlgili cihaz" alanları ile limit kaydet düğmesinin ekran okuyucu adı yoktu; logo aynı kimliği sayfada iki kez kullanıyordu.
