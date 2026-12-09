@@ -82,9 +82,9 @@ Gerekçe: [ADR 0007](decisions/0007-ozellik-klasorleri.md).
 | `stajdesk:stats:dashboard:{userId}` | 30 sn | Talep değişikliklerinde `stajdesk:stats:*` |
 | `stajdesk:public:home/market/weather` | 2–20 dk (kaynak hatası içeren piyasa sonucu 1 dk) | İçerik değişince |
 | `stajdesk:realtime` (pub/sub kanalı) | — | Worker → API anlık bildirim köprüsü |
-| `stajdesk:ratelimit:login:{email}` | 5 dk | Başarılı girişte |
+| `stajdesk:ratelimit:login:pair:{email}&#124;{ip}` · `...:ip:{ip}` · `...:login:{email}` | 5 dk · 5 dk · 15 dk | Başarılı girişte yalnızca e-posta+IP sayacı |
 
-Redis kapalıysa API çalışmaya devam eder (önbelleksiz, veritabanından okur; hız sınırlama geçici olarak devre dışı kalır ve uyarı loglanır).
+Redis kapalıysa API çalışmaya devam eder (önbelleksiz, veritabanından okur; giriş hız sınırı süreç içi belleğe düşer ve uyarı loglanır).
 
 ## İş akışı motoru
 

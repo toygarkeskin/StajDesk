@@ -74,7 +74,7 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
         Ok(await auth.ResendLoginCodeAsync(req.ChallengeId, ct), "Yeni doğrulama kodu gönderildi.");
 
     /// <summary>Refresh token ile yeni erişim token'ı (token rotasyonu uygulanır).</summary>
-    [AllowAnonymous, HttpPost("refresh")]
+    [AllowAnonymous, EnableRateLimiting("public"), HttpPost("refresh")]
     public async Task<IActionResult> Refresh(CancellationToken ct)
     {
         // Çerez hiç yoksa ziyaretçi zaten giriş yapmamıştır: hata değil, "oturum yok" (204). Aksi hâlde her sayfa
@@ -85,7 +85,7 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
         return Ok(res);
     }
 
-    [AllowAnonymous, HttpPost("logout")]
+    [AllowAnonymous, EnableRateLimiting("public"), HttpPost("logout")]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
         await auth.LogoutAsync(Request.Cookies[Cookie], ct);
