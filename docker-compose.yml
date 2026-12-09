@@ -102,6 +102,8 @@ services:
       Cors__Origins__0: http://localhost:3100
       # Bu kurulum şifresiz HTTP içindir: telefondan ağ adresiyle açınca oturum çerezi saklanabilsin. Canlı katman true yapar.
       Auth__SecureCookie: "false"
+      # Bu kurulumda herkes Docker ağ geçidi IP'siyle görünür; IP başına giriş sınırı herkesi tek sayaçta toplardı. Canlı katman açar.
+      Auth__RateLimit__MaxAttemptsPerIp: "0"
       Smtp__Host: ${SMTP_HOST:-mailpit}
       Smtp__Port: ${SMTP_PORT:-1025}
       Smtp__User: ${SMTP_USER:-}

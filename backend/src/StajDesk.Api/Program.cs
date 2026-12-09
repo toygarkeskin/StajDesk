@@ -73,7 +73,8 @@ builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 builder.Services.AddSingleton<LoginRateLimiter>(sp => new LoginRateLimiter(
     new RedisLoginCounterStore(sp.GetRequiredService<IConnectionMultiplexer>()),
     new MemoryLoginCounterStore(TimeProvider.System),
-    sp.GetRequiredService<ILogger<LoginRateLimiter>>()));
+    sp.GetRequiredService<ILogger<LoginRateLimiter>>(),
+    Math.Max(0, config.GetValue("Auth:RateLimit:MaxAttemptsPerIp", LoginRateLimiter.MaxAttemptsPerIp))));
 
 // ---------- Kimlik doğrulama ve yetkilendirme ----------
 builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));
