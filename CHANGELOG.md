@@ -5,13 +5,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
-### Düzeltildi
-
-- **Yıllık izin bakiyesi yıl sınırında:** Başvuru her zaman bu yılın bakiyesine karşı doğrulanıyor, onayda ise iznin başlangıç yılının bakiyesinden düşülüyordu. Aralıkta verilen Ocak izni, bu yılın hakkına bakılarak onaylanıp hakkı 0 olan yeni bir bakiye açarak negatife düşüyor, bu yılın hakkı da dokunulmadan kalıyordu (aynı hak iki kez kullanılabiliyordu). Artık iznin yazılacağı yıl tek kuralla belirlenir ve doğrulama, bekleyen toplamı ve düşüm aynı yılı kullanır: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl. Yıl sınırını aşan izin tamamen başlangıç yılına yazılır.
-- Sayı ve para alanlarına çok büyük bir değer girilince "beklenmeyen hata" (500) yerine alan hatası (400) dönüyor.
-
 ### Güvenlik
 
+- **E2EE anahtar tüketimi:** Giriş yapmış biri, başkasının tek kullanımlık anahtarlarını mesaj göndermeden tüketip yeni sohbet başlatılmasını engelleyebiliyordu. `claim` ucu artık aynı kişi için aynı hedefe 10 dakikada 10 çağrıyla, mesaj gönderimi kullanıcı başına dakikada 60 ile sınırlı. Hız sınırlayıcı kimlik doğrulamadan sonra çalışır (kullanıcı başına sınırlar için).
+- **Banner bağlantısı:** `//evil.com` ve `/\evil.com` gibi protokolsüz adresler site içi yol sayılıp kabul ediliyordu (genel ana sayfada başka siteye yönlendirme). Artık yalnızca `https://`, `/yol` ve `#` kabul edilir.
+- **İzin takvimi:** Departmanı olmayan kullanıcı, departmanı olmayan herkesin iznini görüyordu; artık yalnızca kendi iznini görür.
+- **Form devri:** Form yöneticisi, formun sahibi departmanını başka departmana değiştirebiliyordu; artık yalnızca sistem yöneticisi değiştirebilir.
 - **Refresh yarışı:** İki sekme aynı çerezle aynı anda oturum yenileyince ikincisi "token yeniden kullanımı" sayılıp kullanıcının tüm oturumlarını kapatıyordu. Yenileme artık atomik sahiplenilir; döndürmeden sonraki 10 saniyede gelen eski token oturumları kapatmaz (`REFRESH_IN_PROGRESS`), arayüz yeni çerezle bir kez daha dener. Süre sonrasında yeniden kullanım yine çalıntı sayılır ve tüm oturumlar kapanır.
 - **Hesap varlığı sızıntısı:** Olmayan e-postada parola karması hesaplanmadığı için yanıt daha hızlıydı; artık sahte bir karma doğrulanır, süre hesabın var olup olmadığını belli etmez.
 - **Sahte `X-Forwarded-For`:** Başlık artık yalnızca özel ağlardaki (127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7) ara katmandan kabul edilir; API yanlışlıkla doğrudan internete açılsa bile hız sınırı ve denetim kaydındaki IP sahtelenemez.
@@ -25,6 +24,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Düzeltildi
 
+- `startDate`/`endDate` alanı olmayan bir izin formu başvuruda "beklenmeyen hata" (500) veriyordu; artık eksik alanı söyleyen açık bir hata (400) dönüyor.
+
+- **Yıllık izin bakiyesi yıl sınırında:** Başvuru her zaman bu yılın bakiyesine karşı doğrulanıyor, onayda ise iznin başlangıç yılının bakiyesinden düşülüyordu. Aralıkta verilen Ocak izni, bu yılın hakkına bakılarak onaylanıp hakkı 0 olan yeni bir bakiye açarak negatife düşüyor, bu yılın hakkı da dokunulmadan kalıyordu (aynı hak iki kez kullanılabiliyordu). Artık iznin yazılacağı yıl tek kuralla belirlenir ve doğrulama, bekleyen toplamı ve düşüm aynı yılı kullanır: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl. Yıl sınırını aşan izin tamamen başlangıç yılına yazılır.
+- Sayı ve para alanlarına çok büyük bir değer girilince "beklenmeyen hata" (500) yerine alan hatası (400) dönüyor.
 - Erişilebilirlik: kişi arama ve "İlgili cihaz" alanları ile limit kaydet düğmesinin ekran okuyucu adı yoktu; logo aynı kimliği sayfada iki kez kullanıyordu.
 - Görev, duyuru, nöbet ve mağaza kaydında, kayıt listenin sınırı ya da süzgeci dışında kalırsa veri yazılıyor ama ekranda "beklenmeyen hata" çıkıyordu; yeniden deneme çift kayda yol açabiliyordu.
 

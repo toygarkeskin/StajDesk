@@ -58,7 +58,8 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
     {
         var subs = await db.FormSubmissions.AsNoTracking()
             .Where(s => s.FormDefinition.Kind == FormKinds.Leave && WorkflowData.LiveStatuses.Contains(s.Status)
-                        && (s.DepartmentId == me.DepartmentId || s.SubmitterId == me.Id))
+                        // Departmanı olmayan kullanıcı "departmanı olmayan herkes"i görmesin: yalnızca kendi izinlerini görür
+                        && ((me.DepartmentId != null && s.DepartmentId == me.DepartmentId) || s.SubmitterId == me.Id))
             .Select(s => new { s.Id, s.Data, s.Status, User = new UserRef(s.Submitter.Id, s.Submitter.FirstName + " " + s.Submitter.LastName, s.Submitter.Email) })
             .ToListAsync(ct);
         var seesAll = me.IsAdmin || me.HasRole(RoleCodes.Hr);
@@ -87,9 +88,12 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
     public override async Task<string?> ValidateAsync(FormSubmitContext ctx, CancellationToken ct)
     {
         var (data, me) = (ctx.Data, ctx.Me);
-        var start = DateOnly.Parse((string)data["startDate"]!, CultureInfo.InvariantCulture);
-        var end = DateOnly.Parse((string)data["endDate"]!, CultureInfo.InvariantCulture);
-        var type = LeaveRules.Parse(data["leaveType"] as string) ?? throw AppException.BadRequest("Geçersiz izin türü.");
+        // İzin formunda gerekli alanlar tanımlı değilse (hatalı form tasarımı) 500 yerine açık bir hata ver
+        if (data.GetValueOrDefault("startDate") is not string startText || data.GetValueOrDefault("endDate") is not string endText)
+            throw AppException.BadRequest("Bu izin formunda 'startDate' (Başlangıç) ve 'endDate' (Bitiş) tarih alanları zorunlu olarak tanımlı olmalıdır. Lütfen form yöneticisine bildiriniz.");
+        var start = DateOnly.Parse(startText, CultureInfo.InvariantCulture);
+        var end = DateOnly.Parse(endText, CultureInfo.InvariantCulture);
+        var type = LeaveRules.Parse(data.GetValueOrDefault("leaveType") as string) ?? throw AppException.BadRequest("Geçersiz izin türü.");
         if (end < start) throw new ValidationAppException(new() { ["endDate"] = ["Bitiş tarihi başlangıçtan önce olamaz."] });
         if (start < BusinessTime.DateOf(Now).AddDays(-30)) throw new ValidationAppException(new() { ["startDate"] = ["30 günden eski tarihli izin girilemez."] });
         var days = LeaveRules.WorkingDays(start, end);

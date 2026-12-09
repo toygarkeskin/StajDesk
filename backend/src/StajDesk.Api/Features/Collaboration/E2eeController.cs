@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using StajDesk.Api.Common;
 
 namespace StajDesk.Api.Features;
@@ -29,13 +30,13 @@ public class E2eeController(E2eeService svc) : ApiController
     [HttpGet("devices/{deviceId:guid}/key-count")]
     public async Task<IActionResult> KeyCount(Guid deviceId, CancellationToken ct) => Ok(await svc.KeyCountAsync(Me, deviceId, ct));
 
-    [HttpPost("users/{userId:guid}/claim")]
+    [EnableRateLimiting("e2ee-claim"), HttpPost("users/{userId:guid}/claim")]
     public async Task<IActionResult> Claim(Guid userId, ClaimRequest req, CancellationToken ct) => Ok(await svc.ClaimAsync(Me, userId, req.DeviceIds, ct));
 
     [HttpGet("messages/{otherId:guid}/receipt")]
     public async Task<IActionResult> Receipt(Guid otherId, CancellationToken ct) => Ok(await svc.ReceiptAsync(Me, otherId, ct));
 
-    [HttpPost("messages")]
+    [EnableRateLimiting("e2ee-send"), HttpPost("messages")]
     public async Task<IActionResult> Send(SendE2eeRequest req, CancellationToken ct) => Created(await svc.SendAsync(Me, req, ct));
 
     [HttpGet("messages/{otherId:guid}")]

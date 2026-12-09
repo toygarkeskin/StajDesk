@@ -24,12 +24,22 @@ public class SaveAnnouncementValidator : AbstractValidator<SaveAnnouncementReque
 public class SaveBannerValidator : AbstractValidator<SaveBannerRequest>
 {
     private static readonly string[] Themes = ["crimson", "midnight", "sunset", "ocean"];
+
+    /// <summary>
+    /// https:// adresi, bu siteye ait yol (/…) veya # bağlantısı. "//evil.com" ve "/\evil.com" tarayıcıda başka siteye gider
+    /// (protokolsüz adres), bu yüzden "/" ile başlamak tek başına yetmez.
+    /// </summary>
+    public static bool IsSafeUrl(string u, bool allowFragment) =>
+        u.StartsWith("https://", StringComparison.Ordinal)
+        || (u.StartsWith('/') && !u.StartsWith("//", StringComparison.Ordinal) && !u.StartsWith("/\\", StringComparison.Ordinal))
+        || (allowFragment && u.StartsWith('#'));
+
     public SaveBannerValidator()
     {
         RuleFor(x => x.Title).NotEmpty().WithMessage("Başlık zorunludur.").MaximumLength(150);
         RuleFor(x => x.Theme).Must(t => Themes.Contains(t)).WithMessage("Geçersiz tema.");
-        RuleFor(x => x.ImageUrl).Must(u => u is null || u.StartsWith("https://") || u.StartsWith("/")).WithMessage("Görsel adresi https:// ile başlamalıdır.");
-        RuleFor(x => x.LinkUrl).Must(u => u is null || u.StartsWith("https://") || u.StartsWith("/") || u.StartsWith("#")).WithMessage("Bağlantı https://, / veya # ile başlamalıdır.");
+        RuleFor(x => x.ImageUrl).Must(u => u is null || IsSafeUrl(u, allowFragment: false)).WithMessage("Görsel adresi https:// ile başlamalıdır.");
+        RuleFor(x => x.LinkUrl).Must(u => u is null || IsSafeUrl(u, allowFragment: true)).WithMessage("Bağlantı https://, / veya # ile başlamalıdır.");
         RuleFor(x => x.EndsAt).GreaterThan(x => x.StartsAt).When(x => x.StartsAt.HasValue && x.EndsAt.HasValue).WithMessage("Bitiş tarihi başlangıçtan sonra olmalıdır.");
     }
 }
