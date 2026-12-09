@@ -310,6 +310,13 @@ if (!config.GetValue<bool>("SkipMigrations"))
         config["Seed:OrganizationFile"]));
     // Şifrelemeden önce yazılmış düz kayıtları ve eski anahtar sürümlerini geçerli anahtarla yeniden şifrele
     await scope.ServiceProvider.GetRequiredService<FieldEncryptionMigrator>().RunAsync();
+    // Eski (anahtarsız) anket yanıtlayan özetlerini gizli anahtarlı biçime çevir; başarısız olursa açılışı engelleme, bir sonrakinde tekrar denenir
+    try
+    {
+        var upgraded = await SurveyRespondent.UpgradeLegacyAsync(db);
+        if (upgraded > 0) app.Logger.LogInformation("Anket yanıtlayan özetleri anahtarlı biçime çevrildi: {Count}", upgraded);
+    }
+    catch (Exception ex) { app.Logger.LogWarning(ex, "Anket yanıtlayan özetleri çevrilemedi; sonraki açılışta yeniden denenecek."); }
 }
 
 app.Run();

@@ -175,13 +175,12 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     }
 
     // ---------------- Anketler ----------------
-    private static string RespondentHash(Guid userId, int surveyId) => DbSeeder.Hash($"{userId}:survey{surveyId}");
-
+    // Yanıtlayan kimliği gizli anahtarlı özettir (bkz. SurveyRespondent); yazarken Current, ararken Known (eski biçimler dahil) kullanılır
     public async Task<List<SurveyListItem>> SurveysAsync(UserContext me, CancellationToken ct)
     {
         var list = await db.Surveys.AsNoTracking().OrderByDescending(s => s.CreatedAt)
             .Select(s => new { s.Id, s.Title, s.Description, s.IsAnonymous, s.IsActive, s.EndsAt, s.Questions, Count = s.Responses.Count }).ToListAsync(ct);
-        var hashes = list.Select(s => RespondentHash(me.Id, s.Id)).ToList();
+        var hashes = list.SelectMany(s => SurveyRespondent.Known(me.Id, s.Id)).ToList();
         var responded = await db.SurveyResponses.Where(r => hashes.Contains(r.RespondentHash)).Select(r => r.SurveyId).ToListAsync(ct);
         return list.Where(s => s.IsActive || me.Has(Permissions.SurveysManage))
             .Select(s => new SurveyListItem(s.Id, s.Title, s.Description, s.IsAnonymous, s.IsActive && (s.EndsAt == null || s.EndsAt > Now), s.EndsAt, s.Questions.Count, s.Count, responded.Contains(s.Id))).ToList();
@@ -192,9 +191,9 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         var s = await db.Surveys.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Anket");
         // Listede yalnızca yöneticiler pasif (taslak/kapatılmış) anketi görür; kimlikle doğrudan açınca da aynı kural geçerli olsun
         if (!s.IsActive && !me.Has(Permissions.SurveysManage)) throw AppException.NotFound("Anket");
-        var hash = RespondentHash(me.Id, id);
+        var known = SurveyRespondent.Known(me.Id, id);
         return new SurveyDto(s.Id, s.Title, s.Description, s.IsAnonymous, s.IsActive && (s.EndsAt == null || s.EndsAt > Now), s.EndsAt, s.Questions,
-            await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && r.RespondentHash == hash, ct), me.Has(Permissions.SurveysManage));
+            await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && known.Contains(r.RespondentHash), ct), me.Has(Permissions.SurveysManage));
     }
 
     public async Task<SurveyDto> SaveSurveyAsync(int? id, SaveSurveyRequest req, UserContext me, CancellationToken ct)
@@ -224,8 +223,8 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     {
         var s = await db.Surveys.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Anket");
         if (!s.IsActive || (s.EndsAt is { } end && end < Now)) throw AppException.BadRequest("Bu anket yanıta kapalıdır.");
-        var hash = RespondentHash(me.Id, id);
-        if (await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && r.RespondentHash == hash, ct)) throw AppException.Conflict("Bu ankete daha önce yanıt verdiniz.");
+        var known = SurveyRespondent.Known(me.Id, id);
+        if (await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && known.Contains(r.RespondentHash), ct)) throw AppException.Conflict("Bu ankete daha önce yanıt verdiniz.");
         var answers = new Dictionary<string, object?>();
         var errors = new Dictionary<string, string[]>();
         foreach (var q in s.Questions)
@@ -257,7 +256,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
             }
         }
         if (errors.Count > 0) throw new ValidationAppException(errors);
-        db.SurveyResponses.Add(new SurveyResponse { SurveyId = id, UserId = s.IsAnonymous ? null : me.Id, RespondentHash = hash, Answers = JsonSerializer.Serialize(answers, Json), CreatedAt = Now });
+        db.SurveyResponses.Add(new SurveyResponse { SurveyId = id, UserId = s.IsAnonymous ? null : me.Id, RespondentHash = SurveyRespondent.Current(me.Id, id), Answers = JsonSerializer.Serialize(answers, Json), CreatedAt = Now });
         await db.SaveChangesAsync(ct);
     }
 

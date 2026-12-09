@@ -90,6 +90,17 @@ public sealed class FieldCrypto
         return $"v{CurrentVersion}:{Convert.ToHexString(mac).ToLowerInvariant()}";
     }
 
+    /// <summary>
+    /// Yapılandırılmış tüm anahtar sürümleri için <see cref="BlindIndex"/> değerleri. Anahtar döndürüldükten sonra eski sürümle
+    /// yazılmış kayıtlar da aramada bulunsun diye kullanılır.
+    /// </summary>
+    public IEnumerable<string> BlindIndexAllVersions(string value, string context) =>
+        keys.Keys.OrderBy(v => v).Select(v =>
+        {
+            var key = DeriveKey(v, "blind/" + context);
+            return $"v{v}:{Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(value.Trim().ToLowerInvariant()))).ToLowerInvariant()}";
+        });
+
     private byte[] DeriveKey(int version, string info) =>
         HKDF.DeriveKey(HashAlgorithmName.SHA256, keys[version], KeySize, salt: Encoding.UTF8.GetBytes("stajdesk-field-encryption"), info: Encoding.UTF8.GetBytes(info));
 
