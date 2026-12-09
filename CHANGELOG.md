@@ -5,6 +5,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- **Yıllık izin bakiyesi yıl sınırında:** Başvuru her zaman bu yılın bakiyesine karşı doğrulanıyor, onayda ise iznin başlangıç yılının bakiyesinden düşülüyordu. Aralıkta verilen Ocak izni, bu yılın hakkına bakılarak onaylanıp hakkı 0 olan yeni bir bakiye açarak negatife düşüyor, bu yılın hakkı da dokunulmadan kalıyordu (aynı hak iki kez kullanılabiliyordu). Artık iznin yazılacağı yıl tek kuralla belirlenir ve doğrulama, bekleyen toplamı ve düşüm aynı yılı kullanır: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl. Yıl sınırını aşan izin tamamen başlangıç yılına yazılır.
+- Sayı ve para alanlarına çok büyük bir değer girilince "beklenmeyen hata" (500) yerine alan hatası (400) dönüyor.
+
 ### Güvenlik
 
 - **Refresh yarışı:** İki sekme aynı çerezle aynı anda oturum yenileyince ikincisi "token yeniden kullanımı" sayılıp kullanıcının tüm oturumlarını kapatıyordu. Yenileme artık atomik sahiplenilir; döndürmeden sonraki 10 saniyede gelen eski token oturumları kapatmaz (`REFRESH_IN_PROGRESS`), arayüz yeni çerezle bir kez daha dener. Süre sonrasında yeniden kullanım yine çalıntı sayılır ve tüm oturumlar kapanır.

@@ -403,7 +403,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
                         break;
                 }
             }
-            catch (Exception ex) when (ex is FormatException or InvalidOperationException or KeyNotFoundException)
+            catch (Exception ex) when (ex is FormatException or InvalidOperationException or KeyNotFoundException or OverflowException)
             {
                 Err(f.Key, $"{f.Label} için geçersiz değer.");
             }

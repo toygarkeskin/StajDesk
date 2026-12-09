@@ -17,15 +17,27 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         (await LeaveBalancesAsync([userId], null, ct)).FirstOrDefault()
         ?? new LeaveBalanceDto(userId, "", null, Now.Year, 0, 0, 0, 0, 0);
 
-    public async Task<List<LeaveBalanceDto>> LeaveBalancesAsync(List<Guid>? userIds, string? search, CancellationToken ct)
+    public Task<List<LeaveBalanceDto>> LeaveBalancesAsync(List<Guid>? userIds, string? search, CancellationToken ct) => BalancesAsync(userIds, search, Now.Year, ct);
+
+    private async Task<LeaveBalanceDto> MyLeaveForYearAsync(Guid userId, int year, CancellationToken ct) =>
+        (await BalancesAsync([userId], null, year, ct)).FirstOrDefault() ?? new LeaveBalanceDto(userId, "", null, year, 0, 0, 0, 0, 0);
+
+    /// <summary>
+    /// İznin hangi yılın bakiyesine yazılacağı: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl.
+    /// Doğrulama, bekleyen toplamı ve onayda düşüm aynı kuralı kullanır; böylece kontrol edilen bakiye ile düşülen bakiye ayrışmaz.
+    /// </summary>
+    private async Task<int> ChargeYearAsync(Guid userId, DateOnly start, CancellationToken ct) =>
+        start.Year == Now.Year ? Now.Year
+            : LeaveRules.ChargeYear(start.Year, Now.Year, await db.LeaveBalances.AnyAsync(b => b.UserId == userId && b.Year == start.Year, ct));
+
+    private async Task<List<LeaveBalanceDto>> BalancesAsync(List<Guid>? userIds, string? search, int year, CancellationToken ct)
     {
-        var year = Now.Year;
         var q = db.LeaveBalances.AsNoTracking().Where(b => b.Year == year && b.User.IsActive);
         if (userIds is not null) q = q.Where(b => userIds.Contains(b.UserId));
         if (!string.IsNullOrWhiteSpace(search)) q = q.Where(b => EF.Functions.ILike(b.User.FirstName + " " + b.User.LastName, search.Like()));
         var rows = await q.OrderBy(b => b.User.FirstName).Take(500).Select(b => new { b.UserId, Name = b.User.FirstName + " " + b.User.LastName, Dept = b.User.Department == null ? null : b.User.Department.Name, b.Year, b.Entitled, b.CarriedOver, b.Used }).ToListAsync(ct);
         var ids = rows.Select(r => r.UserId).ToList();
-        var pending = await PendingAnnualDaysAsync(ids, ct);
+        var pending = await PendingAnnualDaysAsync(ids, year, ct);
         return rows.Select(r => new LeaveBalanceDto(r.UserId, r.Name, r.Dept, r.Year, r.Entitled, r.CarriedOver, r.Used, pending.GetValueOrDefault(r.UserId),
             r.Entitled + r.CarriedOver - r.Used)).ToList();
     }
@@ -94,7 +106,7 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         }
         if (type == LeaveType.Annual)
         {
-            var bal = await MyLeaveAsync(me.Id, ct);
+            var bal = await MyLeaveForYearAsync(me.Id, await ChargeYearAsync(me.Id, start, ct), ct);
             var available = bal.Remaining - bal.Pending;
             if (days > available) throw AppException.BadRequest($"Yıllık izin bakiyeniz yetersiz. Talep edilen: {days} gün, kullanılabilir: {available:0.#} gün.");
         }
@@ -107,7 +119,7 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
     public override async Task OnApprovedAsync(FormSubmission s, Dictionary<string, JsonElement> data, CancellationToken ct)
     {
         if (LeaveRules.Parse(data.GetValueOrDefault("leaveType").ToString()) != LeaveType.Annual || !data.TryGetValue("days", out var d)) return;
-        var year = (WorkflowData.DateOf(data, "startDate") ?? BusinessTime.DateOf(Now)).Year;
+        var year = await ChargeYearAsync(s.SubmitterId, WorkflowData.DateOf(data, "startDate") ?? BusinessTime.DateOf(Now), ct);
         var balance = await db.LeaveBalances.FirstOrDefaultAsync(b => b.UserId == s.SubmitterId && b.Year == year, ct);
         if (balance is null) db.LeaveBalances.Add(balance = new LeaveBalance { UserId = s.SubmitterId, Year = year });
         balance.Used += d.GetDecimal();
@@ -126,13 +138,22 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
             yield return new SubmissionField("days", "Hesaplanan iş günü", FieldTypes.Number, days, $"{days.GetDecimal().ToString("0.#", WorkflowData.Tr)} gün");
     }
 
-    private async Task<Dictionary<Guid, decimal>> PendingAnnualDaysAsync(List<Guid> userIds, CancellationToken ct)
+    /// <summary>Onay bekleyen yıllık izin günleri; yalnızca <paramref name="year"/> bakiyesine yazılacak olanlar sayılır.</summary>
+    private async Task<Dictionary<Guid, decimal>> PendingAnnualDaysAsync(List<Guid> userIds, int year, CancellationToken ct)
     {
         var pending = await db.FormSubmissions.AsNoTracking()
             .Where(s => s.FormDefinition.Kind == FormKinds.Leave && s.Status == SubmissionStatus.Pending && userIds.Contains(s.SubmitterId))
             .Select(s => new { s.SubmitterId, s.Data }).ToListAsync(ct);
+        var balanceYears = (await db.LeaveBalances.AsNoTracking().Where(b => userIds.Contains(b.UserId)).Select(b => new { b.UserId, b.Year }).ToListAsync(ct))
+            .Select(b => (b.UserId, b.Year)).ToHashSet();
+        var today = BusinessTime.DateOf(Now);
         return pending.Select(p => (p.SubmitterId, Data: WorkflowData.Parse(p.Data)))
             .Where(p => LeaveRules.Parse(p.Data.GetValueOrDefault("leaveType").ToString()) == LeaveType.Annual && p.Data.ContainsKey("days"))
+            .Where(p =>
+            {
+                var startYear = (WorkflowData.DateOf(p.Data, "startDate") ?? today).Year;
+                return LeaveRules.ChargeYear(startYear, Now.Year, balanceYears.Contains((p.SubmitterId, startYear))) == year;
+            })
             .GroupBy(p => p.SubmitterId).ToDictionary(g => g.Key, g => g.Sum(p => p.Data["days"].GetDecimal()));
     }
 }
