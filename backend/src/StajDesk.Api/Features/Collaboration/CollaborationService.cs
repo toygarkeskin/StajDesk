@@ -168,10 +168,28 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         return (await AchievementsAsync(100, ct)).First(x => x.Id == a.Id);
     }
 
-    public async Task<int> LikeAsync(int id, CancellationToken ct)
+    /// <summary>Kişi başına bir beğeni: aynı kişi tekrar beğenirse sayaç artmaz, güncel sayı döner.</summary>
+    public async Task<int> LikeAsync(int id, UserContext me, CancellationToken ct)
     {
-        await db.Achievements.Where(a => a.Id == id).ExecuteUpdateAsync(s => s.SetProperty(a => a.Likes, a => a.Likes + 1), ct);
-        return await db.Achievements.Where(a => a.Id == id).Select(a => a.Likes).FirstAsync(ct);
+        if (!await db.Achievements.AnyAsync(a => a.Id == id, ct)) throw AppException.NotFound("Takdir");
+        if (!await db.AchievementLikes.AnyAsync(l => l.AchievementId == id && l.UserId == me.Id, ct))
+        {
+            db.AchievementLikes.Add(new AchievementLike { AchievementId = id, UserId = me.Id, CreatedAt = Now });
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                if (db.Database.IsRelational())
+                    await db.Achievements.Where(a => a.Id == id).ExecuteUpdateAsync(s => s.SetProperty(a => a.Likes, a => a.Likes + 1), ct);
+                else
+                {
+                    var a = await db.Achievements.FirstAsync(x => x.Id == id, ct);
+                    a.Likes++;
+                    await db.SaveChangesAsync(ct);
+                }
+            }
+            catch (DbUpdateException) { db.ChangeTracker.Clear(); } // aynı anda ikinci istek aynı beğeniyi yazdı: tek sayılır
+        }
+        return await db.Achievements.AsNoTracking().Where(a => a.Id == id).Select(a => a.Likes).FirstAsync(ct);
     }
 
     // ---------------- Anketler ----------------

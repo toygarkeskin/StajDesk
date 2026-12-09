@@ -22,4 +22,6 @@ public class Asset : Entity, IAuditable
     public ICollection<AssetAssignment> Assignments { get; set; } = [];
     public ICollection<SoftwareInstallation> Software { get; set; } = [];
     public ICollection<Ticket> Tickets { get; set; } = [];
+    /// <summary>Eşzamanlılık belirteci: aynı varlığa aynı anda iki zimmet/iade/düzenleme yazılamaz.</summary>
+    public Guid Version { get; set; }
 }

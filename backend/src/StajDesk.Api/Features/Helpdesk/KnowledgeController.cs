@@ -25,7 +25,7 @@ public class KnowledgeController(KnowledgeService kb) : ApiController
     public async Task<IActionResult> Update(int id, SaveArticleRequest req, CancellationToken ct) => Ok(await kb.SaveAsync(id, req, Me, ct), "Makale güncellendi.");
 
     [HttpPost("{id:int}/helpful")]
-    public async Task<IActionResult> Helpful(int id, CancellationToken ct) { await kb.HelpfulAsync(id, ct); return NoContent(); }
+    public async Task<IActionResult> Helpful(int id, CancellationToken ct) { await kb.HelpfulAsync(id, Me, ct); return NoContent(); }
 
     [HasPermission(Permissions.KnowledgeManage), HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct) { await kb.DeleteAsync(id, ct); return NoContent(); }

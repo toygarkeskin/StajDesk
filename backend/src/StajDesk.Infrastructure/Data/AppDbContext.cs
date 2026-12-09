@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             {
                 case FormSubmission s: s.Version = Guid.NewGuid(); break;
                 case LeaveBalance b: b.Version = Guid.NewGuid(); break;
+                case Asset a: a.Version = Guid.NewGuid(); break;
             }
         }
     }
@@ -93,6 +94,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
     public DbSet<JobPosting> JobPostings => Set<JobPosting>();
     public DbSet<Achievement> Achievements => Set<Achievement>();
+    public DbSet<AchievementLike> AchievementLikes => Set<AchievementLike>();
+    public DbSet<KnowledgeVote> KnowledgeVotes => Set<KnowledgeVote>();
     public DbSet<Survey> Surveys => Set<Survey>();
     public DbSet<SurveyResponse> SurveyResponses => Set<SurveyResponse>();
     public DbSet<DirectMessage> Messages => Set<DirectMessage>();
@@ -342,6 +345,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Asset>(e =>
         {
             e.ToTable("assets");
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.Property(x => x.Name).HasMaxLength(150);
             e.Property(x => x.AssetTag).HasMaxLength(40);
             e.HasIndex(x => x.AssetTag).IsUnique();
@@ -501,6 +505,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Requirements).HasMaxLength(5000);
             e.Property(x => x.EmploymentType).HasConversion<string>().HasMaxLength(20);
             e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<AchievementLike>(e =>
+        {
+            e.ToTable("achievement_likes");
+            e.HasKey(x => new { x.AchievementId, x.UserId });
+            e.HasOne(x => x.Achievement).WithMany().HasForeignKey(x => x.AchievementId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<KnowledgeVote>(e =>
+        {
+            e.ToTable("knowledge_votes");
+            e.HasKey(x => new { x.ArticleId, x.UserId });
+            e.HasOne(x => x.Article).WithMany().HasForeignKey(x => x.ArticleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Achievement>(e =>
         {

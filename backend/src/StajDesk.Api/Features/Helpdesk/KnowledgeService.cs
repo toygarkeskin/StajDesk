@@ -46,10 +46,26 @@ public class KnowledgeService(AppDbContext db)
         return await GetAsync(a.Id, me, false, ct);
     }
 
-    public async Task HelpfulAsync(int id, CancellationToken ct)
+    /// <summary>Kişi başına bir "yararlı" oyu: aynı kişi tekrar oy verirse sayaç artmaz.</summary>
+    public async Task HelpfulAsync(int id, UserContext me, CancellationToken ct)
     {
-        if (await db.KnowledgeArticles.Where(a => a.Id == id).ExecuteUpdateAsync(s => s.SetProperty(a => a.HelpfulCount, a => a.HelpfulCount + 1), ct) == 0)
-            throw AppException.NotFound("Makale");
+        var published = await db.KnowledgeArticles.Where(a => a.Id == id).Select(a => (bool?)a.IsPublished).FirstOrDefaultAsync(ct);
+        if (published is null || (published == false && !me.Has(Permissions.KnowledgeManage))) throw AppException.NotFound("Makale");
+        if (await db.KnowledgeVotes.AnyAsync(v => v.ArticleId == id && v.UserId == me.Id, ct)) return;
+        db.KnowledgeVotes.Add(new KnowledgeVote { ArticleId = id, UserId = me.Id });
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            if (db.Database.IsRelational())
+                await db.KnowledgeArticles.Where(a => a.Id == id).ExecuteUpdateAsync(s => s.SetProperty(a => a.HelpfulCount, a => a.HelpfulCount + 1), ct);
+            else
+            {
+                var a = await db.KnowledgeArticles.FirstAsync(x => x.Id == id, ct);
+                a.HelpfulCount++;
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        catch (DbUpdateException) { db.ChangeTracker.Clear(); } // aynı anda ikinci istek aynı oyu yazdı: tek sayılır
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct)

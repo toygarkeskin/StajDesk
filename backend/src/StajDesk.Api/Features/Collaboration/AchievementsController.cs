@@ -15,5 +15,5 @@ public class AchievementsController(CollaborationService svc) : ApiController
 {
     [HttpGet] public async Task<IActionResult> List([FromQuery] int take = 30, CancellationToken ct = default) => Ok(await svc.AchievementsAsync(take, ct));
     [HttpPost] public async Task<IActionResult> Give(GiveKudosRequest req, CancellationToken ct) => Created(await svc.GiveAsync(req, Me, ct), "Takdiriniz iletildi.");
-    [HttpPost("{id:int}/like")] public async Task<IActionResult> Like(int id, CancellationToken ct) => Ok(new { likes = await svc.LikeAsync(id, ct) });
+    [HttpPost("{id:int}/like")] public async Task<IActionResult> Like(int id, CancellationToken ct) => Ok(new { likes = await svc.LikeAsync(id, Me, ct) });
 }

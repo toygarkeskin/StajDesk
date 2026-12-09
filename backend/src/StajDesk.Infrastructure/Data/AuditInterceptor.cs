@@ -12,7 +12,7 @@ namespace StajDesk.Infrastructure.Data;
 /// </summary>
 public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider clock) : SaveChangesInterceptor
 {
-    private static readonly HashSet<string> Sensitive = ["PasswordHash", "TokenHash", "ReplacedByHash", "FailedLoginCount", "UpdatedAt", "CreatedAt"];
+    private static readonly HashSet<string> Sensitive = ["PasswordHash", "TokenHash", "ReplacedByHash", "FailedLoginCount", "UpdatedAt", "CreatedAt", "Version"];
     // Alan düzeyinde şifreli kişisel veriler: değerleri (eski/yeni) denetim günlüğüne düz metin olarak yazılmaz; yalnızca "değişti" bilgisi tutulur.
     private static readonly HashSet<string> Encrypted = ["Phone", "Bio", "BirthDate"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
