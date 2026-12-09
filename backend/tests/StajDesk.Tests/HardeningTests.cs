@@ -110,10 +110,11 @@ public class HardeningTests
     [Theory]
     [InlineData("2026-12/abc.pdf", true)]
     [InlineData("../uploads-evil/x.pdf", false)]
-    [InlineData("..\\..\\etc\\passwd", false)]
+    [InlineData("../../etc/passwd", false)]
     [InlineData("..", false)]
     public void Dosya_yolu_kok_klasorun_disina_cikamaz(string rel, bool inside)
     {
+        rel = rel.Replace('/', Path.DirectorySeparatorChar); // Windows ve Linux'ta aynı sonucu versin
         var root = Path.Combine(Path.GetTempPath(), "stajdesk-uploads");
         var storage = new FileStorage(Options.Create(new FileStorageOptions { Root = root }), new TestWorld().Db, NullLogger<FileStorage>.Instance);
 
