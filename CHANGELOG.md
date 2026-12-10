@@ -5,6 +5,14 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.6] - 2026-12-10
+
+### Güvenlik
+
+- **İmaj taraması ve SBOM:** Yeni "Tedarik zinciri" iş akışı (`.github/workflows/supply-chain.yml`) her gönderimde, her çekme isteğinde ve haftada bir üç imajı (api, worker, web) derler; düzeltmesi çıkmış HIGH/CRITICAL zafiyet varsa başarısız olur ve her imaj için CycloneDX biçiminde SBOM üretip 90 gün saklar. Tarama aracı (Trivy eylemi) etiket yerine commit'e sabitlidir.
+- **Web imajı:** Taban imaj `nginx:1.27-alpine`'den `nginx:1.30-alpine`'e yükseltildi; eski taban imajda düzeltmesi çıkmış 80 HIGH/CRITICAL zafiyet vardı (3'ü CRITICAL).
+- **Alpine paketleri:** api, worker ve web imajları derleme sırasında `apk upgrade` çalıştırır; taban imaj yayımlanmış güvenlik düzeltmelerinin gerisinde kalsa da (örn. `busybox` CVE-2026-140044) düzeltme imaja girer. Üç imajda düzeltmesi çıkmış HIGH/CRITICAL zafiyet kalmadı.
+
 ## [1.2.5] - 2026-12-10
 
 ### Güvenlik
@@ -164,7 +172,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...HEAD
+[1.2.6]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...v1.2.3
