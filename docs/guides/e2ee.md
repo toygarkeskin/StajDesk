@@ -29,6 +29,7 @@ Sunucu anahtar dağıtıcısıdır; kötü niyetli bir sunucu sahte anahtar vere
 
 - **Yeni cihaz eski mesajları okuyamaz.** Mesajlar yalnızca eklendikleri andaki cihazlara şifrelenir; cihaz eklemek ya da tarayıcı verisini silmek o cihazdaki geçmişi kaybettirir. Anahtar yedeği/geri yükleme **yoktur**.
 - Bir kişinin hiç cihazı yoksa (Mesajlar sayfasını hiç açmadıysa) ona mesaj gönderilemez; açık bir hata gösterilir.
+- Tek kullanımlık anahtar alma (`claim`) aynı kişi için aynı hedefe 10 dakikada 10 istekle, mesaj gönderimi kullanıcı başına dakikada 60 istekle sınırlıdır; böylece biri başkasının anahtarlarını mesaj göndermeden tüketemez. Normal kullanım (yeni sohbet, yeni cihaz) bunun çok altındadır; sınır aşılırsa `429` döner ve bir süre sonra tekrar denenir.
 - Tek kullanımlık anahtar stoğu bittiğinde ve oturum yoksa yeni sohbet başlatılamaz; cihaz Mesajlar sayfasını açtıkça stoğu 50'ye tamamlar.
 - Cihaz anahtarları sayfa betiğine karşı korunmaz: sayfada çalışan kötü amaçlı bir betik (XSS) anahtarlara erişebilir. Bu yüzden CSP sıkı tutulur (`script-src 'self' 'wasm-unsafe-eval'`; `eval` yok) ve üçüncü taraf betik yüklenmez.
 - Üstveri (kim, kime, ne zaman, okundu) sunucuda açıktır. Yalnızca birebir mesajlar şifrelidir; grup sohbeti, dosya eki ve duyurular bu kapsamda değildir.
