@@ -4,11 +4,11 @@
     <ProjectReference Include="..\StajDesk.Domain\StajDesk.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="MailKit" Version="5.1.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" /> <!-- GHSA-47j5-f64q-w7xc: 10.0.16 öncesi hizmet reddi -->
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Seed\organization.json" />
