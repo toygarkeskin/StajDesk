@@ -35,3 +35,9 @@ Canlı şema: çalışan sistemde `/swagger`.
 ## Güvenlik
 
 [SECURITY.md](../SECURITY.md): açık bildirme yolu ve uygulanan kontrollerin tam listesi.
+
+| Belge | Kimin için |
+|---|---|
+| [security/threat-model.md](security/threat-model.md) | Neye karşı nasıl korunduğumuz ve **korunmadığımız** yerler; öncelikli boşluk listesi |
+| [security/incident-response.md](security/incident-response.md) | Olay anında sırayla yapılacaklar: hesap ele geçirilmesi, sızan gizli değer, veri ihlali |
+| [security/kvkk-teknik-onlemler.md](security/kvkk-teknik-onlemler.md) | KVKK veri envanteri, teknik önlemler, ihlal bildirimi, kurumun yapması gerekenler |
