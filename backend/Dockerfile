@@ -20,7 +20,8 @@ ENV APP_DLL=${PROJECT}.dll \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
     TZ=Europe/Istanbul
 # icu-data-full: tr-TR gibi tam kültür verisi (para birimi biçimi, "6.280,54" ayrıştırma). krb5-libs: Npgsql GSSAPI uyarısını önler.
-RUN apk add --no-cache icu-libs icu-data-full krb5-libs tzdata && mkdir -p /app/data/uploads /app/data/keys && chown -R app /app/data
+# apk upgrade: taban imaj yayımlanmış Alpine güvenlik düzeltmelerinin gerisinde kalabilir; paketleri derleme sırasında yükselt.
+RUN apk upgrade --no-cache && apk add --no-cache icu-libs icu-data-full krb5-libs tzdata && mkdir -p /app/data/uploads /app/data/keys && chown -R app /app/data
 WORKDIR /app
 COPY --from=build /app .
 USER app
