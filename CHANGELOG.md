@@ -5,6 +5,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.7] - 2026-12-10
+
+### Güvenlik
+
+- **Parola değişince açık oturumlar da kapanır:** kullanıcı parolasını değiştirdiğinde ya da yönetici sıfırladığında yalnızca yenileme jetonları değil, süresi dolmamış erişim jetonları da anında geçersiz olur. Önceden çalınmış bir erişim jetonu parola değişse bile en çok 15 dakika çalışırdı. Değiştirmeyi yapan kullanıcının o istekte aldığı yeni jeton etkilenmez. Parola sıfırlamadaki yenileme jetonu iptali de artık parola değişikliğiyle aynı kayıt işleminde yapılır. Daha önce testi olmayan iki yol için test eklendi.
+
 ### Eklendi
 
 - **Güvenlik belgeleri** (`docs/security/`): tehdit modeli (bilinen boşluklarıyla), olay müdahale rehberi ve KVKK teknik önlemleri / veri envanteri. Yalnızca belge; yazılım davranışı değişmedi.
@@ -176,7 +182,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.7...HEAD
+[1.2.7]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...v1.2.7
 [1.2.6]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...v1.2.4
