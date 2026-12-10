@@ -21,6 +21,12 @@ services:
       - caddyconfig:/config
     depends_on: [web]
     restart: unless-stopped
+    # Yalnızca 80/443 dinlemek için gereken yetenek kalır. Kök dosya sistemi salt okunur yapılmadı: Caddy sertifikaları
+    # ve yapılandırmayı birimlerine yazar; bu katman gerçek alan adı olmadan denenemediği için fazladan risk alınmadı.
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    networks: [edge]
 
   # Portal yalnızca Caddy üzerinden; nginx istemcinin gerçek IP'sini Caddy'den alır
   web:
