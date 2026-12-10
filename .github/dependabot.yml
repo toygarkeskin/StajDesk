@@ -30,3 +30,18 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Taban imajlar (dotnet sdk/aspnet, node, nginx): imaj taraması bulduğu açığın düzeltmesi çıkınca PR gelir.
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
