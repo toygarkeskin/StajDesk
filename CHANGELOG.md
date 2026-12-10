@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- **Güvenlik belgeleri** (`docs/security/`): tehdit modeli (bilinen boşluklarıyla), olay müdahale rehberi ve KVKK teknik önlemleri / veri envanteri. Yalnızca belge; yazılım davranışı değişmedi.
+
 ## [1.2.6] - 2026-12-10
 
 ### Güvenlik
