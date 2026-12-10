@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.6] - 2026-12-10
+
 ### Güvenlik
 
 - **İmaj taraması ve SBOM:** Yeni "Tedarik zinciri" iş akışı (`.github/workflows/supply-chain.yml`) her gönderimde, her çekme isteğinde ve haftada bir üç imajı (api, worker, web) derler; düzeltmesi çıkmış HIGH/CRITICAL zafiyet varsa başarısız olur ve her imaj için CycloneDX biçiminde SBOM üretip 90 gün saklar. Tarama aracı (Trivy eylemi) etiket yerine commit'e sabitlidir.
@@ -170,7 +172,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...HEAD
+[1.2.6]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...v1.2.3
