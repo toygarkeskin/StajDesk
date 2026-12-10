@@ -239,7 +239,7 @@ aynı klasördedir.
 ## Testler
 
 ```bash
-cd backend && dotnet test        # 115 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
+cd backend && dotnet test        # 198 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
 cd frontend && npm test          # 107 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
 cd frontend && npm run e2e       # 46 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
 ```

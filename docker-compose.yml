@@ -23,6 +23,22 @@ x-dotnet-env: &dotnet-env
   Encryption__Keys__2: ${ENCRYPTION_KEY_2:-}
   Encryption__CurrentVersion: ${ENCRYPTION_CURRENT_VERSION:-1}
 
+# Konteyner sertleştirme (OWASP Docker / CIS): ayrıcalık yükseltme kapalı. Uygulama konteynerleri (api, worker, web)
+# ayrıca tüm Linux yeteneklerini bırakır, kök dosya sistemi salt okunurdur ve bellek/işlem sayısı sınırlıdır.
+# Altyapı imajları (postgres, redis, rabbitmq, seq, mailpit) başlangıçta kullanıcı değiştirdiği için yalnızca
+# ayrıcalık yükseltmeyi kapatır; yetenekleri kısıtlamak imajın kendi başlatma betiklerini bozar.
+x-secure: &secure
+  security_opt: ["no-new-privileges:true"]
+x-secure-app: &secure-app
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+
+# Ağ ayrımı: portal (web) yalnızca API ile konuşur; veritabanı, Redis ve RabbitMQ'ya ağdan erişemez.
+networks:
+  edge: # web <-> api (<-> caddy, canlıda)
+  data: # api, worker ve altyapı
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -32,6 +48,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanımlı değil, önce node scripts/setup-secrets.mjs çalıştırın}
     ports: ["127.0.0.1:5434:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
+    <<: *secure
+    networks: [data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -47,6 +65,8 @@ services:
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD tanımlı değil, önce node scripts/setup-secrets.mjs çalıştırın}
     ports: ["127.0.0.1:6380:6379"]
+    <<: *secure
+    networks: [data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -64,6 +84,8 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD tanımlı değil, önce node scripts/setup-secrets.mjs çalıştırın}
     ports: ["127.0.0.1:5673:5672", "127.0.0.1:15673:15672"]
     volumes: [rabbitdata:/var/lib/rabbitmq]
+    <<: *secure
+    networks: [data]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -78,12 +100,16 @@ services:
       SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
     ports: ["127.0.0.1:5342:80"]
     volumes: [seqdata:/data]
+    <<: *secure
+    networks: [data]
     restart: unless-stopped
 
   # Geliştirme SMTP sunucusu: Worker'ın gönderdiği e-postalar burada görüntülenir (dışarıya e-posta gitmez).
   mailpit:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:8126:8025", "127.0.0.1:1126:1025"]
+    <<: *secure
+    networks: [data]
     restart: unless-stopped
 
   api:
@@ -117,6 +143,11 @@ services:
       - dpkeys:/app/data/keys
       - ./backend/seed-private:/app/seed-private:ro
     ports: ["127.0.0.1:5100:8080"]
+    <<: *secure-app
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    pids_limit: 512
+    networks: [edge, data]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -143,6 +174,11 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__PortalUrl: http://localhost:3100
+    <<: *secure-app
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    pids_limit: 256
+    networks: [data]
     depends_on:
       rabbitmq: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -153,6 +189,14 @@ services:
   web:
     build: ./frontend
     ports: ["3100:80"]
+    <<: *secure-app
+    # nginx ana süreci 80. portu dinlemek için kök başlar, sonra çalışan süreçleri "nginx" kullanıcısına geçirir:
+    # yalnızca bunun için gereken yetenekler geri verilir.
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
+    tmpfs: [/tmp, /run, /var/cache/nginx]
+    mem_limit: 128m
+    pids_limit: 128
+    networks: [edge]
     depends_on:
       api: { condition: service_healthy }
     restart: unless-stopped

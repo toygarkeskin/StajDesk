@@ -5,8 +5,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.5] - 2026-12-10
+
 ### Güvenlik
 
+- **Docker sertleştirme:** `api`, `worker` ve `web` konteynerleri artık tüm Linux yeteneklerini bırakır (`cap_drop: ALL`; nginx için yalnızca başlangıçta gereken dört yetenek geri verilir), kök dosya sistemi salt okunurdur (yazılabilir yerler yalnızca `/tmp` ve birimler), bellek ve işlem sayısı sınırlıdır. Tüm servislerde ayrıcalık yükseltme kapalıdır (`no-new-privileges`). Ağ ikiye ayrıldı: portal (`web`) yalnızca API'nin bulunduğu `edge` ağındadır; PostgreSQL, Redis ve RabbitMQ yalnızca `data` ağındadır, yani ele geçirilen bir portal konteyneri veritabanına ağdan ulaşamaz. Canlı katmanda Caddy de yetenekleri bırakır (yalnızca 80/443 için `NET_BIND_SERVICE` kalır).
 - **Anonim anketler:** Yanıtlayan kimliği anahtarsız SHA-256 ile tutuluyordu; veritabanını okuyan biri her çalışan için aynı özeti hesaplayıp anonim yanıtı kişiye bağlayabilirdi. Artık gizli anahtarlı (HMAC) özet kullanılır (şifreleme anahtarından türetilir, yeni gizli değer gerekmez). Mevcut kayıtlar açılışta otomatik çevrilir; "zaten yanıtladınız" denetimi eski ve yeni biçimde çalışmaya devam eder, anahtar döndürülünce de bozulmaz.
 - **CSV dışa aktarma:** Başlığı `=`, `+`, `-` veya `@` ile başlayan bir talep, raporu Excel'de açan kişinin bilgisayarında formül olarak çalışabiliyordu (örn. `=HYPERLINK(...)`). Bu hücrelerin başına artık `'` konur.
 - **Önbellek temizleme:** Yönetici ekranındaki önek koruması, `stajdesk:r` gibi kısa bir önekle giriş hız sınırı sayaçlarının silinmesine izin veriyordu; artık reddedilir.
@@ -161,7 +164,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...HEAD
+[1.2.5]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.1...v1.2.2

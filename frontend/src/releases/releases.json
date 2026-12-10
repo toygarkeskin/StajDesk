@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "1.2.5",
+      "date": "2026-12-10",
+      "features": [],
+      "improvements": [
+        "Güvenlik güçlendirildi: giriş denemeleri, anonim anketler, dışa aktarılan raporlar ve sunucu altyapısı; ekranlarda büyük bir değişiklik yoktur.",
+        "Kişi arama, \"İlgili cihaz\" ve limit alanları ekran okuyucularda artık adıyla okunur."
+      ],
+      "fixes": [
+        "Beğeni ve \"yararlı\" oyları artık kişi başına bir kez sayılır.",
+        "Aynı kayıt üzerinde aynı anda işlem yapan iki kişiden ikincisi, ilkinin işlemini sessizce ezmek yerine \"kayıt değişti, sayfayı yenileyip tekrar deneyin\" uyarısı alır (zimmet, izin başvurusu ve onay).",
+        "Yıl sınırına denk gelen yıllık izin bakiyesi doğru hesaplanır.",
+        "İki sekmede aynı anda oturum yenilenince kullanıcının tüm oturumlarının kapanması giderildi.",
+        "Departmanı olmayan kullanıcı izin takviminde artık yalnızca kendi iznini görür.",
+        "Görev, duyuru, nöbet ve mağaza kaydı listenin dışında kalınca ekranda çıkan \"beklenmeyen hata\" giderildi."
+      ]
+    },
+    {
       "version": "1.2.4",
       "date": "2026-12-08",
       "features": [],
