@@ -58,7 +58,7 @@ flowchart LR
 
 | # | Tehdit | Mevcut kontrol | Artık risk | Önem |
 |---|---|---|---|---|
-| T1 | Yetkisiz yazma / veri görme | Her uçta `[Authorize]` + `[HasPermission]`; görünürlük sorgu filtresiyle; Admin rolünü yalnızca Super Admin atar; FluentValidation | **Her uçta yetki bulunduğunu denetleyen otomatik test yok** (`ArchitectureTests` yalnızca katman bağımlılığını denetler); yeni uçta `[Authorize]`/`[HasPermission]` unutulursa CI yakalamaz | O |
+| T1 | Yetkisiz yazma / veri görme | `ApiController` sınıf düzeyinde `[Authorize]` taşır (uç varsayılan olarak kapalı); ayrıcalıklı eylemlerde `[HasPermission]`; görünürlük sorgu filtresiyle; Admin rolünü yalnızca Super Admin atar; FluentValidation. `AuthorizationCoverageTests` her controller'ın bu tabandan türediğini ve **anonim uçların sabit bir liste olduğunu** denetler | Testle denetlenemeyenler: bir eyleme **doğru** `[HasPermission]`'ın seçilmesi (hassas eylemde yalnızca "giriş yapmış" bırakılması CI'da görünmez) ve `Program.cs`'teki minimal API uçları (ör. `/api/health`) | O |
 | T2 | Eşzamanlı çifte işlem (oy, zimmet) | Kişi başına tek oy kısıtı; zimmette eşzamanlılık belirteci | — | D |
 | T3 | Şifreli alanı başka satıra kopyalama | AES-256-GCM, alan bağlamı AAD'de | AAD'de **satır kimliği yok**; veritabanı yazma erişimi olan biri değeri satırlar arası taşıyabilir ([encryption.md](../guides/encryption.md)) | D |
 | T4 | CSV formül enjeksiyonu (dışa aktarma) | Dışa aktarmada formül önekleri etkisizleştirilir | — | D |
@@ -116,7 +116,7 @@ Sıra, önem ve çabaya göre önerilendir; hiçbiri bu belgeyle kapanmaz.
 | 2 | Anahtarlar ortam değişkeninde, gizli değer yöneticisi yok (I2) | Canlıda kasa/KMS; anahtar ve yedek ayrı yerde |
 | 3 | Diskteki veri şifresiz (I1) | Sunucuda disk şifrelemesi; kalan telefon alanlarını şifreleyin |
 | 4 | Başarısız girişler kalıcı denetimde yok, denetim tablosu değiştirilebilir (R1) | Başarısız girişi `audit_logs`'a yazın; denetimi dış arşive aktarın |
-| 5 | Her uçta yetki olduğunu denetleyen test yok (T1) | Tüm controller eylemlerinin `[Authorize]`/`[HasPermission]`/`[AllowAnonymous]` taşıdığını yansımayla doğrulayan mimari test; küçük ve CI'da çalışır |
+| 5 | ~~Her uçta yetki olduğunu denetleyen test yok (T1)~~ | **Kısmen kapandı:** `AuthorizationCoverageTests` tabanı ve anonim uç listesini sabitler. Kalan: eylem başına doğru izin seçimi (elle gözden geçirme) |
 | 6 | Yönetici hesabında ek doğrulama zorunlu değil (E1) | Admin/Super Admin için passkey zorunluluğu |
 | 7 | Yüklenen dosyalarda virüs taraması yok (E2) | ClamAV gibi bir tarayıcı yan hizmeti |
 | 8 | İmaj imzası ve sürüme SBOM eki yok (Z3) | cosign + `release.yml`'de SBOM varlığı |
