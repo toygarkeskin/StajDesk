@@ -47,6 +47,8 @@ erDiagram
     ROUTING_RULES }o--o| TICKET_CATEGORIES : "koşul"
     ROUTING_RULES }o--o| GROUPS : "eylem"
     TICKET_CATEGORIES |o--o{ KNOWLEDGE_ARTICLES : ""
+    KNOWLEDGE_ARTICLES ||--o{ KNOWLEDGE_VOTES : "yararlı oyu (kişi başına bir)"
+    USERS ||--o{ KNOWLEDGE_VOTES : ""
     ASSETS ||--o{ ASSET_ASSIGNMENTS : "zimmet/iade"
     USERS ||--o{ ASSET_ASSIGNMENTS : ""
     USERS |o--o{ ASSETS : "zimmetli"
@@ -54,7 +56,8 @@ erDiagram
     ASSETS ||--o{ SOFTWARE_INSTALLATIONS : ""
 
     TICKETS { int id PK; string title; string status; string priority; string type; timestamp due_at; timestamp resolved_at; int applied_rule_id }
-    ASSETS { int id PK; string asset_tag UK; string type; string status; date warranty_ends_at; numeric purchase_cost }
+    ASSETS { int id PK; string asset_tag UK; string type; string status; date warranty_ends_at; numeric purchase_cost; uuid version "eşzamanlılık belirteci" }
+    KNOWLEDGE_VOTES { int article_id PK; uuid user_id PK; timestamp created_at }
     ASSET_ASSIGNMENTS { bigint id PK; timestamp assigned_at; timestamp returned_at; string return_condition }
 ```
 
@@ -77,13 +80,22 @@ erDiagram
     DEPARTMENTS |o--o| STORES : ""
     USERS ||--o{ ON_CALL_SHIFTS : ""
     USERS ||--o{ ACHIEVEMENTS : ""
+    ACHIEVEMENTS ||--o{ ACHIEVEMENT_LIKES : "beğeni (kişi başına bir)"
+    USERS ||--o{ ACHIEVEMENT_LIKES : ""
 
     FORM_DEFINITIONS { int id PK; string key UK; string module; string kind; jsonb fields; jsonb steps; text[] allowed_roles }
-    FORM_SUBMISSIONS { int id PK; string number UK; jsonb data; string status; int current_step; uuid[] pending_approver_ids; numeric amount }
+    FORM_SUBMISSIONS { int id PK; string number UK; jsonb data; string status; int current_step; uuid[] pending_approver_ids; numeric amount; uuid version "eşzamanlılık belirteci" }
     SUBMISSION_ACTIONS { bigint id PK; int step_index; string action; string comment }
-    LEAVE_BALANCES { int id PK; int year; numeric entitled; numeric carried_over; numeric used }
-    SURVEY_RESPONSES { bigint id PK; string respondent_hash; jsonb answers }
+    LEAVE_BALANCES { int id PK; int year; numeric entitled; numeric carried_over; numeric used; uuid version "eşzamanlılık belirteci" }
+    ACHIEVEMENT_LIKES { int achievement_id PK; uuid user_id PK; timestamp created_at }
+    SURVEY_RESPONSES { bigint id PK; string respondent_hash "gizli anahtarlı HMAC"; jsonb answers }
 ```
+
+## Eşzamanlılık belirteci ve kişi başına sayaçlar
+
+- `form_submissions`, `leave_balances` ve `assets` tablolarındaki `version` (uuid) sütunu her değişiklikte yenilenir ve EF Core'da eşzamanlılık belirtecidir. Aynı kaydı aynı anda değiştiren ikinci işlem API'de `409 CONCURRENCY_CONFLICT` alır (çift onay, onay/iptal çakışması, aynı varlığa iki zimmet); ilk işlem korunur. İstemci kaydı yeniden okuyup tekrar deneyebilir.
+- Takdir beğenisi (`achievement_likes`) ve bilgi bankası "yararlı" oyu (`knowledge_votes`) birleşik birincil anahtarla kişi başına bir kez sayılır; tekrar tıklamak hata vermez, sayaç artmaz. Tabloların öncesindeki sayaçlar (`achievements.likes`, `knowledge_articles.helpful_count`) korunur, yeni beğeniler onlara eklenir.
+- `survey_responses.respondent_hash`, kullanıcı kimliği ve anket numarasından şifreleme anahtarından türetilen gizli anahtarla (HMAC) üretilir; anonim ankette veritabanını okuyan biri yanıtı kişiye bağlayamaz. Eski (anahtarsız SHA-256) kayıtlar açılışta otomatik çevrilir.
 
 ## İndeks gerekçeleri
 
