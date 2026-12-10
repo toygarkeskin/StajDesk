@@ -73,19 +73,20 @@ Olay türüne göre **bir** senaryo seçin; birden fazlası aynı anda geçerli 
 ### A. Bir hesap ele geçirildi (çalınan parola/oturum)
 
 1. **Hesabı devre dışı bırakın** (yönetim ekranında kullanıcının ayrıntısından; gerekçe girilir, `users.manage` izni gerekir). Bu tek adım:
-   tüm yenileme jetonlarını iptal eder, kullanıcının E2EE cihazlarını iptal eder ve **açık erişim jetonunu anında düşürür**
+   tüm yenileme jetonlarını iptal eder, kullanıcının passkey'lerini siler, E2EE cihazlarını iptal eder ve **açık erişim jetonunu anında düşürür**
    (anında düşme Redis çalışıyorsa geçerlidir; Redis kapalıysa jeton süresi dolana kadar, en çok 15 dk, çalışır).
 2. Şüpheli etkinliği 1. adımdaki sorguyla çıkarın.
 3. **Hesabı yeniden etkinleştirmeden önce en az 15 dakika bekleyin.** Yeniden etkinleştirme anlık iptal işaretini
    kaldırır; süresi dolmamış eski bir erişim jetonu o sürede yeniden geçerli olabilir.
 4. Parolayı sıfırlayın (yönetim ekranından parola sıfırlama: geçici parola bir kez gösterilir, ilk girişte değişikliği zorunlu kılar)
    ve kullanıcıya **güvenli ayrı bir kanaldan** iletin.
-5. Kullanıcı kendi güvenlik ayarlarından bilinmeyen **passkey**'leri kaldırsın. E2EE cihazları devre dışı bırakmada zaten
-   iptal edilmiştir; kullanıcı Mesajlar sayfasını açıp cihazı yeniden kaydeder ve **eski mesaj geçmişini yeni cihazda okuyamaz**
-   ([e2ee.md](../guides/e2ee.md)).
+5. Passkey'ler ve E2EE cihazları devre dışı bırakmada zaten silinir/iptal edilmiştir. Yeniden etkinleştirdikten sonra kullanıcı
+   passkey'ini yeniden kaydeder, Mesajlar sayfasını açıp E2EE cihazını yeniden kaydeder ve **eski mesaj geçmişini yeni
+   cihazda okuyamaz** ([e2ee.md](../guides/e2ee.md)).
 
-> **Dikkat:** yalnızca *Parolayı sıfırla* yapıp hesabı kapatmazsanız çalınmış **erişim jetonu 15 dakika
-> daha çalışır** (yenileme jetonları iptal edilir, canlı erişim jetonu edilmez). Acil durumda önce devre dışı bırakın.
+> **Sürüm farkı:** **1.2.7'den itibaren** parola sıfırlama ve parola değiştirme de açık erişim jetonunu anında düşürür.
+> **1.2.6 ve öncesinde** yalnızca yenileme jetonları iptal edilir; çalınmış erişim jetonu 15 dakika daha çalışır.
+> Eski sürümü çalıştırıyorsanız acil durumda önce hesabı devre dışı bırakın.
 
 ### B. Bir gizli değer sızdı
 

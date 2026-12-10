@@ -184,9 +184,13 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         var temp = PasswordPolicy.Generate();
         user.PasswordHash = hasher.HashPassword(user, temp);
         user.MustChangePassword = true;
-        await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow), ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        // Parola değişikliğiyle aynı kayıt işleminde iptal edilir (DeactivateAsync ile aynı kalıp).
+        foreach (var t in await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ToListAsync(ct)) t.RevokedAt = now;
         db.AuditLogs.Add(new AuditLog { UserId = actor.Id, UserName = actor.Name, Action = "PasswordReset", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = DateTime.UtcNow });
         await db.SaveChangesAsync(ct);
+        // Veritabanı değişikliği kalıcı olduktan sonra: açık erişim belirteçleri de hemen düşer (refresh token iptali tek başına 15 dk boşluk bırakırdı).
+        await sessions.RevokeAsync(id, now);
         logger.LogWarning("Parola sıfırlandı {UserId} (işlemi yapan {ActorId})", id, actor.Id);
         return temp;
     }

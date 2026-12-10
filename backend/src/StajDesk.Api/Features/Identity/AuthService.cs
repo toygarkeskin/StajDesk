@@ -15,7 +15,7 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Api.Features;
 
 public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtTokenService jwt, LoginRateLimiter limiter,
-    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, ILogger<AuthService> logger)
+    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, ISessionRevocation sessions, ILogger<AuthService> logger)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -136,6 +136,9 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         db.AuditLogs.Add(new AuditLog { UserId = user.Id, UserName = user.FullName, Action = "PasswordChanged", EntityType = nameof(User), EntityId = user.Id.ToString(), IpAddress = ip, CreatedAt = Now });
         var refresh = IssueRefreshToken(user.Id, ip);
         await db.SaveChangesAsync(ct);
+        // Parola değişince çalınmış olabilecek açık erişim belirteçleri de düşer (yalnızca refresh token iptali 15 dk boşluk bırakırdı).
+        // İşaret bir saniye geriye yazılır: aşağıda bu istekte verilen yeni belirteç aynı saniyede üretilir ve etkilenmemelidir.
+        await sessions.RevokeAsync(user.Id, Now.AddSeconds(-1));
         logger.LogInformation("Parola değiştirildi {UserId}", user.Id);
         return (await BuildAsync(user.Id, ct), refresh);
     }
