@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.2.7",
+      "date": "2026-12-10",
+      "features": [],
+      "improvements": [
+        "Parolanızı değiştirdiğinizde ya da yönetici parolanızı sıfırladığında diğer cihazlardaki açık oturumlar artık hemen kapanıyor."
+      ],
+      "fixes": []
+    },
+    {
       "version": "1.2.6",
       "date": "2026-12-10",
       "features": [],

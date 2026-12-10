@@ -1,6 +1,6 @@
 # Tehdit modeli
 
-Bu belge StajDesk 1.2.6'nın **neye karşı nasıl korunduğunu** ve **nerede korunmadığını** tek yerde toplar.
+Bu belge StajDesk 1.2.7'nin **neye karşı nasıl korunduğunu** ve **nerede korunmadığını** tek yerde toplar.
 Kod ve belgelerin okunmasından türetilmiştir; **penetrasyon testi ya da bağımsız bir denetim değildir**.
 Yöntem: güven sınırları boyunca STRIDE. Kontrollerin ayrıntısı [SECURITY.md](../../SECURITY.md)'dedir;
 burada yalnızca tehdit → kontrol → **artık risk** eşlemesi vardır.
@@ -50,7 +50,7 @@ flowchart LR
 | # | Tehdit | Mevcut kontrol | Artık risk | Önem |
 |---|---|---|---|---|
 | S1 | Parola tahmini / kaba kuvvet | 5 dk'da 5 hatalı giriş → `429`; e-posta+IP, yalnızca IP ve yalnızca e-posta sayaçları; ikinci adım e-posta kodu (5 hatada kilit, tek kullanımlık) | Redis kapalıyken sayaçlar **süreç belleğine** düşer; birden fazla API örneğinde sınır örnek başınadır ve yeniden başlatmada sıfırlanır | O |
-| S2 | Çalınan oturum | 15 dk JWT yalnızca bellekte; yenileme jetonu httpOnly, `SameSite=Strict`, veritabanında özet, her kullanımda döner; **eski jeton yeniden kullanılırsa tüm oturumlar kapanır** | Hesap **devre dışı bırakılınca** erişim jetonu anında düşer; **parola değiştirme/sıfırlama canlı erişim jetonunu kesmez** (en çok 15 dk + 30 sn). Redis kapalıyken iptal işareti okunamaz ve istek **engellenmez** (kasıtlı; yalnızca yenileme jetonu iptali geçerli kalır) | O |
+| S2 | Çalınan oturum | 15 dk JWT yalnızca bellekte; yenileme jetonu httpOnly, `SameSite=Strict`, veritabanında özet, her kullanımda döner; **eski jeton yeniden kullanılırsa tüm oturumlar kapanır** | Hesap devre dışı bırakılınca ve (1.2.7'den itibaren) parola değiştirilince/sıfırlanınca erişim jetonu anında düşer. Redis kapalıyken iptal işareti okunamaz ve istek **engellenmez** (kasıtlı; yalnızca yenileme jetonu iptali geçerli kalır, açık jeton süresi dolana kadar, en çok 15 dk + 30 sn çalışır). **1.2.6 ve öncesinde** parola değişimi erişim jetonunu kesmiyordu | O |
 | S3 | E-posta kutusunun ele geçirilmesi | İkinci adım kodu yalnızca e-postayla gider; passkey kullanıcıya özeldir | İki adımlı girişin gücü e-posta kutusunun gücüne eşittir; kurtarma kodu yoktur | O |
 | S4 | Kimlik sahteciliği ile E2EE anahtar değişimi | Parmak izi karşılaştırma paneli | Kötü niyetli sunucu sahte anahtar dağıtabilir; **anahtar değişimi uyarısı ve otomatik çapraz imzalama yok** ([e2ee.md](../guides/e2ee.md)) | O |
 
@@ -112,7 +112,7 @@ Sıra, önem ve çabaya göre önerilendir; hiçbiri bu belgeyle kapanmaz.
 
 | Sıra | Boşluk | Öneri |
 |---|---|---|
-| 1 | Parola değişimi/sıfırlama canlı erişim jetonunu kesmiyor (S2) | `ISessionRevocation.RevokeAsync` çağrısını bu iki yola ekleyin; küçük ve test edilebilir |
+| 1 | ~~Parola değişimi/sıfırlama canlı erişim jetonunu kesmiyor (S2)~~ | **Kapandı (1.2.7)**, testli |
 | 2 | Anahtarlar ortam değişkeninde, gizli değer yöneticisi yok (I2) | Canlıda kasa/KMS; anahtar ve yedek ayrı yerde |
 | 3 | Diskteki veri şifresiz (I1) | Sunucuda disk şifrelemesi; kalan telefon alanlarını şifreleyin |
 | 4 | Başarısız girişler kalıcı denetimde yok, denetim tablosu değiştirilebilir (R1) | Başarısız girişi `audit_logs`'a yazın; denetimi dış arşive aktarın |

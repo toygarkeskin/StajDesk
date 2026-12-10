@@ -31,7 +31,7 @@ public class HardeningTests
         var memory = new MemoryLoginCounterStore(clock);
         var auth = new AuthService(w.Db, hasher, new JwtTokenService(jwtOptions, clock), new LoginRateLimiter(memory, memory, NullLogger<LoginRateLimiter>.Instance),
             jwtOptions, clock, new LoginCodeService(w.Db, new FakeEmailSender(false), Options.Create(new LoginCodeOptions()), clock, NullLogger<LoginCodeService>.Instance),
-            null!, NullLogger<AuthService>.Instance); // PasskeyService bu testlerde kullanılmaz
+            null!, new FakeSessions(), NullLogger<AuthService>.Instance); // PasskeyService bu testlerde kullanılmaz
         return (w, auth, clock, hasher);
     }
 
