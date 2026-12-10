@@ -13,6 +13,10 @@ Bildirime şunları ekleyin:
 
 Bildirim 7 gün içinde yanıtlanır; düzeltme yayınlanana kadar ayrıntılar gizli tutulur.
 
+Ayrıntılı belgeler: [tehdit modeli](docs/security/threat-model.md) (bilinen boşluklar dahil),
+[olay müdahale rehberi](docs/security/incident-response.md) ve
+[KVKK teknik önlemleri](docs/security/kvkk-teknik-onlemler.md).
+
 ## Desteklenen sürümler
 
 | Sürüm | Güvenlik düzeltmesi |
