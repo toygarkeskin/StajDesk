@@ -5,6 +5,13 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.2.7] - 2026-12-10
+
+### Güvenlik
+
+- **Parola değişince açık oturumlar da kapanır:** kullanıcı parolasını değiştirdiğinde ya da yönetici sıfırladığında yalnızca yenileme jetonları değil, süresi dolmamış erişim jetonları da anında geçersiz olur. Önceden çalınmış bir erişim jetonu parola değişse bile en çok 15 dakika çalışırdı. Değiştirmeyi yapan kullanıcının o istekte aldığı yeni jeton etkilenmez. Parola sıfırlamadaki yenileme jetonu iptali de artık parola değişikliğiyle aynı kayıt işleminde yapılır. Daha önce testi olmayan iki yol için test eklendi.
+- **Bağımlılık açıkları kapatıldı (10 Aralık'ta yayımlanan iki bildirim):** `Microsoft.Extensions.Identity.Core` 10.0.15 → 10.0.16 (GHSA-47j5-f64q-w7xc, hizmet reddi, orta) ve `Microsoft.Bcl.Cryptography` 10.0.2 → 10.0.16 (GHSA-jhxf-6qff-p2jg, hizmet reddi, yüksek). İkincisi `Fido2` ve `JwtBearer` üzerinden dolaylı geliyordu; yamalı sürüme doğrudan referansla sabitlendi. **1.2.6 ve öncesi imajlar etkilenen derlemeleri içerir.**
+
 ### Eklendi
 
 - **Güvenlik belgeleri** (`docs/security/`): tehdit modeli (bilinen boşluklarıyla), olay müdahale rehberi ve KVKK teknik önlemleri / veri envanteri. Yalnızca belge; yazılım davranışı değişmedi.
@@ -176,7 +183,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.7...HEAD
+[1.2.7]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...v1.2.7
 [1.2.6]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.3...v1.2.4
