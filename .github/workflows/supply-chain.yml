@@ -1,0 +1,72 @@
+name: Tedarik zinciri
+
+# İmaj güvenliği: her imaj CI'da derlenir, zafiyet taranır ve SBOM (yazılım bileşen listesi) üretilir.
+#   - Tarama: düzeltmesi çıkmış HIGH/CRITICAL zafiyet varsa iş başarısız olur. Düzeltmesi henüz çıkmamış
+#     zafiyetler (ignore-unfixed) engellemez; yapılabilecek bir şey yoktur.
+#   - SBOM: CycloneDX biçiminde, çalışma çıktısına (artifact) 90 gün saklanır. Tarama başarısız olsa da üretilir.
+#   - Haftalık çalışır: imaj değişmese de yeni yayımlanan zafiyetler (taban imaj, Alpine paketleri) yakalanır.
+# Sürüm imajları release.yml'de, aynı Dockerfile'lardan derlenir.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '43 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: ${{ matrix.name }} (tarama + SBOM)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # bir imajın bulgusu diğerlerinin sonucunu gizlemesin
+      matrix:
+        include:
+          - name: stajdesk-api
+            context: ./backend
+            args: PROJECT=StajDesk.Api
+          - name: stajdesk-worker
+            context: ./backend
+            args: PROJECT=StajDesk.Worker
+          - name: stajdesk-web
+            context: ./frontend
+            args: ""
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          build-args: ${{ matrix.args }}
+          load: true # yalnızca yerel imaj; hiçbir kayıt defterine gönderilmez
+          push: false
+          pull: true # taban imajın güncel hâlini al; önbellekteki eski taban zafiyet gizlemesin
+          tags: scan/${{ matrix.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+
+      # Üçüncü taraf eylem: etiket yerine commit'e sabitlenir (etiket sonradan başka koda taşınabilir).
+      - name: SBOM üret (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/${{ matrix.name }}:ci
+          format: cyclonedx
+          output: ${{ matrix.name }}.cdx.json
+      - name: SBOM'u sakla
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-${{ matrix.name }}
+          path: ${{ matrix.name }}.cdx.json
+          retention-days: 90
+
+      - name: Zafiyet taraması (düzeltmesi çıkmış HIGH/CRITICAL varsa başarısız)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/${{ matrix.name }}:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
