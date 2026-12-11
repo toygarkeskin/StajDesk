@@ -256,6 +256,7 @@ app.UseSerilogRequestLogging(o => o.GetLevel = (ctx, _, ex) =>
     ex is not null || ctx.Response.StatusCode >= 500 ? LogEventLevel.Error
     : ctx.Request.Path.StartsWithSegments("/health") || ctx.Request.Path.StartsWithSegments("/api/notifications") ? LogEventLevel.Debug
     : LogEventLevel.Information);
+app.UseMiddleware<ApiNoStoreMiddleware>(); // /api yanıtları önbelleğe alınmaz (hata yanıtları dahil)
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors();
 app.UseAuthentication();

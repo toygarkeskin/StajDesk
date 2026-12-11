@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- **API yanıtları önbelleğe alınmaz:** `/api` altındaki tüm yanıtlara (hata yanıtları dahil) `Cache-Control: no-store` eklendi; kişisel veri tarayıcıda ya da aradaki bir önbellekte saklanmaz. Kendi başlığını yazan uçlara (profil fotoğrafı: `private, max-age=3600`) dokunulmaz.
+
 ### Düzeltildi
 
 - **RabbitMQ sağlık kontrolü yoğun makinede yanlış alarm veriyordu:** kontrolün zaman aşımı 5 saniyeydi, yoğun bir Docker ortamında `rabbitmq-diagnostics ping` 16 saniyeye kadar sürdüğü için sağlıklı aracı "sağlıksız" görünüyor ve ona bağlı olan API açılmıyordu. Zaman aşımı 20 saniyeye, kontrol aralığı 30 saniyeye çıkarıldı (toplam tolerans süresi aynı: 5 dakika).
