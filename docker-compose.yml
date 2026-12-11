@@ -88,9 +88,9 @@ services:
     networks: [data]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 30
+      interval: 30s
+      timeout: 20s # yoğun makinede ping 16 sn sürebiliyor; 5 sn sağlıklı aracıyı "sağlıksız" gösterip api açılışını engelliyordu
+      retries: 10
     restart: unless-stopped
 
   seq:

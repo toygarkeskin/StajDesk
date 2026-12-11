@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- **RabbitMQ sağlık kontrolü yoğun makinede yanlış alarm veriyordu:** kontrolün zaman aşımı 5 saniyeydi, yoğun bir Docker ortamında `rabbitmq-diagnostics ping` 16 saniyeye kadar sürdüğü için sağlıklı aracı "sağlıksız" görünüyor ve ona bağlı olan API açılmıyordu. Zaman aşımı 20 saniyeye, kontrol aralığı 30 saniyeye çıkarıldı (toplam tolerans süresi aynı: 5 dakika).
+
 ## [1.2.7] - 2026-12-10
 
 ### Güvenlik
