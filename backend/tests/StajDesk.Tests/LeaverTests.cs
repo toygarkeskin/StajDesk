@@ -60,7 +60,7 @@ public class LeaverTests
     {
         await Seed();
         await Svc.DeactivateAsync(w.Employee.Id, new DeactivateRequest("x"), w.ManagerCtx, default);
-        await Svc.ActivateAsync(w.Employee.Id, default);
+        await Svc.ActivateAsync(w.Employee.Id, w.ManagerCtx, default);
         Assert.False(await sessions.IsRevokedAsync(w.Employee.Id, TestWorld.Now.AddMinutes(1)));
         Assert.True((await w.Db.Users.FindAsync(w.Employee.Id))!.IsActive);
     }
