@@ -10,6 +10,7 @@ kırılacağını** söyler.
 node scripts/setup-secrets.mjs
 cd backend && dotnet test                       # altyapı gerektirmez
 cd frontend && npm install && npm test && npm run lint
+node scripts/check-docs.mjs                        # belge bağlantıları (kök dizinden)
 ```
 
 Değişiklik bittiğinde uçtan uca testleri de çalıştırın:
