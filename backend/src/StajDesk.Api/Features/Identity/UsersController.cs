@@ -45,7 +45,7 @@ public class UsersController(UserService users) : ApiController
     public async Task<IActionResult> Deactivate(Guid id, DeactivateRequest req, CancellationToken ct) => Ok(await users.DeactivateAsync(id, req, Me, ct), "Hesap devre dışı bırakıldı.");
 
     [HasPermission(Permissions.UsersManage), HttpPost("{id:guid}/activate")]
-    public async Task<IActionResult> Activate(Guid id, CancellationToken ct) => Ok(await users.ActivateAsync(id, ct), "Hesap etkinleştirildi.");
+    public async Task<IActionResult> Activate(Guid id, CancellationToken ct) => Ok(await users.ActivateAsync(id, Me, ct), "Hesap etkinleştirildi.");
 
     [HasPermission(Permissions.UsersManage), HttpPost("{id:guid}/reset-password")]
     public async Task<IActionResult> ResetPassword(Guid id, CancellationToken ct) => Ok(new { temporaryPassword = await users.ResetPasswordAsync(id, Me, ct) }, "Geçici parola oluşturuldu.");

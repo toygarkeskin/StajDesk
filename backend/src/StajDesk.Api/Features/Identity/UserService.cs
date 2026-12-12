@@ -71,6 +71,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
     public async Task<UserDetail> UpdateAsync(Guid id, SaveUserRequest req, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
+        await EnsureCanManageAsync(id, actor, ct);
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email && u.Id != id, ct)) throw AppException.Conflict("Bu e-posta adresi başka bir hesapta kullanılıyor.");
         if (req.ManagerId == id) throw AppException.BadRequest("Kullanıcı kendi yöneticisi olamaz.");
@@ -109,6 +110,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
     public async Task<UserDetail> SetRolesAsync(Guid id, SetRolesRequest req, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.Include(u => u.Roles).ThenInclude(r => r.Role).FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
+        await EnsureCanManageAsync(id, actor, ct);
         if (id == actor.Id && user.Roles.Any(r => PrivilegedRoles.Contains(r.Role.Code)) && !req.RoleCodes.Any(PrivilegedRoles.Contains))
             throw AppException.BadRequest("Kendi yönetici rolünüzü kaldıramazsınız.");
         await SetRolesInternalAsync(user, req.RoleCodes, actor, ct);
@@ -123,6 +125,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
     {
         if (id == actor.Id) throw AppException.BadRequest("Kendi hesabınızı devre dışı bırakamazsınız.");
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
+        await EnsureCanManageAsync(id, actor, ct);
         if (!user.IsActive) throw AppException.BadRequest("Hesap zaten devre dışı.");
         // Devir: açık işler ve sorumluluklar sahipsiz kalmasın. Devredilecek kayıt varsa devralan zorunlu; hiçbir şey değişmeden önce denetlenir.
         var preview = await handover.PreviewAsync(id, ct);
@@ -167,9 +170,10 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         return await GetAsync(id, ct);
     }
 
-    public async Task<UserDetail> ActivateAsync(Guid id, CancellationToken ct)
+    public async Task<UserDetail> ActivateAsync(Guid id, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
+        await EnsureCanManageAsync(id, actor, ct);
         user.IsActive = true;
         user.DeactivatedAt = null;
         user.DeactivationReason = null;
@@ -181,6 +185,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
     public async Task<string> ResetPasswordAsync(Guid id, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
+        await EnsureCanManageAsync(id, actor, ct);
         var temp = PasswordPolicy.Generate();
         user.PasswordHash = hasher.HashPassword(user, temp);
         user.MustChangePassword = true;
@@ -225,6 +230,19 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         user.HireDate = req.HireDate;
         user.EmploymentType = req.EmploymentType;
         user.Location = req.Location?.Trim();
+    }
+
+    /// <summary>
+    /// Yönetici hesapları (Super Admin, Admin ya da rol yönetme yetkisi taşıyan bir rol) yalnızca Super Admin / rol yöneticisi tarafından
+    /// değiştirilebilir. Yalnızca "users.manage" yetmez: aksi hâlde e-postayı değiştirip parola sıfırlayarak yönetici hesabı ele geçirilebilirdi.
+    /// Kişinin kendi kaydı bu denetimin dışındadır (rol değişikliği kendi kurallarına tabidir).
+    /// </summary>
+    private async Task EnsureCanManageAsync(Guid targetId, UserContext actor, CancellationToken ct)
+    {
+        if (targetId == actor.Id || actor.HasRole(RoleCodes.SuperAdmin) || actor.Has(Permissions.RolesManage)) return;
+        var privileged = await db.Users.AnyAsync(u => u.Id == targetId
+            && u.Roles.Any(r => PrivilegedRoles.Contains(r.Role.Code) || r.Role.Permissions.Contains(Permissions.RolesManage)), ct);
+        if (privileged) throw AppException.Forbidden("Yönetici hesaplarını yalnızca Super Admin yönetebilir.");
     }
 
     private async Task SetRolesInternalAsync(User user, List<string> codes, UserContext actor, CancellationToken ct)
