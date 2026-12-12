@@ -2,7 +2,7 @@
 
 | Katman | Araç | Sayı | Nerede |
 |---|---|---|---|
-| Backend birim + iş akışı | xUnit, EF Core InMemory | 217 | `backend/tests/StajDesk.Tests` |
+| Backend birim + iş akışı | xUnit, EF Core InMemory | 220 | `backend/tests/StajDesk.Tests` |
 | Mimari kuralları | xUnit + yansıma | 5 | `backend/tests/StajDesk.Tests/ArchitectureTests.cs` |
 | Frontend birim | Vitest + Testing Library | 110 | `frontend/src/**/*.test.ts(x)` |
 | Uçtan uca | Playwright | 46 | `frontend/e2e/*.spec.ts` |

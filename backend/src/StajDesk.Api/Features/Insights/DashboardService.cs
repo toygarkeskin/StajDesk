@@ -16,11 +16,22 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
+/// <summary>Çözülmüş taleplerin özeti: toplam, SLA süresinde çözülen ve ortalama çözüm süresi.</summary>
+public sealed record ResolvedSummary(int Total, int WithinSla, double AverageHours);
+
 public class DashboardService(AppDbContext db, ITicketService tickets, LeaveService leave, CollaborationService collab, DirectoryService directory,
     ICacheService cache, TimeProvider clock)
 {
     public Task<DashboardDto> GetAsync(UserContext me, CancellationToken ct) =>
         cache.GetOrSetAsync(CacheKeys.Dashboard(me.Id), () => BuildAsync(me, ct), TimeSpan.FromSeconds(30));
+
+    /// <summary>
+    /// Özet veritabanında hesaplanır: çözülmüş talepler yıllar içinde birikir, hepsini belleğe çekmek paneli giderek yavaşlatır.
+    /// </summary>
+    public static IQueryable<ResolvedSummary> ResolvedSummaryQuery(IQueryable<Ticket> tickets) =>
+        tickets.Where(t => t.ResolvedAt != null)
+            .GroupBy(_ => 1)
+            .Select(g => new ResolvedSummary(g.Count(), g.Count(t => t.ResolvedAt <= t.DueAt), g.Average(t => (t.ResolvedAt!.Value - t.CreatedAt).TotalHours)));
 
     private async Task<DashboardDto> BuildAsync(UserContext me, CancellationToken ct)
     {
@@ -58,12 +69,13 @@ public class DashboardService(AppDbContext db, ITicketService tickets, LeaveServ
             var firstDay = today.AddDays(-13);
             var from = BusinessTime.StartOfDayUtc(firstDay);
             var created = await q.Where(t => t.CreatedAt >= from).Select(t => t.CreatedAt).ToListAsync(ct);
-            var resolved = await q.Where(t => t.ResolvedAt != null).Select(t => new { t.CreatedAt, R = t.ResolvedAt!.Value, t.DueAt }).ToListAsync(ct);
+            var resolvedDays = await q.Where(t => t.ResolvedAt >= from).Select(t => t.ResolvedAt!.Value).ToListAsync(ct);
+            var resolved = (await ResolvedSummaryQuery(q).ToListAsync(ct)).SingleOrDefault();
             stats = new TicketStatsWidget(label,
                 Enum.GetValues<TicketStatus>().Select(s => new Count(s.ToString(), TicketRules.Label(s), byStatus.FirstOrDefault(x => x.Key == s)?.C ?? 0)).ToList(),
-                Enumerable.Range(0, 14).Select(i => firstDay.AddDays(i)).Select(d => new TrendPoint(d, created.Count(c => BusinessTime.DateOf(c) == d), resolved.Count(r => BusinessTime.DateOf(r.R) == d))).ToList(),
-                resolved.Count == 0 ? 100 : Math.Round(resolved.Count(r => r.R <= r.DueAt) * 100.0 / resolved.Count, 1),
-                resolved.Count == 0 ? 0 : Math.Round(resolved.Average(r => (r.R - r.CreatedAt).TotalHours), 1));
+                Enumerable.Range(0, 14).Select(i => firstDay.AddDays(i)).Select(d => new TrendPoint(d, created.Count(c => BusinessTime.DateOf(c) == d), resolvedDays.Count(r => BusinessTime.DateOf(r) == d))).ToList(),
+                resolved is null ? 100 : Math.Round(resolved.WithinSla * 100.0 / resolved.Total, 1),
+                resolved is null ? 0 : Math.Round(resolved.AverageHours, 1));
         }
 
         TeamWidget? team = null;
