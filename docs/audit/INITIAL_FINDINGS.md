@@ -13,15 +13,15 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 | F-03 | P2 | Departmanı olmayan çalışan, departmansız herhangi bir varlığı talebe bağlayabiliyordu (`null == null`). | `TicketService.cs` | Departman eşleşmesi yalnızca kullanıcının departmanı varsa sayılır. | `Departmani_olmayan_…` | Doğrulandı |
 | F-04 | P2 | Talebe zaten ekli dosyayı yeniden eklemek birincil anahtar ihlaliyle 500 veriyordu; genel olarak benzersizlik/yabancı anahtar ihlalleri de 500 oluyordu. | `TicketService.cs`, `ExceptionMiddleware.cs` | Ekli dosyalar atlanır; PostgreSQL `23505` → 409, `23503` → 400. | `Ayni_dosyayi_…`, `DbConstraintMappingTests` (3) | Doğrulandı |
 | F-05 | P2 | Arayüzde kendi `onError`'u olmayan silmeler (doküman, makale, yönlendirme kuralı, içerik) başarısız olunca kullanıcı hiçbir şey görmüyordu. | `main.tsx`, `lib/queryClient.ts` | Genel değişiklik hata yakalayıcısı. | `queryClient.test.ts` (2) | Doğrulandı |
-| F-06 | P3 | GitHub Actions eylemleri değiştirilebilir etiketlerle çağrılıyordu (yalnızca Trivy sabitliydi). | `.github/workflows/*` | 29 çağrının tamamı commit SHA'sına sabitlendi (Dependabot günceller). | CI | PR'da CI ile doğrulanacak |
-| F-07 | P3 | Belge bağlantıları hiç denetlenmiyordu; PR ile gelen açıklı bağımlılık engellenmiyordu. | `ci.yml`, `scripts/check-docs.mjs` | "Belge bağlantıları" ve "Bağımlılık incelemesi" işleri; PR'larda eski çalışmayı iptal eden `concurrency`. | Betik yerelde geçti | PR'da CI ile doğrulanacak |
+| F-06 | P3 | GitHub Actions eylemleri değiştirilebilir etiketlerle çağrılıyordu (yalnızca Trivy sabitliydi). | `.github/workflows/*` | 29 çağrının tamamı commit SHA'sına sabitlendi (Dependabot günceller). | CI | Doğrulandı (PR #48 CI) |
+| F-07 | P3 | Belge bağlantıları hiç denetlenmiyordu; PR ile gelen açıklı bağımlılık engellenmiyordu. | `ci.yml`, `scripts/check-docs.mjs` | "Belge bağlantıları" ve "Bağımlılık incelemesi" işleri; PR'larda eski çalışmayı iptal eden `concurrency`. | Betik yerelde geçti | Doğrulandı (PR #48 CI) |
 
 ## Açık bulgular
 
 | ID | Öncelik | Bulgu | Neden düzeltilmedi / gereken |
 |---|---|---|---|
 | O-01 | P2 | `users.manage` sahibi kendine yönetici olmayan bir rolü (ör. İK) verebilir ve o rolün yetkilerini kazanır. | **Ürün sahibi kararı:** kendi rolünü değiştirme yasaklansın mı? İş kuralı uydurulmadı. |
-| O-02 | P2 | Gösterge paneli, yetkili kullanıcı için tüm çözülmüş taleplerin tarihlerini belleğe çeker (SLA ve ortalama süre). Veri büyüdükçe yavaşlar. | Toplamaları SQL'e taşımak PostgreSQL'de sınanmalı; bellek-içi testler çeviriyi doğrulayamaz. |
+| O-02 | P2 | **Giderildi (13 Aralık):** gösterge paneli tüm çözülmüş talepleri belleğe çekiyordu; özet artık tek SQL sorgusu. 2400 çözülmüş kayıtla PostgreSQL 17 üzerinde eski hesapla aynı sonucu verdi. Doğum günü listesi hâlâ tüm aktif kullanıcıları okur: doğum tarihi şifreli olduğundan SQL ile süzülemez. | Testler: `DashboardStatsTests` (3). |
 | O-03 | P3 | Cihazın güncel zimmet sahibi, önceki sahiplerin ad ve e-postalarını görür. | Ürün sahibi kararı (envanter geçmişi görünürlüğü). |
 | O-04 | P3 | Kullanıcı başına yükleme kotası yok; hiçbir kayda bağlanmayan dosyalar temizlenmiyor. | Saklama süresi kararı gerekir. |
 | O-05 | P3 | `outbox` ve `notifications` tabloları süresiz büyür. | Saklama süresi kararı gerekir. |
