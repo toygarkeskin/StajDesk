@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +31,16 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
             // Aynı kayıt aynı anda başka bir işlemle değişti (ör. iki kişi aynı başvuruyu onayladı, onay ile iptal çakıştı)
             logger.LogInformation("Eşzamanlılık çakışması {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
             await Write(ctx, HttpStatusCode.Conflict, "Kayıt siz işlem yaparken başka bir işlemle değişti. Sayfayı yenileyip tekrar deneyiniz.", "CONCURRENCY_CONFLICT");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            logger.LogInformation("Benzersizlik ihlali {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
+            await Write(ctx, HttpStatusCode.Conflict, "Bu kayıt zaten var. Sayfayı yenileyip tekrar deneyiniz.", "DUPLICATE");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            logger.LogInformation("İlişki ihlali {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
+            await Write(ctx, HttpStatusCode.BadRequest, "Seçilen ya da bağlı bir kayıt bulunamadı veya hâlâ kullanımda.", "INVALID_REFERENCE");
         }
         catch (DomainException ex)
         {

@@ -11,6 +11,18 @@ nasıl işletileceğini anlatır.
 | [architecture/data-model.md](architecture/data-model.md) | ER diyagramları: organizasyon, talepler, iş akışı, iletişim |
 | [architecture/decisions/](architecture/decisions/README.md) | Mimari karar kayıtları (ADR): neyi neden seçtik, neyi göze aldık |
 
+## Denetim
+
+| Belge | İçerik |
+|---|---|
+| [audit/INITIAL_FINDINGS.md](audit/INITIAL_FINDINGS.md) | Bulgular, öncelikleri ve açık kalanlar |
+| [audit/SECURITY_REVIEW.md](audit/SECURITY_REVIEW.md) | Güvenlik incelemesinin kapsamı ve sonucu |
+| [audit/FEATURE_MATRIX.md](audit/FEATURE_MATRIX.md) | Özelliklerin gerçek durumu |
+| [audit/TEST_RESULTS.md](audit/TEST_RESULTS.md) | Çalıştırılan komutlar ve sonuçları |
+| [audit/DELIVERY_CHECKLIST.md](audit/DELIVERY_CHECKLIST.md) | Teslim durumu |
+| [audit/REPOSITORY_INVENTORY.md](audit/REPOSITORY_INVENTORY.md) | Depo envanteri ve denetim derinliği |
+| [audit/CHANGE_LOG.md](audit/CHANGE_LOG.md) | Denetimde yapılan değişiklikler |
+
 ## API
 
 | Belge | İçerik |

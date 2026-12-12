@@ -7,10 +7,16 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Güvenlik
 
+- **Yönetici hesapları korunur:** "kullanıcı yönetimi" yetkisi artık Super Admin, Admin ya da rol yönetme yetkili bir hesabın e-postasını değiştirmeye, parolasını sıfırlamaya, hesabı kapatıp açmaya veya rollerini değiştirmeye yetmez; bu işlemler Super Admin'e aittir. Önceden IT personeli bu yolla bir yönetici hesabını ele geçirebilirdi.
+- **GitHub Actions eylemleri commit SHA'sına sabitlendi;** PR'lara bağımlılık incelemesi ve belge bağlantı denetimi eklendi.
 - **API yanıtları önbelleğe alınmaz:** `/api` altındaki tüm yanıtlara (hata yanıtları dahil) `Cache-Control: no-store` eklendi; kişisel veri tarayıcıda ya da aradaki bir önbellekte saklanmaz. Kendi başlığını yazan uçlara (profil fotoğrafı: `private, max-age=3600`) dokunulmaz.
 
 ### Düzeltildi
 
+- **Mesaj kuyruğu kesintisinde bildirim kaybı:** 20 kez yayınlanamayan olay kalıcı olarak atlanıyordu; artık sıranın sonunda yeniden denenir. Dağıtımdan sonra daha önce atlanmış olaylar da gönderilir.
+- Departmanı olmayan çalışan, departmansız herhangi bir varlığı talebe bağlayamaz.
+- Ekli bir dosyayı yeniden eklemek artık 500 vermez; benzersizlik ve ilişki ihlalleri 409/400 döner.
+- Silme gibi işlemler başarısız olduğunda arayüz her durumda hata gösterir.
 - **RabbitMQ sağlık kontrolü yoğun makinede yanlış alarm veriyordu:** kontrolün zaman aşımı 5 saniyeydi, yoğun bir Docker ortamında `rabbitmq-diagnostics ping` 16 saniyeye kadar sürdüğü için sağlıklı aracı "sağlıksız" görünüyor ve ona bağlı olan API açılmıyordu. Zaman aşımı 20 saniyeye, kontrol aralığı 30 saniyeye çıkarıldı (toplam tolerans süresi aynı: 5 dakika).
 
 ## [1.2.7] - 2026-12-10
