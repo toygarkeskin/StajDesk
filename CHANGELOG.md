@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### İyileştirildi
+
+- Gösterge panelinde çözülmüş taleplerin SLA oranı ve ortalama süresi artık veritabanında hesaplanır; talep sayısı büyüdükçe panel yavaşlamaz.
+
 ### Güvenlik
 
 - **Yönetici hesapları korunur:** "kullanıcı yönetimi" yetkisi artık Super Admin, Admin ya da rol yönetme yetkili bir hesabın e-postasını değiştirmeye, parolasını sıfırlamaya, hesabı kapatıp açmaya veya rollerini değiştirmeye yetmez; bu işlemler Super Admin'e aittir. Önceden IT personeli bu yolla bir yönetici hesabını ele geçirebilirdi.
