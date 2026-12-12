@@ -28,5 +28,5 @@
 
 `bbesli` (7 depo) ve `abdullahkaragoz` (38 depo) herkese açık listeleri incelendi. Topluluk/CI düzeni en olgun olan
 `bbesli/Remoter`: yanıt süreli güvenlik politikası, CI'da belge bağlantı denetimi, "neyi yapmadım" bölümlü PR şablonu,
-eski çalışmayı iptal eden `concurrency`. `abdullahkaragoz` depoları çoğunlukla README + LICENSE düzeyinde.
+eski çalışmayı iptal eden `concurrency`. `abdullahkaragoz` depolarının yalnızca birkaçı açılıp incelendi.
 StajDesk'e uyarlanan: belge denetimi ve `concurrency`. Kod ya da metin kopyalanmadı.
