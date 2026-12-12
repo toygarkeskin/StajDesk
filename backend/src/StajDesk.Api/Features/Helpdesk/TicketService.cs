@@ -294,11 +294,15 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
     {
         var t = await LoadVisibleAsync(id, me, ct);
         if (t.Status == TicketStatus.Closed) throw AppException.BadRequest("Kapanmış talebe dosya eklenemez.");
-        var count = await db.TicketAttachments.CountAsync(a => a.TicketId == id, ct);
-        if (count + fileIds.Count > 10) throw AppException.BadRequest("Bir talebe en fazla 10 dosya eklenebilir.");
-        foreach (var f in fileIds) db.TicketAttachments.Add(new TicketAttachment { TicketId = id, FileId = f });
-        Track(t, "attachment", null, $"{fileIds.Count} dosya", me);
-        await db.SaveChangesAsync(ct);
+        var attached = await db.TicketAttachments.Where(a => a.TicketId == id).Select(a => a.FileId).ToListAsync(ct);
+        var added = fileIds.Distinct().Except(attached).ToList();
+        if (attached.Count + added.Count > 10) throw AppException.BadRequest("Bir talebe en fazla 10 dosya eklenebilir.");
+        if (added.Count > 0)
+        {
+            foreach (var f in added) db.TicketAttachments.Add(new TicketAttachment { TicketId = id, FileId = f });
+            Track(t, "attachment", null, $"{added.Count} dosya", me);
+            await db.SaveChangesAsync(ct);
+        }
         return await db.TicketAttachments.Where(a => a.TicketId == id).Select(a => new FileDto(a.File.Id, a.File.FileName, a.File.ContentType, a.File.Size, a.File.CreatedAt)).ToListAsync(ct);
     }
 
@@ -328,7 +332,8 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
     {
         if (assetId is not { } aid) return;
         var asset = await db.Assets.AsNoTracking().FirstOrDefaultAsync(a => a.Id == aid, ct) ?? throw AppException.BadRequest("Seçilen varlık bulunamadı.");
-        if (!me.Has(Permissions.InventoryView) && asset.AssignedToId != me.Id && asset.DepartmentId != me.DepartmentId)
+        if (!me.Has(Permissions.InventoryView) && asset.AssignedToId != me.Id
+            && (me.DepartmentId is null || asset.DepartmentId != me.DepartmentId))
             throw AppException.BadRequest("Yalnızca size veya biriminize zimmetli bir cihaz seçebilirsiniz.");
     }
 
