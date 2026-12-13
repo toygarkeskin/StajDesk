@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # 2) Serve: nginx statik dosyaları sunar, /api isteklerini API konteynerine yönlendirir
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 # Taban imaj yayımlanmış Alpine güvenlik düzeltmelerinin gerisinde kalabilir; paketleri derleme sırasında yükselt.
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
