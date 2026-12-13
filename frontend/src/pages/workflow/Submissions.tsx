@@ -8,6 +8,7 @@ import { DynamicIcon } from '@/lib/icon'
 import type { Paged, SubmissionListItem, SubmissionStatus } from '@/lib/types'
 import { tint } from '@/lib/utils'
 import { useCan } from '@/store/auth'
+import { rowProps } from '@/lib/rowProps'
 
 export default function Submissions({ mode }: { mode: 'requests' | 'approvals' }) {
   const nav = useNavigate()
@@ -42,7 +43,7 @@ export default function Submissions({ mode }: { mode: 'requests' | 'approvals' }
                 <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Başvuru</th><th className="th">Başvuran</th><th className="th">Özet</th><th className="th">Durum</th><th className="th">Adım</th><th className="th">Tarih</th></tr></thead>
                 <tbody>
                   {d.items.map((s) => (
-                    <tr key={s.id} className="tr cursor-pointer" onClick={() => nav(`/submissions/${s.id}`)}>
+                    <tr key={s.id} className="tr cursor-pointer" {...rowProps(() => nav(`/submissions/${s.id}`))}>
                       <td className="td">
                         <div className="flex items-center gap-3">
                           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: tint(s.color, 0.12), color: s.color }}><DynamicIcon name={s.icon} className="h-4 w-4" /></span>

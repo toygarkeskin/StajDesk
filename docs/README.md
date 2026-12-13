@@ -10,6 +10,8 @@ nasıl işletileceğini anlatır.
 | [architecture/overview.md](architecture/overview.md) | Bileşenler, katmanlar, istek akışı, olay akışı, Redis kullanımı, iş akışı motoru |
 | [architecture/data-model.md](architecture/data-model.md) | ER diyagramları: organizasyon, talepler, iş akışı, iletişim |
 | [architecture/decisions/](architecture/decisions/README.md) | Mimari karar kayıtları (ADR): neyi neden seçtik, neyi göze aldık |
+| [roadmap.md](roadmap.md) | Sıradaki işler ve tamamlanma ölçütleri |
+| [guides/troubleshooting.md](guides/troubleshooting.md) | Sorun giderme |
 
 ## Denetim
 

@@ -58,7 +58,8 @@ public class RevenueService(AppDbContext db, TimeProvider clock) : FormKindHandl
         }
 
         // Mükerrer bildirim: aynı mağaza + gün (reddedilen / iptal edilenler hariç)
-        var since = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        // Gün Türkiye saatine göre başlar: 00:00–03:00 arasında girilen bildirim UTC'de bir önceki güne düşer.
+        var since = BusinessTime.StartOfDayUtc(date);
         var existing = await db.FormSubmissions.AsNoTracking()
             .Where(x => x.FormDefinition.Kind == FormKinds.Revenue && WorkflowData.LiveStatuses.Contains(x.Status) && x.CreatedAt >= since)
             .Select(x => new { x.Number, x.Data }).ToListAsync(ct);
@@ -94,7 +95,7 @@ public class RevenueService(AppDbContext db, TimeProvider clock) : FormKindHandl
                           || (form.OwnerDepartmentId is { } od && me.DepartmentId == od);
         var to = BusinessTime.DateOf(Now);
         var from = to.AddDays(-(days - 1));
-        var since = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var since = BusinessTime.StartOfDayUtc(from);
         var q = db.FormSubmissions.AsNoTracking().Where(x => x.FormDefinitionId == form.Id && WorkflowData.LiveStatuses.Contains(x.Status) && x.CreatedAt >= since);
         if (!companyWide) q = q.Where(x => x.SubmitterId == me.Id);
         var rows = (await q.Select(x => new { x.Status, x.Data }).ToListAsync(ct))

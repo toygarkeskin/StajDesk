@@ -112,7 +112,7 @@ public class ReportService(AppDbContext db, AccessScope scope, TimeProvider cloc
         sb.AppendLine("No;Başlık;Durum;Öncelik;Kategori;Departman;Talep Sahibi;Grup;Atanan;Oluşturma;SLA Hedefi;Çözüm");
         foreach (var r in rows)
             sb.AppendLine(string.Join(';', r.Id, Esc(r.Title), TicketRules.Label(r.Status), TicketRules.Label(r.Priority), Esc(r.Cat), Esc(r.Dept), Esc(r.Requester), Esc(r.Group), Esc(r.Assignee),
-                r.CreatedAt.ToLocalTime().ToString("g", Tr), r.DueAt.ToLocalTime().ToString("g", Tr), r.ResolvedAt?.ToLocalTime().ToString("g", Tr) ?? ""));
+                BusinessTime.ToLocal(r.CreatedAt).ToString("g", Tr), BusinessTime.ToLocal(r.DueAt).ToString("g", Tr), r.ResolvedAt is { } done ? BusinessTime.ToLocal(done).ToString("g", Tr) : ""));
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
     }
 

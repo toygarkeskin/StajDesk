@@ -9,6 +9,7 @@ import { priorityMeta } from '@/lib/format'
 import { useCategories, useDepartments, useGroups } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
 import type { Category, RoutingRule, TicketPriority } from '@/lib/types'
+import { rowProps } from '@/lib/rowProps'
 
 function CategoryDrawer({ c, onClose }: { c: Category | null; onClose: () => void }) {
   const qc = useQueryClient()
@@ -96,7 +97,7 @@ export default function HelpdeskSettings() {
             <div className="card overflow-hidden"><table className="w-full text-sm">
               <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Kategori</th><th className="th">Varsayılan grup</th><th className="th">Talep (açık)</th><th className="th">Durum</th><th className="th" /></tr></thead>
               <tbody>{list.map((c) => (
-                <tr key={c.id} className="tr cursor-pointer" onClick={() => setCat(c)}>
+                <tr key={c.id} className="tr cursor-pointer" {...rowProps(() => setCat(c))}>
                   <td className="td"><ColorDot color={c.color} label={c.name} /><div className="text-xs muted">{c.description}</div></td><td className="td">{c.defaultGroupName ?? '—'}</td><td className="td">{c.ticketCount} ({c.openTicketCount})</td>
                   <td className="td">{c.isActive ? <Badge tone="green">Aktif</Badge> : <Badge>Pasif</Badge>}</td>
                   <td className="td text-right">{c.ticketCount === 0 && <button className="btn-ghost btn-icon text-red-600" aria-label="Sil" onClick={async (e) => { e.stopPropagation(); if (await confirm({ title: 'Kategoriyi sil', message: c.name, danger: true, confirmText: 'Sil' })) delCat.mutate(c.id) }}><Trash2 className="h-4 w-4" /></button>}</td>
@@ -112,7 +113,8 @@ export default function HelpdeskSettings() {
               {(list) => (
                 <div className="space-y-3">
                   {list.map((r) => (
-                    <button key={r.id} onClick={() => setRule(r)} className="card flex w-full items-start gap-4 p-4 text-left hover:shadow-pop">
+                    <div key={r.id} className="card flex w-full items-start gap-2 p-4 hover:shadow-pop">
+                    <button onClick={() => setRule(r)} className="flex min-w-0 flex-1 items-start gap-4 text-left">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-xs font-bold text-violet-600 dark:bg-violet-400/10 dark:text-violet-300">{r.sortOrder}</span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2"><span className="font-semibold text-ink-900 dark:text-white">{r.name}</span>{!r.isActive && <Badge>Pasif</Badge>}<span className="ml-auto text-xs muted">{r.matchCount} eşleşme</span></span>
@@ -121,8 +123,9 @@ export default function HelpdeskSettings() {
                           <span className="muted">→</span>{r.assignGroupName && <Badge tone="brand">{r.assignGroupName}</Badge>}{r.assignUserName && <Badge tone="brand">{r.assignUserName}</Badge>}{r.setPriority && <Badge tone="amber">Öncelik: {priorityMeta[r.setPriority].label}</Badge>}
                         </span>
                       </span>
-                      <span role="button" tabIndex={0} className="btn-ghost btn-icon text-red-600" aria-label="Sil" onClick={async (e) => { e.stopPropagation(); if (await confirm({ title: 'Kuralı sil', message: r.name, danger: true, confirmText: 'Sil' })) delRule.mutate(r.id) }}><Trash2 className="h-4 w-4" /></span>
                     </button>
+                      <button className="btn-ghost btn-icon text-red-600" aria-label={`${r.name} kuralını sil`} onClick={async () => { if (await confirm({ title: 'Kuralı sil', message: r.name, danger: true, confirmText: 'Sil' })) delRule.mutate(r.id) }}><Trash2 className="h-4 w-4" /></button>
+                    </div>
                   ))}
                 </div>
               )}

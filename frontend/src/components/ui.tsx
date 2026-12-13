@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { api, errorMessage } from '@/lib/api'
 import { ConfirmCtx, type ConfirmOpts } from './confirm'
 import { useEscape } from './useEscape'
+import { useDialogFocus } from './useDialogFocus'
 import { fmt } from '@/lib/format'
 import { usePhotoUrl } from '@/lib/photo'
 import type { DirectoryEntry, FileDto, Paged } from '@/lib/types'
@@ -278,14 +279,16 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
 
 export function Modal({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' }) {
   useEscape(onClose, open)
+  const panel = useDialogFocus<HTMLDivElement>(open)
+  const titleId = useId()
   if (!open) return null
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
+    <div aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className={cn('relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-pop animate-in sm:rounded-2xl dark:bg-ink-850 dark:ring-1 dark:ring-white/10',
+      <div ref={panel} tabIndex={-1} className={cn('relative flex max-h-[92dvh] outline-none w-full flex-col rounded-t-2xl bg-white shadow-pop animate-in sm:rounded-2xl dark:bg-ink-850 dark:ring-1 dark:ring-white/10',
         size === 'sm' ? 'sm:max-w-md' : size === 'lg' ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
         <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4 dark:border-white/[0.07]">
-          <h3 className="text-base font-semibold">{title}</h3>
+          <h3 id={titleId} className="text-base font-semibold">{title}</h3>
           <button className="btn-ghost btn-icon -mr-2" onClick={onClose} aria-label="Kapat"><X className="h-4 w-4" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scroll-thin">{children}</div>
@@ -298,14 +301,16 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: {
 
 export function Drawer({ open, onClose, title, subtitle, children, footer, width = 'max-w-xl' }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; width?: string }) {
   useEscape(onClose, open)
+  const panel = useDialogFocus<HTMLElement>(open)
+  const titleId = useId()
   if (!open) return null
   return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
+    <div aria-labelledby={titleId} className="fixed inset-0 z-50" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink-950/40 backdrop-blur-[1px]" onClick={onClose} />
-      <aside className={cn('absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-pop animate-drawer dark:bg-ink-850 dark:ring-1 dark:ring-white/10', width)}>
+      <aside ref={panel} tabIndex={-1} className={cn('outline-none absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-pop animate-drawer dark:bg-ink-850 dark:ring-1 dark:ring-white/10', width)}>
         <div className="flex items-start justify-between gap-3 border-b border-ink-100 px-5 py-4 dark:border-white/[0.07]">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold">{title}</h3>
+            <h3 id={titleId} className="truncate text-base font-semibold">{title}</h3>
             {subtitle && <div className="mt-0.5 text-xs muted">{subtitle}</div>}
           </div>
           <button className="btn-ghost btn-icon -mr-2" onClick={onClose} aria-label="Kapat"><X className="h-4 w-4" /></button>

@@ -8,6 +8,7 @@ import { api, errorMessage } from '@/lib/api'
 import { useDepartments, useTitles } from '@/lib/queries'
 import type { Department, DepartmentType } from '@/lib/types'
 import { useCan } from '@/store/auth'
+import { rowProps } from '@/lib/rowProps'
 
 const typeLabel: Record<DepartmentType, string> = { HeadOffice: 'Genel Müdürlük', Store: 'Mağaza', Region: 'Bölge' }
 
@@ -66,7 +67,7 @@ export default function Organization() {
               <div className="card overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
                 <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Kod</th><th className="th">Ad</th><th className="th">Tür</th><th className="th">Yönetici</th><th className="th">Çalışan</th><th className="th">Durum</th></tr></thead>
                 <tbody>{filtered.slice(0, 300).map((d) => (
-                  <tr key={d.id} className={manage ? 'tr cursor-pointer' : 'tr'} onClick={() => manage && setEdit(d)}>
+                  <tr key={d.id} className={manage ? 'tr cursor-pointer' : 'tr'} {...(manage ? rowProps(() => setEdit(d)) : {})}>
                     <td className="td text-xs font-semibold muted">{d.code}</td><td className="td font-medium text-ink-900 dark:text-white">{d.name}</td><td className="td"><Badge>{typeLabel[d.type]}</Badge></td>
                     <td className="td">{d.manager ? <PersonCell name={d.manager.fullName} /> : <span className="muted">—</span>}</td><td className="td">{d.userCount}</td><td className="td">{d.isActive ? <Badge tone="green">Aktif</Badge> : <Badge>Pasif</Badge>}</td>
                   </tr>

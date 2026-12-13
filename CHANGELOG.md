@@ -5,6 +5,16 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi (ikinci denetim turu)
+
+- Form tasarımcısında seçim alanının seçenekleri virgülle yazılabiliyor.
+- Gece yarısından sonra (00:00–03:00) girilen ciro, aynı mağaza ve gün için ikinci kez girilemiyor.
+- Talep CSV'sindeki saatler her ortamda Türkiye saati.
+- Klavye erişimi: tablo satırları, yönlendirme kuralı silme ve pencerelerde odak.
+- Kopyalanamayan geçici parola için hata; boş içerik sekmelerinde açıklama.
+- Envanter penceresi kapatılınca yarım kalan giriş sonraki açılışta görünmüyor.
+- Talep listesindeki filtre yazıları dizüstü ekranında kesilmiyor.
+
 ### İyileştirildi
 
 - Gösterge panelinde çözülmüş taleplerin SLA oranı ve ortalama süresi artık veritabanında hesaplanır; talep sayısı büyüdükçe panel yavaşlamaz.
