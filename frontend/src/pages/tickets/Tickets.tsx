@@ -9,6 +9,7 @@ import { DepartmentOptions } from '@/components/DepartmentOptions'
 import type { Paged, TicketListItem, TicketStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useCan } from '@/store/auth'
+import { rowProps } from '@/lib/rowProps'
 
 const statuses: TicketStatus[] = ['Open', 'InProgress', 'Pending', 'Resolved', 'Closed']
 
@@ -53,7 +54,7 @@ export default function Tickets() {
 
       <Tabs value={scope} onChange={(v) => set('scope', v)} tabs={scopes} />
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <SearchInput className="lg:col-span-2" value={sp.get('q') ?? ''} onChange={(v) => set('q', v)} placeholder="Başlık, açıklama veya #numara…" />
         <select className="input" value={params.status ?? ''} onChange={(e) => set('status', e.target.value)} aria-label="Durum">
           <option value="">Tüm durumlar</option>{statuses.map((s) => <option key={s} value={s}>{statusMeta[s].label}</option>)}
@@ -75,7 +76,7 @@ export default function Tickets() {
         )}
       </div>
       {staff && (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           <select className="input lg:col-span-2" value={params.departmentId ?? ''} onChange={(e) => set('departmentId', e.target.value)} aria-label="Departman">
             <option value="">Tüm departmanlar</option><DepartmentOptions departments={departments.data} />
           </select>
@@ -99,7 +100,7 @@ export default function Tickets() {
                   </tr></thead>
                   <tbody>
                     {d.items.map((t) => (
-                      <tr key={t.id} className="tr cursor-pointer" onClick={() => nav(`/tickets/${t.id}`)}>
+                      <tr key={t.id} className="tr cursor-pointer" {...rowProps(() => nav(`/tickets/${t.id}`))}>
                         <td className="td font-semibold muted">#{t.id}</td>
                         <td className="td max-w-80">
                           <Link to={`/tickets/${t.id}`} className="block truncate font-medium text-ink-900 hover:text-brand-600 dark:text-white" onClick={(e) => e.stopPropagation()}>{t.title}</Link>
