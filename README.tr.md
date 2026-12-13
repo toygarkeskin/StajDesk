@@ -243,7 +243,7 @@ aynı klasördedir.
 ```bash
 cd backend && dotnet test        # 227 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
 cd frontend && npm test          # 114 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
-cd frontend && npm run e2e       # 46 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
+cd frontend && npm run e2e       # 47 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
 ```
 
 Uçtan uca testler gerçek girişi (e-posta kodu Mailpit'ten okunur), **7 rol × 40 sayfa** taramasını,

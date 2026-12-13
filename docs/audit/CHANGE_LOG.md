@@ -17,6 +17,7 @@ Dal: `claude/denetim-ve-sertlestirme` (taban: `main` @ `bc56854`). Sürüm notla
 | 2026-12-13 | İngilizce README, `README.tr.md`, sorun giderme, yol haritası, migration uyum testi | — | `README*.md`, `docs/*` |
 | 2026-12-13 | Envanter penceresi sıfırlanıyor | F-14 | `Inventory.tsx` |
 | 2026-12-13 | Talep filtre düzeni | F-15 | `Tickets.tsx` |
+| 2026-12-13 | Dar ekrana geçişte anlık taşma | F-16 | `layout.tsx`, `layout.spec.ts` |
 
 Veritabanı şeması değişmedi (migration yok). API sözleşmesindeki tek davranış farkları: yönetici hesaplarında 403,
 kısıt ihlallerinde 500 yerine 409/400.
