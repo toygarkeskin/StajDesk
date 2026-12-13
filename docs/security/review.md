@@ -1,7 +1,7 @@
 # Güvenlik incelemesi
 
 Kapsam: kaynak kod incelemesi, yerel izole ortamda temel yoklama ve otomatik taramalar. **Bağımsız sızma testi değildir**
-ve hiçbir yasal uyum (KVKK, GDPR) iddiası taşımaz. Bilinen tehditler ve boşluklar için [tehdit modeli](../security/threat-model.md).
+ve hiçbir yasal uyum (KVKK, GDPR) iddiası taşımaz. Bilinen tehditler ve boşluklar için [tehdit modeli](threat-model.md).
 
 | Alan | Sonuç | Nasıl bakıldı |
 |---|---|---|

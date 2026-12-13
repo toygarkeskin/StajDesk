@@ -1,5 +1,6 @@
-# Bulgular
+# Bilinen sorunlar ve düzeltilenler
 
+Denetim başlangıcı: 12 Aralık 2026. Öncelikler: **P0** kritik güvenlik/veri bütünlüğü ·
 Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler: **P0** kritik güvenlik/veri bütünlüğü ·
 **P1** önemli işlev/güvenlik · **P2** kalite/tamlık · **P3** iyileştirme.
 "Doğrulandı" yalnızca testle ya da çalıştırarak gösterilen durum için kullanılır.

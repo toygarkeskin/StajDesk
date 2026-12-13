@@ -3,6 +3,22 @@
 Ana sayfa için [README](../README.md). Bu klasör sistemin nasıl kurulduğunu, neden böyle kurulduğunu ve
 nasıl işletileceğini anlatır.
 
+## Başlangıç
+
+Yeniyseniz sırayla: [mimari genel bakış](architecture/overview.md) → [demo rehberi](guides/demo.md) → [bilinen sorunlar](known-issues.md).
+
+Belge ile kod çelişirse, **neyin var olduğu** konusunda kod geçerlidir.
+
+## Özellikler
+
+| Belge | İçerik |
+|---|---|
+| [features/helpdesk.md](features/helpdesk.md) | Destek talepleri, SLA, yönlendirme, bilgi bankası |
+| [features/workflows.md](features/workflows.md) | Form tasarımcısı, onay zinciri, izin, ciro, vardiya |
+| [features/inventory.md](features/inventory.md) | Donanım, lisans, zimmet, garanti |
+| [features/communication.md](features/communication.md) | Duyuru, etkinlik, mesajlaşma, bildirim |
+| [glossary.md](glossary.md) | Sözlük |
+
 ## Mimari
 
 | Belge | İçerik |
@@ -13,17 +29,11 @@ nasıl işletileceğini anlatır.
 | [roadmap.md](roadmap.md) | Sıradaki işler ve tamamlanma ölçütleri |
 | [guides/troubleshooting.md](guides/troubleshooting.md) | Sorun giderme |
 
-## Denetim
+## Durum
 
 | Belge | İçerik |
 |---|---|
-| [audit/INITIAL_FINDINGS.md](audit/INITIAL_FINDINGS.md) | Bulgular, öncelikleri ve açık kalanlar |
-| [audit/SECURITY_REVIEW.md](audit/SECURITY_REVIEW.md) | Güvenlik incelemesinin kapsamı ve sonucu |
-| [audit/FEATURE_MATRIX.md](audit/FEATURE_MATRIX.md) | Özelliklerin gerçek durumu |
-| [audit/TEST_RESULTS.md](audit/TEST_RESULTS.md) | Çalıştırılan komutlar ve sonuçları |
-| [audit/DELIVERY_CHECKLIST.md](audit/DELIVERY_CHECKLIST.md) | Teslim durumu |
-| [audit/REPOSITORY_INVENTORY.md](audit/REPOSITORY_INVENTORY.md) | Depo envanteri ve denetim derinliği |
-| [audit/CHANGE_LOG.md](audit/CHANGE_LOG.md) | Denetimde yapılan değişiklikler |
+| [known-issues.md](known-issues.md) | Bilinen sorunlar, öncelikleri ve düzeltilenler |
 
 ## API
 
@@ -52,6 +62,7 @@ Canlı şema: çalışan sistemde `/swagger`.
 
 | Belge | Kimin için |
 |---|---|
+| [security/review.md](security/review.md) | Güvenlik incelemesinin kapsamı ve sonucu |
 | [security/threat-model.md](security/threat-model.md) | Neye karşı nasıl korunduğumuz ve **korunmadığımız** yerler; öncelikli boşluk listesi |
 | [security/incident-response.md](security/incident-response.md) | Olay anında sırayla yapılacaklar: hesap ele geçirilmesi, sızan gizli değer, veri ihlali |
 | [security/kvkk-teknik-onlemler.md](security/kvkk-teknik-onlemler.md) | KVKK veri envanteri, teknik önlemler, ihlal bildirimi, kurumun yapması gerekenler |

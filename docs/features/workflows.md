@@ -1,0 +1,11 @@
+# Formlar ve onay akışları
+
+> Motor ve aşağıdaki özel kurallar çalışır. 43 uygulamanın 38'i yalnızca ortak form ve onay motorunu kullanır;
+> kendine özel hesaplaması yoktur.
+
+- **Form tasarımcısı:** 12 alan tipi, kod yazmadan yeni uygulama ve onay zinciri.
+- **Onaylayıcı:** başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim ya da formda seçilen kişi.
+- **İzin:** kıdeme göre hak ediş, iş günü ve resmî tatil hesabı, bakiye ve çakışma kontrolü.
+- **Avans / masraf:** yönetilebilir limitler, sunucuda denetlenir.
+- **Ciro:** nakit + kart = toplam, aynı mağaza ve gün için mükerrer engeli, 30 günlük panel.
+- **Vardiya:** takas için önce diğer kişinin onayı.

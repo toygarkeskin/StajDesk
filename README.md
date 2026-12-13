@@ -12,8 +12,10 @@ Support tickets · inventory · multi-step approvals · 43 department apps · in
 
 [![CI](https://github.com/toygarkeskin/StajDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/toygarkeskin/StajDesk/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/toygarkeskin/StajDesk)](https://github.com/toygarkeskin/StajDesk/releases)
+[![Status: demo](https://img.shields.io/badge/status-demo-yellow.svg)](docs/roadmap.md)
+[![Platform: Docker](https://img.shields.io/badge/platform-Docker%20Compose-2496ED.svg)](#installing)
 
-[Quick start](#quick-start) · [Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Troubleshooting](docs/guides/troubleshooting.md) · [Roadmap](docs/roadmap.md)
+[What works today](#what-works-today) · [Installing](#installing) · [Architecture](#architecture-at-a-glance) · [Documentation](#documentation) · [Contributing](#contributing)
 
 </div>
 
@@ -26,22 +28,24 @@ Support tickets · inventory · multi-step approvals · 43 department apps · in
 The user interface and the detailed documentation under [`docs/`](docs/README.md) are in Turkish, because the
 product is built for Turkish-speaking staff.
 
-## What it is
+> **Project status: a working demo.** Tickets, approvals, inventory and internal communication run end to end
+> and are covered by tests. It is **not ready for real users yet**: an empty production database is still filled
+> with demo accounts, and restoring from a backup has not been rehearsed. [What works today](#what-works-today)
+> is the honest table; the [roadmap](docs/roadmap.md) is where the rest sits.
+
+## What is StajDesk?
 
 StajDesk gathers the daily work of head-office, regional and store employees in one place. An employee reports a
 fault, requests leave, submits daily store revenue or swaps a shift; the request is routed to the right team,
 waits with whoever has to approve it, and the result arrives by e-mail and live on screen.
 
-It follows three rules:
+It is built around three commitments:
 
 1. **Rules live on the server.** The UI only displays; permissions, visibility, leave balance, revenue
    consistency and shift conflicts are enforced by the API.
 2. **Events are not dropped.** Notifications are written to an outbox in the same transaction as the change,
    then delivered through RabbitMQ to a worker. Events produced while the queue or worker is down are delivered later.
 3. **No secrets in the repository.** The system refuses to start with missing or placeholder values.
-
-> **This is a demo environment.** Users, stores and regions are fictional. In development, e-mail never leaves
-> your machine (Mailpit). Read [SECURITY.md](SECURITY.md) before running it anywhere else.
 
 ## Screenshots
 
@@ -54,7 +58,7 @@ It follows three rules:
 Screenshots are taken from the running application with demo data by
 [`readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) (`npm run screenshots`).
 
-## Quick start
+## Installing
 
 Requirements: **Docker** (Compose v2) and **Node.js 20+** (only to generate local secrets).
 
@@ -93,34 +97,19 @@ the account's address; read it in Mailpit.
 | `magaza.yonetici@devoplus.local` | Store manager |
 | `yeni.personel@devoplus.local` | New hire (must set a password first) |
 
-## Features
+## What works today
 
-| Area | What works |
-|---|---|
-| Support tickets | Status workflow, priority-based SLA, group/person assignment, internal notes, attachments, history, list and board views, CSV export |
-| Routing rules | By category, department, keyword and priority, with a dry-run tool |
-| Knowledge base | Articles and FAQ, helpful votes |
-| Inventory | Hardware and software licences, assignment history, warranty tracking |
-| Forms and approvals | Form designer (12 field types); approver by manager, department manager, role, person, owning unit or a person picked in the form |
-| Leave, expense, advance | Entitlement by seniority, working days and holidays, balance checks, configurable limits |
-| Store revenue, shifts | Duplicate and consistency checks, 30-day dashboard; swap requires the other person's approval |
-| Accounts | No public sign-up; HR requests, IT approves, temporary password, forced change; e-mail code or passkey |
-| Encrypted messaging | End-to-end encrypted one-to-one messages ([limits](docs/guides/e2ee.md)) |
-| Personal data | Phone, birth date and bio encrypted with AES-256-GCM |
-| Notifications, reports | In-app, live (SignalR) and e-mail; ticket, workflow, inventory and HR reports |
-| Public site | Manageable banners, public news and job postings, live exchange rates and weather |
+| Area | Works now | Not built yet |
+|---|---|---|
+| [Support tickets](docs/features/helpdesk.md) | SLA, assignment, routing rules, attachments, knowledge base, CSV | Inbound e-mail to ticket |
+| [Forms and approvals](docs/features/workflows.md) | Form designer, approval chains, leave, expense, store revenue, shifts | Own logic for 38 of the 43 department apps |
+| [Inventory](docs/features/inventory.md) | Hardware, licences, assignment history, warranty | — |
+| [Communication](docs/features/communication.md) | Announcements, events, surveys, end-to-end encrypted messages | Group conversations |
+| Accounts | HR request → IT approval, e-mail code, passkeys | LDAP / Entra ID |
+| Storage | Files in a Docker volume, three encrypted personal fields | Object storage, encryption of files at rest |
+| Operations | Health checks, structured logs, outbox | Multiple API instances (the outbox has no row locking) |
 
-### Known limitations
-
-- 38 of the 43 department apps share the generic form and approval engine and have no logic of their own.
-- No LDAP / Entra ID integration and no object storage; uploaded files live in a Docker volume.
-- Uploaded files and data other than the three encrypted fields are not encrypted at rest.
-- Run a single API instance: the outbox has no row locking.
-- No software licence has been chosen yet.
-
-See [open findings](docs/audit/INITIAL_FINDINGS.md) and the [roadmap](docs/roadmap.md).
-
-## Architecture
+## Architecture at a glance
 
 ```mermaid
 flowchart LR
@@ -150,10 +139,28 @@ frontend/e2e/    Playwright
 docs/            architecture, ADRs, API, guides, security, audit
 ```
 
-Stack: ASP.NET Core 10, EF Core, PostgreSQL 17, Redis, RabbitMQ; React 19, TypeScript, Vite, Tailwind CSS 4,
-TanStack Query, Zustand; Docker Compose and Caddy.
+## Why these technologies?
 
-## Development and tests
+- **ASP.NET Core 10 and EF Core** keep every rule on the server, in typed code with migrations.
+- **PostgreSQL** is the single source of truth; **Redis** only caches and rate-limits, so losing it loses no data.
+- **RabbitMQ with an outbox** means a queue or worker outage delays notifications instead of dropping them.
+- **React, TypeScript and TanStack Query** keep the UI a thin client of the API.
+- **Docker Compose** brings the whole system up with one command.
+
+The reasoning behind the bigger choices is recorded in the [decision records](docs/architecture/decisions/README.md).
+
+## Documentation
+
+| Where | What |
+|---|---|
+| [docs/README.md](docs/README.md) | Map of all documentation and where to start |
+| [docs/features/](docs/features/) | What each area does |
+| [docs/architecture/](docs/architecture/overview.md) | Components, data model, decisions |
+| [docs/api/](docs/api/README.md) | Endpoints and permissions |
+| [docs/security/](docs/security/review.md) | Threat model, review, incident response |
+| [docs/guides/](docs/guides/demo.md) | Demo, configuration, deployment, backup, testing |
+
+## Building from source
 
 ```bash
 node scripts/setup-secrets.mjs
@@ -162,6 +169,8 @@ cd backend && dotnet run --project src/StajDesk.Api --launch-profile http   # ht
 cd backend && dotnet run --project src/StajDesk.Worker
 cd frontend && npm install && npm run dev                                   # http://localhost:5173
 ```
+
+### Checks
 
 ```bash
 cd backend && dotnet test        # 227 xUnit tests
@@ -173,10 +182,14 @@ node scripts/check-docs.mjs      # relative links in Markdown files
 CI builds with warnings as errors and runs unit and end-to-end tests, lint, secret scanning, documentation link
 checks, dependency review and CodeQL.
 
-## Contributing and security
+## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately as
-described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [CHANGELOG.md](CHANGELOG.md).
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Licence
+
+No licence has been chosen yet, so all rights are reserved by the author.
 
 ## Author
 
