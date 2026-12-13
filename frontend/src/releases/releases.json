@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "1.3.0",
+      "date": "2026-12-14",
+      "features": [],
+      "improvements": [
+        "Gösterge paneli, talep sayısı büyüdükçe yavaşlamıyor.",
+        "Klavyeyle kullanım: tablo satırları, pencereler ve yönlendirme kuralı silme."
+      ],
+      "fixes": [
+        "Form tasarımcısında seçim alanının seçenekleri virgülle yazılabiliyor.",
+        "Gece yarısından sonra aynı mağaza ve gün için ikinci kez ciro girilemiyor.",
+        "Talep CSV dosyasındaki saatler Türkiye saati.",
+        "Envanter penceresi kapatılınca yarım kalan giriş geri gelmiyor.",
+        "Dar ekranda üst çubuk ve filtre yazıları taşmıyor, kesilmiyor.",
+        "Mesaj kuyruğu kesintisinde bildirimler kaybolmuyor.",
+        "Yönetici hesapları, daha düşük yetkili kullanıcıların değişikliklerine karşı korunuyor."
+      ]
+    },
+    {
       "version": "1.2.7",
       "date": "2026-12-10",
       "features": [],

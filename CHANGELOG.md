@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.3.0] - 2026-12-14
+
 ### Düzeltildi (yerleşim)
 
 - Pencere daraltılınca ya da tablet döndürülünce üst çubuk anlık olarak taşmıyor.
@@ -217,7 +219,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.7...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.7...v1.3.0
 [1.2.7]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.6...v1.2.7
 [1.2.6]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/toygarkeskin/StajDesk/compare/v1.2.4...v1.2.5
