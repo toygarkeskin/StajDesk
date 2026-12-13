@@ -50,51 +50,50 @@ GLPI'nin talep yönetimi yaklaşımını temel alır ve onu modern bir arayüz i
 
 ## Ekran görüntüleri
 
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="Çalışan ana sayfası" width="100%">
+</p>
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/tickets.png" alt="IT destek talep listesi: durum, öncelik, talep sahibi, atanan kişi ve SLA kalan süresi sütunları"></td>
-    <td width="50%"><img src="docs/images/ticket-detail.png" alt="Talep ayrıntısı: işlem düğmeleri, etkinlik geçmişi, yanıt ve dosya ekleme, atama paneli"></td>
+    <td width="50%"><img src="docs/images/login.png" alt="Giriş ekranı"></td>
+    <td width="50%"><img src="docs/images/tickets.png" alt="Talep listesi"></td>
   </tr>
   <tr>
-    <td align="center">Talep kuyruğu: sekmeli görünümler, filtreler, SLA geri sayımı</td>
-    <td align="center">Talep ayrıntısı: üstlen, işleme al, yanıtla, çöz</td>
+    <td align="center">Giriş: parola ve e-posta kodu ya da passkey</td>
+    <td align="center">Talep kuyruğu: öncelik, durum ve SLA</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/submission.png" alt="İzin başvurusu ayrıntısı: başvuru, yönetici onayı ve İK onayı adımlarından oluşan onay zinciri"></td>
-    <td width="50%"><img src="docs/images/form-builder.png" alt="Form tasarımcısı: form bilgileri ve onay adımları sekmesi"></td>
+    <td width="50%"><img src="docs/images/ticket-detail.png" alt="Talep ayrıntısı"></td>
+    <td width="50%"><img src="docs/images/submission.png" alt="İzin başvurusunun onay zinciri"></td>
   </tr>
   <tr>
-    <td align="center">Çok adımlı onay: her adımın kimde olduğu görünür</td>
-    <td align="center">Form tasarımcısı: kodsuz yeni uygulama ve onay zinciri</td>
+    <td align="center">Talep ayrıntısı: geçmiş, iç not, dosya</td>
+    <td align="center">Onay zinciri: kimde beklediği görünür</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/reports.png" alt="Raporlar: toplam, açık, çözülen talep ve SLA uyumu kartları, günlük oluşturulan ve çözülen talep grafiği"></td>
-    <td width="50%"><img src="docs/images/system.png" alt="Sistem durumu: PostgreSQL, Redis, RabbitMQ, Worker ve Seq sağlık kartları"></td>
+    <td width="50%"><img src="docs/images/leave.png" alt="İzin ekranı"></td>
+    <td width="50%"><img src="docs/images/form-builder.png" alt="Form tasarımcısı"></td>
   </tr>
   <tr>
-    <td align="center">Raporlar: filtrelenebilir, CSV dışa aktarım</td>
-    <td align="center">Sistem durumu: altyapının canlı sağlık kontrolü</td>
+    <td align="center">İzin: bakiye ve iş günü hesabı</td>
+    <td align="center">Kod yazmadan yeni uygulama</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/login.png" alt="Çalışan girişi ekranı"></td>
-    <td width="50%"><img src="docs/images/landing.png" alt="Genel tanıtım sitesi: banner, piyasa verileri ve hava durumu"></td>
+    <td width="50%"><img src="docs/images/reports.png" alt="Raporlar"></td>
+    <td width="50%"><img src="docs/images/system.png" alt="Sistem durumu"></td>
   </tr>
   <tr>
-    <td align="center">Giriş: parola + e-postaya gelen 6 haneli kod</td>
-    <td align="center">Genel site: TCMB kurları, gram altın, hava durumu</td>
+    <td align="center">Raporlar</td>
+    <td align="center">Sistem sağlığı</td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/images/mobile.png" alt="Telefon görünümü: ana sayfa kartları tek sütunda" width="260">
-  &nbsp;&nbsp;
-  <img src="docs/images/leave.png" alt="İzin uygulaması: bakiye, takvim ve başvuru formu" width="560">
+  <img src="docs/images/mobile.png" alt="Portalın telefon genişliğindeki görünümü" width="260">
 </p>
-<p align="center"><sub>375 px'ten masaüstüne her ekran taşmadan çalışır (uçtan uca testlerle denetlenir) · açık ve koyu tema</sub></p>
 
-Görüntüler gerçek arayüzden, kurgusal demo verisiyle
-[`frontend/e2e/screenshots/readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) tarafından alınır
-(`npm run screenshots`).
+Görüntüler çalışan uygulamadan, kurgusal demo verisiyle [`readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) ile alınır (`npm run screenshots`).
 
 ## Kurulum
 
@@ -161,7 +160,7 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **İletişim** | Duyuru, etkinlik ve katılım, doğum günleri, çalışan başarıları, anonim anket, mesajlaşma, doküman, iş ilanı, nöbetçi, mağazalar, proje ve görev panosu |
 | **Raporlar** | Talep, iş akışı, envanter, İK; tarih/departman/kategori/durum filtresi, CSV |
 | **Genel site** | Yönetilebilir banner'lar, herkese açık haberler ve ilanlar; **gerçek** TCMB kurları, gram altın ve hava durumu. Kaynak erişilemezse değer uydurulmaz, hata gösterilir |
-| **Sürümler** | Altlıkta ve kullanıcı menüsünde sürüm numarası, **Sürüm Geçmişi** sayfası; yeni sürüm yayımlanınca ekranın üstünde "Sistem güncellendi! Güncellemek ister misiniz?" şeridi (kaydedilmemiş veri korunur). [Yayınlama rehberi](docs/guides/releases.md) |
+| **Sürümler** | Altlıkta ve kullanıcı menüsünde sürüm numarası, **Sürüm Geçmişi** sayfası; yeni sürüm yayımlanınca ekranın üstünde "Sistem güncellendi! Güncellemek ister misiniz?" şeridi (kaydedilmemiş veri korunur). [Yayınlama rehberi](docs/development/releases.md) |
 | **Arayüz** | Açık/koyu tema, komut paleti (Ctrl K), Escape ile katmanlı pencere kapatma, 375 px'e kadar duyarlı düzen |
 
 **Henüz yok:** Ciro, Vardiya, İzin, Avans ve Masraf dışındaki 38 departman uygulaması ortak form +
@@ -251,6 +250,7 @@ aynı klasördedir.
 | Nerede | Ne |
 |---|---|
 | [docs/README.md](docs/README.md) | Bütün belgelerin haritası ve nereden başlanacağı |
+| [docs/development/](docs/development/getting-started.md) | Kurulum, proje yapısı, kurallar, testler, sürüm |
 | [docs/features/](docs/features/) | Her alanın ne yaptığı |
 | [docs/architecture/](docs/architecture/overview.md) | Bileşenler, veri modeli, karar kayıtları |
 | [docs/api/](docs/api/README.md) | Uç noktalar ve yetkiler |
@@ -268,7 +268,7 @@ cd frontend && npm run e2e       # 47 Playwright: çalışan sisteme karşı uç
 Uçtan uca testler gerçek girişi (e-posta kodu Mailpit'ten okunur), **7 rol × 40 sayfa** taramasını,
 telefon genişliğinde taşmayı, talep/izin/ciro/vardiya akışlarını, anlık bildirimi ve kaydırma
 davranışını denetler. Her push'ta CI; derleme (uyarı = hata), birim ve uçtan uca testler, lint ve gizli
-bilgi taraması çalıştırır; CodeQL kod güvenlik analizi yapar. Ayrıntı: [docs/guides/testing.md](docs/guides/testing.md)
+bilgi taraması çalıştırır; CodeQL kod güvenlik analizi yapar. Ayrıntı: [docs/development/testing.md](docs/development/testing.md)
 
 ## Geliştirme
 

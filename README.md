@@ -49,14 +49,55 @@ It is built around three commitments:
 
 ## Screenshots
 
-| | |
-|---|---|
-| ![Ticket queue](docs/images/tickets.png) | ![Ticket detail](docs/images/ticket-detail.png) |
-| ![Approval chain of a leave request](docs/images/submission.png) | ![Form builder](docs/images/form-builder.png) |
-| ![Reports](docs/images/reports.png) | ![System health](docs/images/system.png) |
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/login.png" alt="Sign-in screen"></td>
+    <td width="50%"><img src="docs/images/tickets.png" alt="Ticket queue"></td>
+  </tr>
+  <tr>
+    <td align="center">Sign-in: password plus e-mail code, or a passkey</td>
+    <td align="center">Ticket queue with priority, status and SLA</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ticket-detail.png" alt="Ticket detail"></td>
+    <td width="50%"><img src="docs/images/submission.png" alt="Approval chain of a leave request"></td>
+  </tr>
+  <tr>
+    <td align="center">Ticket detail: history, internal notes, files</td>
+    <td align="center">Approval chain: who it is waiting for</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/leave.png" alt="Leave screen"></td>
+    <td width="50%"><img src="docs/images/form-builder.png" alt="Form builder"></td>
+  </tr>
+  <tr>
+    <td align="center">Leave: balance and working-day calculation</td>
+    <td align="center">A new app without writing code</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/reports.png" alt="Reports"></td>
+    <td width="50%"><img src="docs/images/system.png" alt="System health"></td>
+  </tr>
+  <tr>
+    <td align="center">Reports</td>
+    <td align="center">System health</td>
+  </tr>
+</table>
 
 Screenshots are taken from the running application with demo data by
 [`readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) (`npm run screenshots`).
+
+## Platform support
+
+| | |
+|---|---|
+| Server | Any machine that runs Docker with Compose v2; images are built on Linux |
+| Browser | Tested with Chromium (Playwright); layouts checked from 375 px to 2560 px |
+| Phone | Works in the mobile browser ([guide](docs/guides/phone.md)); no native app |
+
+<p align="center">
+  <img src="docs/images/mobile.png" alt="The portal on a phone-width screen" width="260">
+</p>
 
 ## Installing
 
@@ -136,7 +177,7 @@ backend/src/     StajDesk.Domain · StajDesk.Infrastructure · StajDesk.Api/Feat
 backend/tests/   xUnit
 frontend/src/    components · lib · store · pages
 frontend/e2e/    Playwright
-docs/            architecture, ADRs, API, guides, security, audit
+docs/            features, architecture, development, API, security, guides
 ```
 
 ## Why these technologies?
@@ -154,13 +195,16 @@ The reasoning behind the bigger choices is recorded in the [decision records](do
 | Where | What |
 |---|---|
 | [docs/README.md](docs/README.md) | Map of all documentation and where to start |
+| [docs/development/](docs/development/getting-started.md) | Setup, project structure, standards, testing, releases |
 | [docs/features/](docs/features/) | What each area does |
 | [docs/architecture/](docs/architecture/overview.md) | Components, data model, decisions |
 | [docs/api/](docs/api/README.md) | Endpoints and permissions |
 | [docs/security/](docs/security/review.md) | Threat model, review, incident response |
-| [docs/guides/](docs/guides/demo.md) | Demo, configuration, deployment, backup, testing |
+| [docs/guides/](docs/guides/demo.md) | Demo, configuration, deployment, backup, troubleshooting |
 
 ## Building from source
+
+You need **Docker**, **Node.js 22+** and the **.NET 10 SDK**; see [getting started](docs/development/getting-started.md).
 
 ```bash
 node scripts/setup-secrets.mjs

@@ -17,6 +17,11 @@ Ayrıntılı belgeler: [tehdit modeli](docs/security/threat-model.md) (bilinen b
 [olay müdahale rehberi](docs/security/incident-response.md) ve
 [KVKK teknik önlemleri](docs/security/kvkk-teknik-onlemler.md).
 
+## Kapsam
+
+Kapsamda: API, Worker, arayüz, Docker ve canlı ortam yapılandırması. Kapsam dışı: demo hesapları ve demo verisi,
+yalnızca yerel makineye açık yönetim ekranları (Seq, RabbitMQ, Mailpit), üçüncü taraf bileşenlerin kendi açıkları.
+
 ## Desteklenen sürümler
 
 | Sürüm | Güvenlik düzeltmesi |

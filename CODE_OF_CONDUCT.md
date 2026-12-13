@@ -3,6 +3,10 @@
 Bu projeye katkı veren herkesten, deneyimi, kimliği veya görüşü ne olursa olsun birbirine saygılı
 davranmasını bekliyoruz.
 
+## Kısaca
+
+Saygılı olun, işe odaklanın, kimsenin kişisel bilgisini paylaşmayın.
+
 ## Beklenen davranış
 
 - Koda ve fikre yorum yapın, kişiye değil.
@@ -16,6 +20,10 @@ davranmasını bekliyoruz.
 - Taciz, ısrarlı istenmeyen iletişim, kişisel saldırı.
 - Başkasının kişisel bilgilerini izinsiz paylaşmak.
 - **Gerçek çalışan, mağaza veya müşteri verisini** issue, pull request ya da yoruma eklemek.
+
+## Kapsam
+
+Bu kurallar depodaki issue, pull request, yorum ve commit'lerde geçerlidir.
 
 ## Uygulama
 

@@ -138,5 +138,5 @@ jobs:
           version="$(node -p "require('./frontend/package.json').version")"
           changed="$(git diff --name-only "$tag"..HEAD -- frontend/src frontend/index.html frontend/public | grep -vE '\.test\.' || true)"
           if [ -n "$changed" ] && [ "$tag" = "v$version" ]; then
-            echo "::warning title=Sürüm artırılmadı::$tag etiketinden beri arayüz dosyaları değişti ama frontend/package.json hâlâ $version. Kullanıcılar yeni sürüm bildirimini yalnızca sürüm artınca görür (docs/guides/releases.md)."
+            echo "::warning title=Sürüm artırılmadı::$tag etiketinden beri arayüz dosyaları değişti ama frontend/package.json hâlâ $version. Kullanıcılar yeni sürüm bildirimini yalnızca sürüm artınca görür (docs/development/releases.md)."
           fi
