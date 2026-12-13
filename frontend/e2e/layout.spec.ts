@@ -87,6 +87,24 @@ for (const [name, email] of [['yönetici', users.admin], ['çalışan', users.em
   })
 }
 
+test('geniş ekrandan dara geçerken içerik boşluğu animasyonsuz kalkar (geçiş sırasında taşma olmaz)', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await login(page, users.admin)
+  await page.goto('/')
+  await settle(page)
+  // Ölçüm sayfanın içinde, resize olayının ilk anında yapılır: hata 150 ms sürüyordu, dışarıdan ölçmek onu kaçırıyordu
+  await page.evaluate(() => {
+    addEventListener('resize', () => {
+      (window as unknown as { atResize: object }).atResize = {
+        paddingLeft: getComputedStyle(document.querySelector('main')!.parentElement!).paddingLeft,
+        overflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    }, { once: true })
+  })
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect.poll(() => page.evaluate(() => (window as unknown as { atResize?: object }).atResize)).toEqual({ paddingLeft: '0px', overflows: false })
+})
+
 test('sol menü: aria-expanded, kalıcılık, erişilebilir ipucu', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1440, height: 900 })

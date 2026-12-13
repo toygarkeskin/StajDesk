@@ -421,7 +421,7 @@ export function PortalLayout() {
       <UpdateBanner />
       <Sidebar />
       {/* pt: yeni sürüm şeridi görünürken (--banner-h) içerik şeridin altından başlar; şerit yokken 0 */}
-      <div className={cn('flex min-h-screen flex-col pt-[var(--banner-h,0px)] transition-[padding]', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
+      <div className={cn('flex min-h-screen flex-col pt-[var(--banner-h,0px)] lg:transition-[padding]', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <Topbar />
         {/* İçerik, menü ve üst çubuktan kalan genişliği kullanır. 2400 px üstü (ultra geniş ekran) okunabilirlik için sınırlı;
             dar okuma sayfaları (duyuru, makale, form) kendi max-w sınırını sayfa içinde taşır. */}

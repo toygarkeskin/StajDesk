@@ -5,7 +5,7 @@
 | Backend birim + iş akışı | xUnit, EF Core InMemory | 222 | `backend/tests/StajDesk.Tests` |
 | Mimari kuralları | xUnit + yansıma | 5 | `backend/tests/StajDesk.Tests/ArchitectureTests.cs` |
 | Frontend birim | Vitest + Testing Library | 114 | `frontend/src/**/*.test.ts(x)` |
-| Uçtan uca | Playwright | 46 | `frontend/e2e/*.spec.ts` |
+| Uçtan uca | Playwright | 47 | `frontend/e2e/*.spec.ts` |
 
 ## Hızlı: altyapı gerektirmez
 
