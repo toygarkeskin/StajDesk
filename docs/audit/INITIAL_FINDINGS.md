@@ -15,6 +15,14 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 | F-05 | P2 | Arayüzde kendi `onError`'u olmayan silmeler (doküman, makale, yönlendirme kuralı, içerik) başarısız olunca kullanıcı hiçbir şey görmüyordu. | `main.tsx`, `lib/queryClient.ts` | Genel değişiklik hata yakalayıcısı. | `queryClient.test.ts` (2) | Doğrulandı |
 | F-06 | P3 | GitHub Actions eylemleri değiştirilebilir etiketlerle çağrılıyordu (yalnızca Trivy sabitliydi). | `.github/workflows/*` | 29 çağrının tamamı commit SHA'sına sabitlendi (Dependabot günceller). | CI | Doğrulandı (PR #48 CI) |
 | F-07 | P3 | Belge bağlantıları hiç denetlenmiyordu; PR ile gelen açıklı bağımlılık engellenmiyordu. | `ci.yml`, `scripts/check-docs.mjs` | "Belge bağlantıları" ve "Bağımlılık incelemesi" işleri; PR'larda eski çalışmayı iptal eden `concurrency`. | Betik yerelde geçti | Doğrulandı (PR #48 CI) |
+| F-08 | P2 | Ciro mükerrer kontrolü ve özeti günü UTC'ye göre başlatıyordu; 00:00–03:00 (TR) arasında girilen bildirim aynı gün için ikinci kez girilebiliyordu. | `RevenueService.cs` | Gün sınırı Türkiye saatine göre. | `RevenueDayBoundaryTests` (düzeltmeden önce kırmızı) | Doğrulandı |
+| F-09 | P3 | Talep CSV'sindeki saatler sunucunun yerel saatine bağlıydı (Docker dışında UTC yazardı). | `ReportService.cs` | `BusinessTime.ToLocal`. | Derleme ve mevcut testler | Uygulandı, ayrı testi yok |
+| F-10 | P1 | Form tasarımcısında "Seçenekler" kutusuna virgül ve boşluk yazılamıyordu; klavyeyle birden fazla seçenek girilemiyordu. | `FormBuilder.tsx`, `OptionsInput.tsx` | Metin ayrıca tutulur. | `OptionsInput.test.tsx` (2) | Doğrulandı |
+| F-11 | P2 | Tablo satırları yalnızca fareyle açılıyordu (8 ekran); yönlendirme kuralı silme düğmesi başka bir düğmenin içindeydi ve klavyeyle çalışmıyordu. | `rowProps.ts`, 8 sayfa | Satırlar Enter/Boşluk ile açılır; ayrı silme düğmesi. | Tip kontrolü, e2e | Uygulandı, ayrı testi yok |
+| F-12 | P2 | Pencere ve çekmecelerde klavye odağı arkada kalıyor, Tab dışarı çıkıyordu. | `useDialogFocus.ts`, `ui.tsx` | Odak taşınır, içeride döner, geri verilir; başlık bağlandı. | `useDialogFocus.test.tsx` | Doğrulandı |
+| F-13 | P3 | HTTP üzerinden geçici parola kopyalanamıyor ama hata görünmüyordu; boş içerik sekmeleri boş kart gösteriyordu. | `Users.tsx`, `ContentAdmin.tsx` | Hata bildirimi ve boş durum. | — | Uygulandı, ayrı testi yok |
+| F-14 | P2 | Envanter "Varlık ekle / düzenle" penceresi kapatılınca form sıfırlanmıyordu; sonraki açılışta önceki giriş geliyordu. | `Inventory.tsx` | Kapanınca `reset()`. | `AssetDrawer.test.tsx` (düzeltmeden önce kırmızı) | Doğrulandı |
+| F-15 | P3 | Talep listesinde 1280 px genişlikte filtre yazıları kesiliyordu. | `Tickets.tsx` | Izgara 3 sütun; 6 sütun yalnız çok geniş ekranda. | Ekran görüntüsü, e2e | Doğrulandı |
 
 ## Açık bulgular
 
@@ -28,3 +36,5 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 | O-06 | P3 | Birden fazla API kopyası aynı outbox olayını iki kez yayınlayabilir (tüketici uygulama içi bildirimde yinelemeyi eler, e-posta elenmez). | Tek API kopyasıyla sorun yok; ölçeklemeden önce satır kilidi gerekir. |
 | O-07 | P3 | `LICENSE` yok. | Lisans hakkı deponun sahibinin kararıdır; eklenmedi. |
 | O-08 | P3 | Teknik belgeler Türkçe. | Mevcut dil korunarak tutarlılık tercih edildi; İngilizceye çeviri ayrı bir iş. |
+| O-09 | P2 | Boş **canlı** veritabanı da demo kullanıcılarıyla (hepsi aynı seed parolasıyla) doldurulur ve giriş ekranı demo e-postalarını listeler; canlıya alma rehberi bu hesapları silmeyi ister. | İlk yönetici kurulumu tasarımı ve ürün kararı gerekir. |
+| O-10 | P3 | Aynı mağaza ve gün için aynı anda gelen iki ciro bildirimi ikisi de kabul edilebilir. | Veritabanı kısıtı (migration) gerekir. |

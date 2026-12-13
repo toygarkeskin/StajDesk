@@ -4,6 +4,7 @@ import { Badge, EmptyState, PageHeader, Pagination, QueryState, SearchInput } fr
 import { api } from '@/lib/api'
 import { fmt } from '@/lib/format'
 import type { AuditLog, Paged } from '@/lib/types'
+import { rowProps } from '@/lib/rowProps'
 
 const actionTone: Record<string, 'green' | 'blue' | 'red' | 'violet' | 'amber' | 'gray'> = { Create: 'green', Update: 'blue', Delete: 'red', Login: 'violet', PasswordChanged: 'amber', PasswordReset: 'amber' }
 
@@ -30,7 +31,7 @@ export default function Audit() {
               <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Zaman</th><th className="th">Kullanıcı</th><th className="th">İşlem</th><th className="th">Kayıt</th><th className="th">IP</th></tr></thead>
               <tbody>{d.items.map((a) => (
                 <Fragment key={a.id}>
-                  <tr className="tr cursor-pointer" onClick={() => setOpen(open === a.id ? null : a.id)}>
+                  <tr className="tr cursor-pointer" {...rowProps(() => setOpen(open === a.id ? null : a.id))} aria-expanded={open === a.id}>
                     <td className="td text-xs muted">{fmt.dateTime(a.createdAt)}</td><td className="td">{a.userName ?? 'Sistem'}</td>
                     <td className="td"><Badge tone={actionTone[a.action] ?? 'gray'}>{a.action}</Badge></td><td className="td"><b>{a.entityType}</b> <span className="font-mono text-xs muted">{a.entityId}</span></td><td className="td font-mono text-xs muted">{a.ipAddress ?? '—'}</td>
                   </tr>

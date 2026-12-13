@@ -146,7 +146,7 @@ export default function ContentAdmin() {
         </QueryState>
       )}
       {tab === 'announcements' && (
-        <QueryState query={anns}>
+        <QueryState query={anns} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Duyuru ya da haber yok" /></div>}>
           {(list) => (
             <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
               {list.map((a) => (
@@ -161,7 +161,7 @@ export default function ContentAdmin() {
         </QueryState>
       )}
       {tab === 'events' && (
-        <QueryState query={events}>
+        <QueryState query={events} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Etkinlik yok" /></div>}>
           {(list) => (
             <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
               {list.map((e) => (
@@ -176,7 +176,7 @@ export default function ContentAdmin() {
         </QueryState>
       )}
       {tab === 'jobs' && (
-        <QueryState query={jobs}>
+        <QueryState query={jobs} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="İş ilanı yok" /></div>}>
           {(list) => (
             <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
               {list.map((j) => (

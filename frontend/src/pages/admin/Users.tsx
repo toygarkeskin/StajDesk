@@ -16,6 +16,7 @@ import { MoverModal, type MoverPreview } from './MoverModal'
 import type { Paged, UserDetail, UserListItem } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useCan } from '@/store/auth'
+import { rowProps } from '@/lib/rowProps'
 
 const schema = z.object({
   firstName: z.string().trim().min(1, 'Ad zorunludur.'), lastName: z.string().trim().min(1, 'Soyad zorunludur.'),
@@ -25,13 +26,19 @@ const schema = z.object({
 })
 type V = z.infer<typeof schema>
 
+/** Pano yalnızca güvenli bağlantıda (HTTPS / localhost) kullanılabilir; kopyalanamadıysa "kopyalandı" denmez. */
+const copy = (text: string) =>
+  Promise.resolve()
+    .then(() => navigator.clipboard.writeText(text))
+    .then(() => toast.success('Kopyalandı'), () => toast.error('Kopyalanamadı; parolayı elle seçip kopyalayın.'))
+
 export function TempPasswordModal({ value, onClose }: { value: { name: string; password: string } | null; onClose: () => void }) {
   return (
     <Modal open={!!value} onClose={onClose} title="Geçici parola" size="sm" footer={<button className="btn-primary" onClick={onClose}>Anladım</button>}>
       <p className="text-sm"><b>{value?.name}</b> için geçici parola oluşturuldu. Bu parola <b>yalnızca bir kez</b> gösterilir; çalışana güvenli bir kanalla iletiniz. İlk girişte yeni parola belirlemesi istenecektir.</p>
       <div className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-brand-300 bg-brand-50 p-3 font-mono text-lg font-bold tracking-wider text-brand-700 dark:border-brand-400/30 dark:bg-brand-400/10 dark:text-brand-200">
         <span className="flex-1">{value?.password}</span>
-        <button className="btn-ghost btn-sm" onClick={() => { navigator.clipboard.writeText(value?.password ?? ''); toast.success('Kopyalandı') }}><Copy className="h-4 w-4" /></button>
+        <button className="btn-ghost btn-sm" onClick={() => copy(value?.password ?? '')} aria-label="Parolayı kopyala"><Copy className="h-4 w-4" /></button>
       </div>
     </Modal>
   )
@@ -166,7 +173,7 @@ export default function Users() {
             <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
               <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Çalışan</th><th className="th">Departman / unvan</th><th className="th">Roller</th><th className="th">Durum</th><th className="th">Son giriş</th></tr></thead>
               <tbody>{d.items.map((u) => (
-                <tr key={u.id} className="tr cursor-pointer" onClick={() => setOpen(u.id)}>
+                <tr key={u.id} className="tr cursor-pointer" {...rowProps(() => setOpen(u.id))}>
                   <td className="td"><PersonCell name={u.fullName} sub={`${u.email}${u.employeeNo ? ' · ' + u.employeeNo : ''}`} /></td>
                   <td className="td max-w-64"><div className="truncate">{u.department?.name}</div><div className="truncate text-xs muted">{u.jobTitle}</div></td>
                   <td className="td"><div className="flex flex-wrap gap-1">{u.roles.filter((r) => r !== 'EMPLOYEE').map((r) => <Badge key={r} tone={r.includes('ADMIN') ? 'brand' : 'violet'}>{roleLabel[r] ?? r}</Badge>)}{u.roles.length === 1 && <Badge>Çalışan</Badge>}</div></td>

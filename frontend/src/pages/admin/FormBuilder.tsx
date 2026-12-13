@@ -12,6 +12,8 @@ import type { ApproverType, DirectoryEntry, FieldType, FormDefinition, FormField
 import { tint } from '@/lib/utils'
 import { useCan } from '@/store/auth'
 import { DynamicForm } from '../workflow/DynamicForm'
+import { OptionsInput } from './OptionsInput'
+import { rowProps } from '@/lib/rowProps'
 
 const fieldTypes: { value: FieldType; label: string }[] = [
   { value: 'text', label: 'Metin' }, { value: 'textarea', label: 'Uzun metin' }, { value: 'number', label: 'Sayı' }, { value: 'currency', label: 'Tutar (₺)' },
@@ -103,7 +105,7 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
                   <input className="input h-8 flex-1" placeholder="Yardım metni (isteğe bağlı)" value={f.helpText ?? ''} onChange={(e) => upd(i, { helpText: e.target.value })} />
                 </div>
               )}
-              {(f.type === 'select' || f.type === 'multiselect') && <input className="input mt-2 h-8" placeholder="Seçenekler (virgülle ayırın)" value={f.options?.join(', ') ?? ''} onChange={(e) => upd(i, { options: e.target.value.split(',').map((o) => o.trim()).filter(Boolean) })} />}
+              {(f.type === 'select' || f.type === 'multiselect') && <OptionsInput options={f.options ?? []} onChange={(options) => upd(i, { options })} />}
             </div>
           ))}
           <button className="btn-secondary" onClick={() => setFields([...fields, { key: `alan${fields.length + 1}`, label: 'Yeni alan', type: 'text', required: false }])}><Plus className="h-4 w-4" /> Alan ekle</button>
@@ -153,7 +155,7 @@ export default function FormBuilder() {
             <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-sm">
               <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Form</th><th className="th">Modül</th><th className="th">Sorumlu birim</th><th className="th">Tür</th><th className="th">Onay adımı</th><th className="th">Durum</th></tr></thead>
               <tbody>{list?.map((f) => (
-                <tr key={f.id} className="tr cursor-pointer" onClick={() => setSp({ edit: String(f.id) })}>
+                <tr key={f.id} className="tr cursor-pointer" {...rowProps(() => setSp({ edit: String(f.id) }))}>
                   <td className="td"><div className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-lg" style={{ background: tint(f.color, 0.12), color: f.color }}><DynamicIcon name={f.icon} className="h-4 w-4" /></span><div><div className="font-medium text-ink-900 dark:text-white">{f.name}</div><div className="font-mono text-[11px] muted">{f.key}</div></div></div></td>
                   <td className="td">{f.module}</td><td className="td max-w-56 truncate">{f.ownerDepartment?.name ?? '—'}</td>
                   <td className="td">{f.kind === 'standard' ? <Badge>Standart</Badge> : <Badge tone="violet">{f.kind}</Badge>}</td>

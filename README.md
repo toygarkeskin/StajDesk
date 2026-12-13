@@ -1,281 +1,183 @@
 <div align="center">
 
-<img src="frontend/public/favicon.svg" alt="StajDesk logosu" width="72" height="72">
+**English** · [Türkçe](README.tr.md)
+
+<img src="frontend/public/favicon.svg" alt="StajDesk logo" width="72" height="72">
 
 # StajDesk
 
-**Kurumsal çalışan portalı ve talep yönetim sistemi.**
+**Employee portal and service desk for a retail company.**
 
-Destek talepleri · envanter · çok adımlı onay akışları · 43 departman uygulaması · kurum içi iletişim — tek portalda, role göre.
+Support tickets · inventory · multi-step approvals · 43 department apps · internal communication — one portal, scoped by role.
 
 [![CI](https://github.com/toygarkeskin/StajDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/toygarkeskin/StajDesk/actions/workflows/ci.yml)
-[![Sürüm](https://img.shields.io/github/v/release/toygarkeskin/StajDesk?label=s%C3%BCr%C3%BCm)](https://github.com/toygarkeskin/StajDesk/releases)
-[![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4?logo=dotnet&logoColor=white)](backend)
-[![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](frontend)
-[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white)](docker-compose.yml)
-[![Docker](https://img.shields.io/badge/docker%20compose-tek%20komut-2496ED?logo=docker&logoColor=white)](#hızlı-başlangıç)
+[![Release](https://img.shields.io/github/v/release/toygarkeskin/StajDesk)](https://github.com/toygarkeskin/StajDesk/releases)
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Ekran görüntüleri](#ekran-görüntüleri) · [Neler çalışıyor](#neler-çalışıyor) · [Mimari](#mimari) · [Belgeler](docs/README.md) · [Katkı](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Troubleshooting](docs/guides/troubleshooting.md) · [Roadmap](docs/roadmap.md)
 
 </div>
 
 ---
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="Çalışan ana sayfası: izin bakiyesi, açık talepler, onay bekleyenler, son talepler, yaklaşan etkinlikler ve doğum günleri" width="100%">
+  <img src="docs/images/dashboard.png" alt="Employee home page: leave balance, open tickets, pending approvals, recent tickets, events and birthdays" width="100%">
 </p>
 
-## StajDesk nedir?
+The user interface and the detailed documentation under [`docs/`](docs/README.md) are in Turkish, because the
+product is built for Turkish-speaking staff.
 
-StajDesk, bir perakende şirketinin merkez ofis, bölge ve mağaza çalışanlarının günlük işlerini tek
-portalda toplar. Bir çalışan arızayı bildirir, izne çıkar, ciro girer, vardiya değiştirir; talep doğru
-ekibe kendiliğinden yönlenir, onay sırası kimdeyse ona düşer, sonuç e-postayla ve **anında**
-ekrana gelir.
+## What it is
 
-GLPI'nin talep yönetimi yaklaşımını temel alır ve onu modern bir arayüz ile üç ilke üzerine yeniden kurar:
+StajDesk gathers the daily work of head-office, regional and store employees in one place. An employee reports a
+fault, requests leave, submits daily store revenue or swaps a shift; the request is routed to the right team,
+waits with whoever has to approve it, and the result arrives by e-mail and live on screen.
 
-1. **Kurallar sunucudadır.** Arayüz yalnızca gösterir; yetki, görünürlük, izin bakiyesi, ciro
-   tutarlılığı ve vardiya çakışması API'de denetlenir. Ön yüz atlansa da kural çiğnenemez.
-2. **Hiçbir olay kaybolmaz.** Bildirimler veritabanıyla aynı işlemde *outbox*'a yazılır, RabbitMQ
-   üzerinden Worker'a gider. Kuyruk ya da Worker kapalıyken üretilen olaylar sonra işlenir.
-3. **Depoda sır yok.** Parola, anahtar ve gerçek kurum verisi depoya girmez; sistem eksik ya da
-   örnek değerle açılmayı reddeder.
+It follows three rules:
 
-> **Demo ortamıdır.** Kullanıcılar, mağazalar ve bölgeler kurgusaldır. E-postalar geliştirmede
-> dışarı çıkmaz (Mailpit). Canlıya almadan önce [SECURITY.md](SECURITY.md) dosyasını okuyun.
+1. **Rules live on the server.** The UI only displays; permissions, visibility, leave balance, revenue
+   consistency and shift conflicts are enforced by the API.
+2. **Events are not dropped.** Notifications are written to an outbox in the same transaction as the change,
+   then delivered through RabbitMQ to a worker. Events produced while the queue or worker is down are delivered later.
+3. **No secrets in the repository.** The system refuses to start with missing or placeholder values.
 
-## Ekran görüntüleri
+> **This is a demo environment.** Users, stores and regions are fictional. In development, e-mail never leaves
+> your machine (Mailpit). Read [SECURITY.md](SECURITY.md) before running it anywhere else.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/tickets.png" alt="IT destek talep listesi: durum, öncelik, talep sahibi, atanan kişi ve SLA kalan süresi sütunları"></td>
-    <td width="50%"><img src="docs/images/ticket-detail.png" alt="Talep ayrıntısı: işlem düğmeleri, etkinlik geçmişi, yanıt ve dosya ekleme, atama paneli"></td>
-  </tr>
-  <tr>
-    <td align="center">Talep kuyruğu: sekmeli görünümler, filtreler, SLA geri sayımı</td>
-    <td align="center">Talep ayrıntısı: üstlen, işleme al, yanıtla, çöz</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/submission.png" alt="İzin başvurusu ayrıntısı: başvuru, yönetici onayı ve İK onayı adımlarından oluşan onay zinciri"></td>
-    <td width="50%"><img src="docs/images/form-builder.png" alt="Form tasarımcısı: form bilgileri ve onay adımları sekmesi"></td>
-  </tr>
-  <tr>
-    <td align="center">Çok adımlı onay: her adımın kimde olduğu görünür</td>
-    <td align="center">Form tasarımcısı: kodsuz yeni uygulama ve onay zinciri</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/reports.png" alt="Raporlar: toplam, açık, çözülen talep ve SLA uyumu kartları, günlük oluşturulan ve çözülen talep grafiği"></td>
-    <td width="50%"><img src="docs/images/system.png" alt="Sistem durumu: PostgreSQL, Redis, RabbitMQ, Worker ve Seq sağlık kartları"></td>
-  </tr>
-  <tr>
-    <td align="center">Raporlar: filtrelenebilir, CSV dışa aktarım</td>
-    <td align="center">Sistem durumu: altyapının canlı sağlık kontrolü</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/login.png" alt="Çalışan girişi ekranı"></td>
-    <td width="50%"><img src="docs/images/landing.png" alt="Genel tanıtım sitesi: banner, piyasa verileri ve hava durumu"></td>
-  </tr>
-  <tr>
-    <td align="center">Giriş: parola + e-postaya gelen 6 haneli kod</td>
-    <td align="center">Genel site: TCMB kurları, gram altın, hava durumu</td>
-  </tr>
-</table>
+## Screenshots
 
-<p align="center">
-  <img src="docs/images/mobile.png" alt="Telefon görünümü: ana sayfa kartları tek sütunda" width="260">
-  &nbsp;&nbsp;
-  <img src="docs/images/leave.png" alt="İzin uygulaması: bakiye, takvim ve başvuru formu" width="560">
-</p>
-<p align="center"><sub>375 px'ten masaüstüne her ekran taşmadan çalışır (uçtan uca testlerle denetlenir) · açık ve koyu tema</sub></p>
+| | |
+|---|---|
+| ![Ticket queue](docs/images/tickets.png) | ![Ticket detail](docs/images/ticket-detail.png) |
+| ![Approval chain of a leave request](docs/images/submission.png) | ![Form builder](docs/images/form-builder.png) |
+| ![Reports](docs/images/reports.png) | ![System health](docs/images/system.png) |
 
-Görüntüler gerçek arayüzden, kurgusal demo verisiyle
-[`frontend/e2e/screenshots/readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) tarafından alınır
-(`npm run screenshots`).
+Screenshots are taken from the running application with demo data by
+[`readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) (`npm run screenshots`).
 
-## Hızlı başlangıç
+## Quick start
 
-Gerekenler: **Docker** (Compose v2) ve **Node.js 20+** (yalnızca gizli değerleri üretmek için).
+Requirements: **Docker** (Compose v2) and **Node.js 20+** (only to generate local secrets).
 
 ```bash
-node scripts/setup-secrets.mjs   # .env: rastgele parolalar ve JWT anahtarı (demo parolası SEED_DEFAULT_PASSWORD satırında)
+node scripts/setup-secrets.mjs   # writes .env with random passwords and a JWT key
 docker compose up -d --build
 ```
 
-İlk açılış şemayı kurar ve boş veritabanını demo verisiyle doldurur.
+The first start creates the schema and fills an empty database with demo data.
 
-| Ne | Adres |
+| What | Address |
 |---|---|
-| **Portal** | http://localhost:3100 |
-| **E-postalar (Mailpit)** — giriş kodu burada | http://localhost:8126 |
-| API belgesi (Swagger) | http://localhost:3100/swagger |
-| Günlükler (Seq) | http://localhost:5342 |
-| Kuyruklar (RabbitMQ) | http://localhost:15673 |
-| Sağlık | http://localhost:3100/health/ready |
+| Portal | http://localhost:3100 |
+| E-mails (Mailpit), **login codes arrive here** | http://localhost:8126 |
+| API reference (Swagger) | http://localhost:3100/swagger |
+| Logs (Seq) | http://localhost:5342 |
+| Queues (RabbitMQ) | http://localhost:15673 |
+| Health | http://localhost:3100/health/ready |
 
-Yönetim arayüzleri ve altyapı yalnızca bu bilgisayardan açılır; ağdan yalnızca portal erişilebilir.
-Canlı ortam için HTTPS katmanı: [docs/guides/deployment.md](docs/guides/deployment.md) · Telefondan denemek: [docs/guides/phone.md](docs/guides/phone.md)
+Only the portal is reachable from the network; infrastructure and admin UIs listen on this machine only.
+For HTTPS in production see the [deployment guide](docs/guides/deployment.md) (Turkish).
 
-### Demo hesapları
+### Demo accounts
 
-Parola: `.env` içindeki `SEED_DEFAULT_PASSWORD`. Parolanın ardından hesabın e-postasına **6 haneli
-doğrulama kodu** gider; kodu Mailpit'te görürsünüz (giriş ekranında bağlantısı vardır).
+The password is the `SEED_DEFAULT_PASSWORD` value in your `.env`. After the password, a 6-digit code is sent to
+the account's address; read it in Mailpit.
 
-| E-posta | Rol | Ne görür |
-|---|---|---|
-| `calisan@devoplus.local` | Çalışan | Kendi talepleri, izin/masraf başvuruları, zimmetli cihazlar |
-| `mudur@devoplus.local` | Departman yöneticisi | Ekip onayları, departman talepleri ve raporları |
-| `it.destek@devoplus.local` | IT destek | Talep kuyruğu, envanter, hesap onayları |
-| `ik.uzman@devoplus.local` | İK | Hesap talebi, izin bakiyeleri, içerik ve anketler |
-| `superadmin@devoplus.local` | Süper yönetici | Tüm yönetim ekranları, rol/izin matrisi, sistem durumu |
-| `ceo@devoplus.local` | CEO | Şirket geneli raporlar |
-| `magaza.yonetici@devoplus.local` | Mağaza müdürü | Mağaza personeli onayları |
-| `yeni.personel@devoplus.local` | Yeni çalışan | İlk girişte zorunlu parola belirleme |
-
-Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/demo.md)
-
-## Neler çalışıyor
-
-| Alan | Çalışıyor |
+| E-mail | Role |
 |---|---|
-| **Destek talepleri** | Açık → İşlemde → Beklemede → Çözüldü → Kapandı. Öncelik bazlı SLA ve geri sayım, grup/kişi ataması, iç not, dosya eki, tam geçmiş, liste ve kanban görünümü, CSV dışa aktarım |
-| **Otomatik yönlendirme** | Kategori, departman, anahtar kelime ve öncelik koşullarıyla gruba/kişiye/önceliğe yönlendirme; kuralı kaydetmeden deneme aracı |
-| **Bilgi bankası** | Makale ve SSS, "yararlı" oyu, görüntülenme sayısı |
-| **Envanter** | Donanım ve yazılım lisansı, zimmet/iade geçmişi, garanti takibi, kurulum sayısı |
-| **Form ve onay motoru** | Kodsuz form tasarımcısı (12 alan tipi, kişi seçici dahil). Onaylayıcı: başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim veya **formda seçilen kişi**. Onaylayıcı başvuranın kendisiyse adım kendiliğinden geçilir |
-| **İzin** | Kıdeme göre hak ediş, iş günü ve resmî tatil hesabı, bakiye ve çakışma kontrolü, onayda bakiyeden düşme, ekip takvimi |
-| **Avans / masraf** | Yönetilebilir tutar limitleri; limiti aşan başvuru sunucuda reddedilir |
-| **Ciro** | Yalnızca açık mağazalar, nakit + kart = toplam kontrolü, aynı mağaza/gün için mükerrer engeli, ortalama sepet, 30 günlük panel ve mağaza sıralaması |
-| **Vardiya** | 60 güne kadar ileri tarih, izinli güne ve aynı güne ikinci talep engeli; takas edilen kişi aynı departmandan olmalı ve **önce onun onayı** alınır |
-| **Güvenlik** | Parolalar PBKDF2 (100.000 tekrar) ile özetlenir; canlıda HTTPS + HSTS, sıkı içerik güvenlik politikası (CSP), altyapı servisleri parolalı ve dışarıya kapalı. Ayrıntı: [şifreleme özeti](SECURITY.md#şifreleme-özeti) |
-| **Passkey** | Parmak izi, yüz tanıma veya cihaz PIN'i ile parolasız giriş (WebAuthn). Biyometrik veri cihazdan çıkmaz; sunucu yalnızca açık anahtarı saklar |
-| **Şifreli mesajlaşma** | Birebir mesajlar uçtan uca şifreli (Olm); sunucu içeriği okuyamaz. [Ayrıntı ve sınırlar](docs/guides/e2ee.md) |
-| **Kişisel veri şifreleme** | Telefon, doğum tarihi ve "hakkımda" veritabanında AES-256-GCM ile şifreli. [Alan şifreleme](docs/guides/encryption.md) |
-| **Hesap yaşam döngüsü** | Departman değişince departmana bağlı roller kalkar; ayrılan çalışanın açık işleri devredilir, oturumları ve cihazları kapatılır |
-| **Giriş ve hesap** | Dışarıdan kayıt yok: İK talep eder → IT onaylar → geçici parola → ilk girişte zorunlu değişiklik. E-posta doğrulama kodlu iki adımlı giriş, 5 dk'da 5 hatalı denemede `429` |
-| **Yetki** | 10 sistem rolü, izin matrisi; görünürlük veri sorgusunda uygulanır (talep, başvuru, dosya, doküman, zimmet) |
-| **Bildirim** | Uygulama içi kayıt + SignalR ile anlık sayaç ve bildirim + SMTP e-posta. Anlık bağlantı koparsa arayüz periyodik sorguya döner |
-| **İletişim** | Duyuru, etkinlik ve katılım, doğum günleri, çalışan başarıları, anonim anket, mesajlaşma, doküman, iş ilanı, nöbetçi, mağazalar, proje ve görev panosu |
-| **Raporlar** | Talep, iş akışı, envanter, İK; tarih/departman/kategori/durum filtresi, CSV |
-| **Genel site** | Yönetilebilir banner'lar, herkese açık haberler ve ilanlar; **gerçek** TCMB kurları, gram altın ve hava durumu. Kaynak erişilemezse değer uydurulmaz, hata gösterilir |
-| **Sürümler** | Altlıkta ve kullanıcı menüsünde sürüm numarası, **Sürüm Geçmişi** sayfası; yeni sürüm yayımlanınca ekranın üstünde "Sistem güncellendi! Güncellemek ister misiniz?" şeridi (kaydedilmemiş veri korunur). [Yayınlama rehberi](docs/guides/releases.md) |
-| **Arayüz** | Açık/koyu tema, komut paleti (Ctrl K), Escape ile katmanlı pencere kapatma, 375 px'e kadar duyarlı düzen |
+| `calisan@devoplus.local` | Employee |
+| `mudur@devoplus.local` | Department manager |
+| `it.destek@devoplus.local` | IT support |
+| `ik.uzman@devoplus.local` | Human resources |
+| `superadmin@devoplus.local` | Super administrator |
+| `ceo@devoplus.local` | CEO |
+| `magaza.yonetici@devoplus.local` | Store manager |
+| `yeni.personel@devoplus.local` | New hire (must set a password first) |
 
-**Henüz yok:** Ciro, Vardiya, İzin, Avans ve Masraf dışındaki 38 departman uygulaması ortak form +
-onay motoruyla çalışır, kendine özel hesaplama içermez. Kurumsal dizin (LDAP/Entra ID) entegrasyonu ve
-nesne depolama (S3) yoktur; dosyalar Docker biriminde tutulur. Yüklenen dosyalar ve yukarıdaki üç alan
-dışındaki veriler diskte şifrelenmez; sunucu disk şifrelemesi önerilir ([SECURITY.md](SECURITY.md#şifreleme-özeti)).
+## Features
 
-## Mimari
+| Area | What works |
+|---|---|
+| Support tickets | Status workflow, priority-based SLA, group/person assignment, internal notes, attachments, history, list and board views, CSV export |
+| Routing rules | By category, department, keyword and priority, with a dry-run tool |
+| Knowledge base | Articles and FAQ, helpful votes |
+| Inventory | Hardware and software licences, assignment history, warranty tracking |
+| Forms and approvals | Form designer (12 field types); approver by manager, department manager, role, person, owning unit or a person picked in the form |
+| Leave, expense, advance | Entitlement by seniority, working days and holidays, balance checks, configurable limits |
+| Store revenue, shifts | Duplicate and consistency checks, 30-day dashboard; swap requires the other person's approval |
+| Accounts | No public sign-up; HR requests, IT approves, temporary password, forced change; e-mail code or passkey |
+| Encrypted messaging | End-to-end encrypted one-to-one messages ([limits](docs/guides/e2ee.md)) |
+| Personal data | Phone, birth date and bio encrypted with AES-256-GCM |
+| Notifications, reports | In-app, live (SignalR) and e-mail; ticket, workflow, inventory and HR reports |
+| Public site | Manageable banners, public news and job postings, live exchange rates and weather |
+
+### Known limitations
+
+- 38 of the 43 department apps share the generic form and approval engine and have no logic of their own.
+- No LDAP / Entra ID integration and no object storage; uploaded files live in a Docker volume.
+- Uploaded files and data other than the three encrypted fields are not encrypted at rest.
+- Run a single API instance: the outbox has no row locking.
+- No software licence has been chosen yet.
+
+See [open findings](docs/audit/INITIAL_FINDINGS.md) and the [roadmap](docs/roadmap.md).
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    B[Tarayıcı] -->|HTTPS| W[web · nginx<br/>React SPA]
+    B[Browser] -->|HTTPS| W[web · nginx<br/>React SPA]
     W -->|/api · /hubs| A[api · ASP.NET Core 10]
     A -->|EF Core| P[(PostgreSQL)]
-    A -->|önbellek · hız sınırı| R[(Redis)]
+    A -->|cache · rate limit| R[(Redis)]
     A -->|outbox| Q[[RabbitMQ]]
     Q --> K[worker · .NET]
-    K -->|bildirim kaydı| P
+    K -->|notification rows| P
     K -->|pub/sub| R
     R --> A
     A -->|SignalR| B
     K -->|SMTP| M[Mailpit / SMTP]
-    A -. günlük .-> S[Seq]
-    K -. günlük .-> S
+    A -. logs .-> S[Seq]
+    K -. logs .-> S
 ```
 
-**Bağımlılık yönü içeri doğrudur:** `Domain` hiçbir şeye bağımlı değildir, `Infrastructure` yalnızca
-`Domain`'e bakar, `Api` ve `Worker` en dıştadır. Bu kural yalnızca belgede yazmaz:
-[`ArchitectureTests`](backend/tests/StajDesk.Tests/ArchitectureTests.cs) kuralı çiğneyen kodda kırılır.
-
-**Açık/kapalı iş akışı motoru:** `WorkflowService` form türünden bağımsızdır. İzin, limit, ciro ve
-vardiya kuralları kendi `IFormKindHandler` sınıflarındadır; yeni tür eklemek motoru değiştirmez.
-
-Ayrıntılar: [Mimari](docs/architecture/overview.md) · [Veri modeli](docs/architecture/data-model.md) ·
-[Karar kayıtları](docs/architecture/decisions/README.md) · [API](docs/api/README.md) ·
-[Güvenlik](SECURITY.md)
-
-### Klasörler
+Dependencies point inwards: `Domain` depends on nothing, `Infrastructure` only on `Domain`, `Api` and `Worker` are
+outermost. [`ArchitectureTests`](backend/tests/StajDesk.Tests/ArchitectureTests.cs) fail if this is violated.
 
 ```text
-backend/
-├── src/
-│   ├── StajDesk.Domain/          saf iş kuralları, bağımlılığı yok
-│   │   ├── Common/               Entity, DomainException, izin kodları, roller
-│   │   ├── Helpdesk/  Inventory/  Organization/  Workflow/  Collaboration/
-│   ├── StajDesk.Infrastructure/  EF Core, migration'lar, outbox, RabbitMQ, e-posta, seed
-│   ├── StajDesk.Api/
-│   │   ├── Common/               Http/ · Security/ · Caching/ · Storage/ · Realtime/ · Messaging/
-│   │   └── Features/<Alan>/      <Ad>Controller.cs · <Ad>Service.cs · Contracts.cs · Validators.cs
-│   └── StajDesk.Worker/          kuyruk tüketicisi, Notifications/Channels/ (uygulama içi, anlık, e-posta)
-└── tests/StajDesk.Tests/         birim, iş akışı ve mimari testleri
-
-frontend/
-├── src/
-│   ├── components/               ortak arayüz parçaları, düzen, form alanları
-│   ├── lib/                      API istemcisi, sorgular, form şeması, anlık bağlantı
-│   ├── store/                    oturum ve arayüz durumu (Zustand)
-│   └── pages/                    tickets/ · workflow/ · admin/ · comms/ · inventory/ · …
-└── e2e/                          Playwright uçtan uca testleri ve README ekran görüntüleri
-
-docs/                             mimari, karar kayıtları, API, rehberler, görseller
-scripts/setup-secrets.mjs         yerel gizli değerleri üretir
+backend/src/     StajDesk.Domain · StajDesk.Infrastructure · StajDesk.Api/Features/<Area> · StajDesk.Worker
+backend/tests/   xUnit
+frontend/src/    components · lib · store · pages
+frontend/e2e/    Playwright
+docs/            architecture, ADRs, API, guides, security, audit
 ```
 
-Her C# dosyasında tek bir tip bulunur; bir alanın controller'ı, servisi, sözleşmeleri ve doğrulayıcıları
-aynı klasördedir.
+Stack: ASP.NET Core 10, EF Core, PostgreSQL 17, Redis, RabbitMQ; React 19, TypeScript, Vite, Tailwind CSS 4,
+TanStack Query, Zustand; Docker Compose and Caddy.
 
-## Teknoloji
-
-| Katman | Teknoloji |
-|---|---|
-| Arayüz | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Zustand, React Hook Form + Zod, Recharts |
-| API | ASP.NET Core 10 (LTS), EF Core 10 (Npgsql), FluentValidation, JWT + döndürmeli yenileme jetonu, OpenAPI |
-| Veri | PostgreSQL 17 · **Önbellek:** Redis 7 · **Kuyruk:** RabbitMQ 4 (outbox, dead-letter) |
-| Arka plan | .NET Worker Service: uygulama içi, SignalR ve SMTP bildirim kanalları |
-| Gözlem | Serilog → Seq, sağlık uçları, sistem durumu ekranı |
-| Altyapı | Docker Compose, Caddy (HTTPS, canlı katman), GitHub Actions (CI + ghcr.io imajları) |
-
-## Testler
+## Development and tests
 
 ```bash
-cd backend && dotnet test        # 204 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
-cd frontend && npm test          # 107 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
-cd frontend && npm run e2e       # 46 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
-```
-
-Uçtan uca testler gerçek girişi (e-posta kodu Mailpit'ten okunur), **7 rol × 40 sayfa** taramasını,
-telefon genişliğinde taşmayı, talep/izin/ciro/vardiya akışlarını, anlık bildirimi ve kaydırma
-davranışını denetler. Her push'ta CI; derleme (uyarı = hata), birim ve uçtan uca testler, lint ve gizli
-bilgi taraması çalıştırır; CodeQL kod güvenlik analizi yapar. Ayrıntı: [docs/guides/testing.md](docs/guides/testing.md)
-
-## Geliştirme
-
-```bash
-node scripts/setup-secrets.mjs                              # .env + appsettings.Local.json
-docker compose up -d postgres redis rabbitmq seq mailpit    # yalnızca altyapı
+node scripts/setup-secrets.mjs
+docker compose up -d postgres redis rabbitmq seq mailpit
 cd backend && dotnet run --project src/StajDesk.Api --launch-profile http   # http://localhost:5100
 cd backend && dotnet run --project src/StajDesk.Worker
-cd frontend && npm install && npm run dev                   # http://localhost:5173
+cd frontend && npm install && npm run dev                                   # http://localhost:5173
 ```
-
-Ayarlar, kurum verisini yükleme ve yedekleme: [docs/guides/](docs/README.md#rehberler)
-
-## Docker imajları
-
-Her sürümde GitHub Container Registry'ye gönderilir:
 
 ```bash
-docker pull ghcr.io/toygarkeskin/stajdesk-api:latest
-docker pull ghcr.io/toygarkeskin/stajdesk-worker:latest
-docker pull ghcr.io/toygarkeskin/stajdesk-web:latest
+cd backend && dotnet test        # 227 xUnit tests
+cd frontend && npm test          # 114 Vitest tests
+cd frontend && npm run e2e       # 46 Playwright tests against the running system
+node scripts/check-docs.mjs      # relative links in Markdown files
 ```
 
-## Katkı
+CI builds with warnings as errors and runs unit and end-to-end tests, lint, secret scanning, documentation link
+checks, dependency review and CodeQL.
 
-Değişiklik yapacaklar için yol gösterici: [CONTRIBUTING.md](CONTRIBUTING.md): katman kuralları, yeni
-form türü ve yeni alan nasıl eklenir, sık düşülen tuzaklar. Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md)
+## Contributing and security
 
-## Geliştirici
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately as
+described in [SECURITY.md](SECURITY.md).
 
-**Toygar Keskin** · Devoplus staj projesi
+## Author
+
+**Toygar Keskin** · internship project at Devoplus

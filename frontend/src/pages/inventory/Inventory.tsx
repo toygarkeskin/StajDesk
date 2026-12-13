@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeySquare, Laptop, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import { DepartmentOptions } from '@/components/DepartmentOptions'
 import type { Asset, AssetStatus, AssetType, License, Paged } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useCan } from '@/store/auth'
+import { rowProps } from '@/lib/rowProps'
 
 const assetSchema = z.object({
   name: z.string().trim().min(1, 'Varlık adı zorunludur.').max(150),
@@ -29,13 +30,15 @@ type AssetForm = z.infer<typeof assetSchema>
 export function AssetDrawer({ asset, open, onClose }: { asset?: Asset | null; open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const departments = useDepartments()
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<AssetForm>({
+  const { register, handleSubmit, setError, reset, formState: { errors } } = useForm<AssetForm>({
     resolver: zodResolver(assetSchema), mode: 'onTouched',
     values: asset ? {
       name: asset.name, assetTag: asset.assetTag, type: asset.type, status: asset.status, manufacturer: asset.manufacturer ?? '', model: asset.model ?? '', serialNumber: asset.serialNumber ?? '',
       departmentId: asset.department?.id?.toString() ?? '', location: asset.location ?? '', purchaseDate: asset.purchaseDate ?? '', warrantyEndsAt: asset.warrantyEndsAt ?? '', purchaseCost: asset.purchaseCost ?? null, notes: asset.notes ?? '',
     } : { name: '', assetTag: '', type: 'Laptop', status: 'InStock', purchaseCost: null },
   })
+  // Pencere kapanınca form sıfırlanır; bir sonraki açılışta yarım kalan giriş görünmez.
+  useEffect(() => { if (!open) reset() }, [open, reset])
   const save = useMutation({
     mutationFn: (v: AssetForm) => {
       const body = { ...v, departmentId: v.departmentId ? Number(v.departmentId) : null, purchaseDate: v.purchaseDate || null, warrantyEndsAt: v.warrantyEndsAt || null }
@@ -107,7 +110,7 @@ export default function Inventory() {
                       {d.items.map((a) => {
                         const expired = a.warrantyEndsAt && new Date(a.warrantyEndsAt) < new Date()
                         return (
-                          <tr key={a.id} className="tr cursor-pointer" onClick={() => nav(`/inventory/${a.id}`)}>
+                          <tr key={a.id} className="tr cursor-pointer" {...rowProps(() => nav(`/inventory/${a.id}`))}>
                             <td className="td"><div className="font-medium text-ink-900 dark:text-white">{a.name}</div><div className="text-xs muted">{a.assetTag} · {a.serialNumber}</div></td>
                             <td className="td">{assetTypeLabel[a.type]}</td>
                             <td className="td"><Badge tone={assetStatusMeta[a.status].tone} dot>{assetStatusMeta[a.status].label}</Badge></td>
