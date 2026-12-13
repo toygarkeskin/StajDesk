@@ -15,9 +15,9 @@ Destek talepleri · envanter · çok adımlı onay akışları · 43 departman u
 [![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4?logo=dotnet&logoColor=white)](backend)
 [![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](frontend)
 [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white)](docker-compose.yml)
-[![Docker](https://img.shields.io/badge/docker%20compose-tek%20komut-2496ED?logo=docker&logoColor=white)](#hızlı-başlangıç)
+[![Docker](https://img.shields.io/badge/docker%20compose-tek%20komut-2496ED?logo=docker&logoColor=white)](#kurulum)
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Ekran görüntüleri](#ekran-görüntüleri) · [Neler çalışıyor](#neler-çalışıyor) · [Mimari](#mimari) · [Belgeler](docs/README.md) · [Katkı](CONTRIBUTING.md)
+[Bugün ne çalışıyor](#bugün-ne-çalışıyor) · [Kurulum](#kurulum) · [Mimari](#mimari) · [Belgeler](#belgeler) · [Katkı](#katkı)
 
 </div>
 
@@ -26,6 +26,11 @@ Destek talepleri · envanter · çok adımlı onay akışları · 43 departman u
 <p align="center">
   <img src="docs/images/dashboard.png" alt="Çalışan ana sayfası: izin bakiyesi, açık talepler, onay bekleyenler, son talepler, yaklaşan etkinlikler ve doğum günleri" width="100%">
 </p>
+
+> **Proje durumu: çalışan bir demo.** Talep, onay, envanter ve kurum içi iletişim uçtan uca çalışır ve
+> testlidir. **Gerçek kullanıcılara henüz hazır değildir:** boş canlı veritabanı da demo hesaplarıyla dolar ve
+> yedekten geri yükleme denenmemiştir. Ayrıntı [Bugün ne çalışıyor](#bugün-ne-çalışıyor) tablosunda ve
+> [yol haritasında](docs/roadmap.md).
 
 ## StajDesk nedir?
 
@@ -42,9 +47,6 @@ GLPI'nin talep yönetimi yaklaşımını temel alır ve onu modern bir arayüz i
    üzerinden Worker'a gider. Kuyruk ya da Worker kapalıyken üretilen olaylar sonra işlenir.
 3. **Depoda sır yok.** Parola, anahtar ve gerçek kurum verisi depoya girmez; sistem eksik ya da
    örnek değerle açılmayı reddeder.
-
-> **Demo ortamıdır.** Kullanıcılar, mağazalar ve bölgeler kurgusaldır. E-postalar geliştirmede
-> dışarı çıkmaz (Mailpit). Canlıya almadan önce [SECURITY.md](SECURITY.md) dosyasını okuyun.
 
 ## Ekran görüntüleri
 
@@ -94,7 +96,7 @@ Görüntüler gerçek arayüzden, kurgusal demo verisiyle
 [`frontend/e2e/screenshots/readme.shots.ts`](frontend/e2e/screenshots/readme.shots.ts) tarafından alınır
 (`npm run screenshots`).
 
-## Hızlı başlangıç
+## Kurulum
 
 Gerekenler: **Docker** (Compose v2) ve **Node.js 20+** (yalnızca gizli değerleri üretmek için).
 
@@ -135,7 +137,7 @@ doğrulama kodu** gider; kodu Mailpit'te görürsünüz (giriş ekranında bağl
 
 Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/demo.md)
 
-## Neler çalışıyor
+## Bugün ne çalışıyor
 
 | Alan | Çalışıyor |
 |---|---|
@@ -227,7 +229,13 @@ scripts/setup-secrets.mjs         yerel gizli değerleri üretir
 Her C# dosyasında tek bir tip bulunur; bir alanın controller'ı, servisi, sözleşmeleri ve doğrulayıcıları
 aynı klasördedir.
 
-## Teknoloji
+## Neden bu teknolojiler?
+
+- **ASP.NET Core 10 ve EF Core:** bütün kurallar sunucuda, tipli kodda ve migration'larla.
+- **PostgreSQL** tek doğru kaynaktır; **Redis** yalnızca önbellek ve hız sınırı tutar.
+- **RabbitMQ + outbox:** kuyruk ya da Worker kapalıyken bildirim kaybolmaz, gecikir.
+- **React, TypeScript, TanStack Query:** arayüz API'nin ince bir istemcisidir.
+
 
 | Katman | Teknoloji |
 |---|---|
@@ -237,6 +245,17 @@ aynı klasördedir.
 | Arka plan | .NET Worker Service: uygulama içi, SignalR ve SMTP bildirim kanalları |
 | Gözlem | Serilog → Seq, sağlık uçları, sistem durumu ekranı |
 | Altyapı | Docker Compose, Caddy (HTTPS, canlı katman), GitHub Actions (CI + ghcr.io imajları) |
+
+## Belgeler
+
+| Nerede | Ne |
+|---|---|
+| [docs/README.md](docs/README.md) | Bütün belgelerin haritası ve nereden başlanacağı |
+| [docs/features/](docs/features/) | Her alanın ne yaptığı |
+| [docs/architecture/](docs/architecture/overview.md) | Bileşenler, veri modeli, karar kayıtları |
+| [docs/api/](docs/api/README.md) | Uç noktalar ve yetkiler |
+| [docs/security/](docs/security/review.md) | Tehdit modeli, inceleme, olay müdahalesi |
+| [docs/known-issues.md](docs/known-issues.md) | Bilinen sorunlar |
 
 ## Testler
 
@@ -277,6 +296,10 @@ docker pull ghcr.io/toygarkeskin/stajdesk-web:latest
 
 Değişiklik yapacaklar için yol gösterici: [CONTRIBUTING.md](CONTRIBUTING.md): katman kuralları, yeni
 form türü ve yeni alan nasıl eklenir, sık düşülen tuzaklar. Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md)
+
+## Lisans
+
+Henüz bir lisans seçilmedi; bütün haklar yazara aittir.
 
 ## Geliştirici
 

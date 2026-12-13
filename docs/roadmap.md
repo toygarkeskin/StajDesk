@@ -1,6 +1,6 @@
 # Yol haritası
 
-Tarih verilmez; sıra önceliktir. Ayrıntı ve kanıtlar: [bulgular](audit/INITIAL_FINDINGS.md).
+Tarih verilmez; sıra önceliktir. Ayrıntı ve kanıtlar: [bilinen sorunlar](known-issues.md).
 Tamamlananlar için [CHANGELOG](../CHANGELOG.md).
 
 ## Canlıya almadan önce

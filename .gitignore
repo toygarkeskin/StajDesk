@@ -23,8 +23,6 @@ frontend/playwright-report/
 frontend/blob-report/
 frontend/.auth/
 
-# Yerel araç ayarları
-.claude/
 
 # Yerel veritabanı yedekleri (kişisel veri içerir)
 backups/
