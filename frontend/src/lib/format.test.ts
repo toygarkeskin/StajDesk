@@ -5,10 +5,11 @@ import { fmt, toInputDate } from './format'
 const plain = (s: string) => s.replace(/\s/g, ' ')
 
 describe('fmt', () => {
+  // İlk tr-TR biçimlendirmesi yerel ayar verisini yükler; yavaş CI makinesinde 5 sn'yi aşabiliyor.
   it('formats Turkish lira amounts', () => {
     expect(plain(fmt.money(1234.5))).toBe('₺1.234,50')
     expect(fmt.money(null)).toBe('—')
-  })
+  }, 20_000)
 
   it('formats numbers with Turkish separators', () => {
     expect(fmt.number(1234567)).toBe('1.234.567')
