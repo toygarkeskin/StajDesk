@@ -166,7 +166,7 @@ cd frontend && npm install && npm run dev                                   # ht
 ```bash
 cd backend && dotnet test        # 227 xUnit tests
 cd frontend && npm test          # 114 Vitest tests
-cd frontend && npm run e2e       # 46 Playwright tests against the running system
+cd frontend && npm run e2e       # 47 Playwright tests against the running system
 node scripts/check-docs.mjs      # relative links in Markdown files
 ```
 

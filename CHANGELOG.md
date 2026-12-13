@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi (yerleşim)
+
+- Pencere daraltılınca ya da tablet döndürülünce üst çubuk anlık olarak taşmıyor.
+
 ### Düzeltildi (ikinci denetim turu)
 
 - Form tasarımcısında seçim alanının seçenekleri virgülle yazılabiliyor.

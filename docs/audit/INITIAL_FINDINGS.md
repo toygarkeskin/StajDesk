@@ -23,6 +23,7 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 | F-13 | P3 | HTTP üzerinden geçici parola kopyalanamıyor ama hata görünmüyordu; boş içerik sekmeleri boş kart gösteriyordu. | `Users.tsx`, `ContentAdmin.tsx` | Hata bildirimi ve boş durum. | — | Uygulandı, ayrı testi yok |
 | F-14 | P2 | Envanter "Varlık ekle / düzenle" penceresi kapatılınca form sıfırlanmıyordu; sonraki açılışta önceki giriş geliyordu. | `Inventory.tsx` | Kapanınca `reset()`. | `AssetDrawer.test.tsx` (düzeltmeden önce kırmızı) | Doğrulandı |
 | F-15 | P3 | Talep listesinde 1280 px genişlikte filtre yazıları kesiliyordu. | `Tickets.tsx` | Izgara 3 sütun; 6 sütun yalnız çok geniş ekranda. | Ekran görüntüsü, e2e | Doğrulandı |
+| F-16 | P3 | 1024 px'ten dara geçerken içerik boşluğu 150 ms animasyonla kalkıyor, bu sırada üst çubuk taşıyordu (yöneticide 185 px'e kadar). CI'da yerleşim testini aralıklı düşürdü. | `layout.tsx` | Animasyon yalnızca `lg` ve üstünde. | `layout.spec.ts` yeni test (eski kodda kırmızı) | Doğrulandı |
 
 ## Açık bulgular
 
