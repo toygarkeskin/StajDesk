@@ -13,6 +13,10 @@
 - [ ] Arayüz değiştiyse: `npm run e2e` geçiyor, telefon genişliğinde (375 px) bakıldı
 - [ ] Yeni uç nokta varsa yetki (`[HasPermission]`) ve görünürlük kuralı sunucuda
 
+## Yapmadıklarım
+
+<!-- Kapsam dışı bırakılan ya da denenemeyen şeyler. -->
+
 ## Kontrol listesi
 
 - [ ] Depoya gizli değer, gerçek kişi veya mağaza bilgisi girmiyor

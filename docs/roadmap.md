@@ -3,6 +3,16 @@
 Tarih verilmez; sıra önceliktir. Ayrıntı ve kanıtlar: [bilinen sorunlar](known-issues.md).
 Tamamlananlar için [CHANGELOG](../CHANGELOG.md).
 
+## Tamamlananlar
+
+| Sürüm | Ne geldi |
+|---|---|
+| ✅ 1.0 | Portalın ilk yayını |
+| ✅ 1.1 – 1.2 | Yeni özellikler ve güvenlik sertleştirmesi |
+| ✅ 1.2.x | Güvenlik ve yerleşim düzeltmeleri |
+
+Ayrıntı: [CHANGELOG](../CHANGELOG.md).
+
 ## Canlıya almadan önce
 
 | İş | Bitti sayılması için |

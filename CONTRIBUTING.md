@@ -4,6 +4,20 @@ Bu dosya depoda değişiklik yapacak geliştiriciler içindir. Mimariyi anlatmaz
 [docs/architecture/overview.md](docs/architecture/overview.md) var); **nereye ne yazılacağını ve nelerin
 kırılacağını** söyler.
 
+## Proje durumu
+
+Çalışan bir demodur; gerçek kullanıcılara açılmadan önce yapılacaklar [yol haritasında](docs/roadmap.md).
+
+## Katkı yolları
+
+- **Hata bildirimi:** [hata şablonu](https://github.com/toygarkeskin/StajDesk/issues/new/choose); yeniden üretme adımlarını ve sürümü yazın.
+- **Öneri:** özellik şablonu; önce hangi sorunu çözdüğünü anlatın.
+- **Güvenlik açığı:** issue açmayın, [SECURITY.md](SECURITY.md).
+
+## Başlamadan önce
+
+Kurulum: [başlarken](docs/development/getting-started.md). Büyük bir değişiklikte önce issue açıp yaklaşımı konuşun.
+
 ## Önce bunu çalıştırın
 
 ```bash
@@ -87,3 +101,15 @@ veriyi taşıyan adımı migration'a yazın.
 - Commit mesajı Türkçe, emir kipinde ve ne yapıldığını söyler: `İzin bakiyesinde resmî tatili düş`.
 - Pull request şablonundaki kontrol listesini doldurun; CI yeşil olmadan birleştirilmez.
 - Davranış değişikliği [CHANGELOG.md](CHANGELOG.md) dosyasına *Yayınlanmadı* başlığı altına eklenir.
+
+## Kod incelemesi
+
+İnceleme şunlara bakar: yetki kuralı sunucuda mı, davranış testle gösterildi mi, belge güncellendi mi.
+
+## Lisans
+
+Depo için henüz lisans seçilmedi.
+
+## Davranış
+
+[Davranış kuralları](CODE_OF_CONDUCT.md) geçerlidir.

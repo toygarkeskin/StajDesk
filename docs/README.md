@@ -9,6 +9,16 @@ Yeniyseniz sırayla: [mimari genel bakış](architecture/overview.md) → [demo 
 
 Belge ile kod çelişirse, **neyin var olduğu** konusunda kod geçerlidir.
 
+## Geliştirme
+
+| Belge | İçerik |
+|---|---|
+| [development/getting-started.md](development/getting-started.md) | Gerekenler, ilk kurulum, geliştirme döngüsü |
+| [development/project-structure.md](development/project-structure.md) | Klasörlerin ne tuttuğu |
+| [development/coding-standards.md](development/coding-standards.md) | CI'ın zorladığı ve gözle denetlenen kurallar |
+| [development/testing.md](development/testing.md) | Birim, mimari ve uçtan uca testler; ekran görüntüleri |
+| [development/releases.md](development/releases.md) | Sürüm yayınlama |
+
 ## Özellikler
 
 | Belge | İçerik |
@@ -50,8 +60,6 @@ Canlı şema: çalışan sistemde `/swagger`.
 |---|---|
 | [guides/demo.md](guides/demo.md) | Sistemi birine 10 dakikada göstermek isteyenler |
 | [guides/configuration.md](guides/configuration.md) | Ayarlar, gizli değerler, SMTP, gerçek kurum verisini yükleme |
-| [guides/testing.md](guides/testing.md) | Birim, mimari ve uçtan uca testler; README görüntülerini yenileme |
-| [guides/releases.md](guides/releases.md) | Yeni sürüm yayınlama: numara, sürüm notu, CHANGELOG, "Sistem güncellendi" bildirimi |
 | [guides/backup.md](guides/backup.md) | Veritabanı ve dosya yedeği, geri yükleme |
 | [guides/phone.md](guides/phone.md) | Portalı telefondan açmak: ağ, güvenlik duvarı, giriş kodu |
 | [guides/deployment.md](guides/deployment.md) | Canlıya alma: HTTPS, alan adı, kapalı yönetim portları |
