@@ -25,7 +25,9 @@ public sealed class RedisLoginCounterStore(IConnectionMultiplexer redis) : ILogi
     {
         var db = redis.GetDatabase();
         var count = await db.StringIncrementAsync(key);
-        if (count == 1) await db.KeyExpireAsync(key, window);
+        // Yalnızca süresi olmayan anahtara süre verilir: ilk artışta süre yazılamadıysa sonraki deneme onarır,
+        // yoksa sayaç hiç silinmez ve kilit kalıcı olurdu.
+        await db.KeyExpireAsync(key, window, ExpireWhen.HasNoExpiry);
         return count;
     }
 

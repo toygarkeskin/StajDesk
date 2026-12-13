@@ -5,6 +5,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- Veritabanı ya da ağ kısa süre kesildiğinde bildirimler ölü kuyruğa düşüp kaybolmuyor; bağlantı dönünce işleniyor.
+- Sistem sağlığı ekranı ölü kuyruktaki mesaj sayısını gösteriyor.
+- Hatalı giriş sayacı süresiz kalamıyor.
+
 ## [1.3.0] - 2026-12-14
 
 ### Düzeltildi (yerleşim)
