@@ -11,17 +11,19 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Worker;
 
 /// <summary>
-/// stajdesk.notifications kuyruğunu dinler. Başarılı işlemde ack; ilk hatada bir kez yeniden kuyruğa alır,
-/// tekrar hata olursa dead-letter kuyruğuna gönderir. Kuyruk kalıcı olduğu için Worker kapalıyken gelen
+/// stajdesk.notifications kuyruğunu dinler. Başarılı işlemde ack; hatada <see cref="DeliveryPolicy"/> karar verir
+/// (geçici altyapı hatasında bekleyip yeniden dener, diğerlerinde bir denemeden sonra dead-letter kuyruğu). Kuyruk kalıcı olduğu için Worker kapalıyken gelen
 /// mesajlar kaybolmaz; Worker açıldığında işlenir.
 /// </summary>
 public sealed class NotificationConsumer(IOptions<RabbitMqOptions> options, IServiceScopeFactory scopes, ILogger<NotificationConsumer> logger) : BackgroundService
 {
     private IConnection? _connection;
     private IChannel? _channel;
+    private CancellationToken _stopping;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        _stopping = stoppingToken;
         var factory = options.Value.CreateFactory("stajdesk-worker");
         for (var attempt = 1; !stoppingToken.IsCancellationRequested; attempt++)
         {
@@ -74,9 +76,15 @@ public sealed class NotificationConsumer(IOptions<RabbitMqOptions> options, ISer
         }
         catch (Exception ex)
         {
-            var requeue = !ea.Redelivered;
-            logger.LogError(ex, "Olay işlenemedi {RoutingKey}; {Action}", ea.RoutingKey, requeue ? "yeniden denenecek" : "dead-letter kuyruğuna gönderildi");
-            await _channel!.BasicNackAsync(ea.DeliveryTag, false, requeue);
+            var decision = DeliveryPolicy.OnFailure(ex, ea.Redelivered);
+            logger.LogError(ex, "Olay işlenemedi {RoutingKey}; {Action}", ea.RoutingKey, decision.Requeue ? "yeniden denenecek" : "dead-letter kuyruğuna gönderildi");
+            if (decision.Delay > TimeSpan.Zero)
+            {
+                // Kesinti sürerken tüketiciyi beklet. Kapanıyorsak onaylamadan çık: aracı mesajı kuyrukta tutar.
+                try { await Task.Delay(decision.Delay, _stopping); }
+                catch (OperationCanceledException) { return; }
+            }
+            await _channel!.BasicNackAsync(ea.DeliveryTag, false, decision.Requeue);
         }
     }
 

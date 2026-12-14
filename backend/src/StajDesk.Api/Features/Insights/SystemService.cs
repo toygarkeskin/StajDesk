@@ -30,7 +30,8 @@ public class SystemService(AppDbContext db, IConnectionMultiplexer redis, Rabbit
             Measure("RabbitMQ", "Olay kuyruğu", async () =>
             {
                 var (messages, consumers) = await rabbit.InspectAsync(MessagingTopology.NotificationQueue, ct);
-                return $"Kuyrukta {messages} mesaj · {consumers} tüketici";
+                var (dead, _) = await rabbit.InspectAsync(MessagingTopology.DeadLetterQueue, ct);
+                return $"Kuyrukta {messages} mesaj · {consumers} tüketici · ölü kuyrukta {dead} mesaj";
             }),
             Measure("Worker", "Bildirim servisi", async () =>
             {
