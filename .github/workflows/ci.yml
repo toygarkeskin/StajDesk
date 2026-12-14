@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, test, uat]
   pull_request:
   workflow_dispatch: # GitHub bir push olayını kaçırırsa elle yeniden çalıştırmak için
 
