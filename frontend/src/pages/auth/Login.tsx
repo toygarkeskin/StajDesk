@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Eye, EyeOff, KeyRound, LifeBuoy, LogIn, ShieldCheck, Workflow } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
@@ -35,6 +35,10 @@ export default function Login() {
   const [formError, setFormError] = useState<string | null>(null)
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
+  const [canRegister, setCanRegister] = useState(false)
+  useEffect(() => {
+    api.get<{ enabled: boolean }>('/auth/register').then((r) => setCanRegister(r.enabled)).catch(() => setCanRegister(false))
+  }, [])
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched' })
 
   if (!bootstrapping && user) return <Navigate to={user.mustChangePassword ? '/set-password' : location.state?.from ?? '/'} replace />
@@ -112,7 +116,9 @@ export default function Login() {
                 {passkeyBusy ? <Spinner /> : <KeyRound className="h-4 w-4" />} Passkey ile giriş yap
               </button>
             )}
-            <p className="text-center text-xs muted">Hesabınız yoksa İnsan Kaynakları ile iletişime geçiniz. Dışarıdan kayıt yapılamaz.</p>
+            {canRegister
+              ? <p className="text-center text-xs muted">Hesabınız yok mu? <Link to="/register" className="font-semibold underline">Kayıt olun</Link></p>
+              : <p className="text-center text-xs muted">Hesabınız yoksa İnsan Kaynakları ile iletişime geçiniz. Dışarıdan kayıt yapılamaz.</p>}
           </form>
 
           <details className="mt-8 rounded-xl border border-dashed border-ink-300 p-4 text-xs dark:border-white/15">

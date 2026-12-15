@@ -31,6 +31,8 @@ public class AuthorizationCoverageTests
     [
         "AuthController.Login", "AuthController.VerifyCode", "AuthController.ResendCode", "AuthController.PasskeyOptions",
         "AuthController.PasskeyLogin", "AuthController.Refresh", "AuthController.Logout",
+        // Kayıt: varsayılan kapalı, açıkken yalnız izinli alan adı ve Çalışan rolü (RegistrationService)
+        "AuthController.RegistrationStatus", "AuthController.Register",
         "PublicController.Home", "PublicController.Market", "PublicController.Weather",
     ];
 

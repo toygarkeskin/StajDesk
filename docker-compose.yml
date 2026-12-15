@@ -128,6 +128,9 @@ services:
       Cors__Origins__0: http://localhost:3100
       # Bu kurulum şifresiz HTTP içindir: telefondan ağ adresiyle açınca oturum çerezi saklanabilsin. Canlı katman true yapar.
       Auth__SecureCookie: "false"
+      # Kendi kendine kayıt (yalnız bu alan adından, yalnız Çalışan rolüyle). Kapatmak için SELF_REGISTRATION=false
+      Auth__SelfRegistration__Enabled: ${SELF_REGISTRATION:-true}
+      Auth__SelfRegistration__EmailDomain: ${SELF_REGISTRATION_DOMAIN:-devoplus.local}
       # API belgesi varsayılan olarak kapalıdır; bu geliştirme/demo kurulumu açar (canlı katman kapalı tutar)
       Swagger__Enabled: "true"
       # Bu kurulumda herkes Docker ağ geçidi IP'siyle görünür; IP başına giriş sınırı herkesi tek sayaçta toplardı. Canlı katman açar.

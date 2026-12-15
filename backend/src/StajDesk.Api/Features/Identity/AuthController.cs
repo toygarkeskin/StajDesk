@@ -34,6 +34,17 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
 
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
 
+    /// <summary>Kendi kendine kayıt açık mı (giriş ekranı bağlantıyı buna göre gösterir).</summary>
+    [AllowAnonymous, HttpGet("register")]
+    public IActionResult RegistrationStatus([FromServices] RegistrationService registration) => Ok(registration.Info());
+
+    [AllowAnonymous, EnableRateLimiting("register"), HttpPost("register")]
+    public async Task<IActionResult> Register(RegisterRequest req, [FromServices] RegistrationService registration, CancellationToken ct)
+    {
+        await registration.RegisterAsync(req, ct);
+        return Ok<object?>(null, "Hesabınız oluşturuldu. Giriş yapabilirsiniz.");
+    }
+
     /// <summary>
     /// 1. adım: e-posta ve parola. Doğrulama kodu açıksa <c>requiresCode=true</c> ve meydan okuma bilgisi döner (kod e-postayla gönderilir);
     /// kapalıysa oturum bilgisi döner ve refresh token httpOnly çerezle yazılır.

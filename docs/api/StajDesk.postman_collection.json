@@ -162,6 +162,27 @@
             "method": "GET",
             "url": "{{baseUrl}}/auth/me"
           }
+        },
+        {
+          "name": "Kayıt ol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Deneme\",\n  \"lastName\": \"Kullanıcı\",\n  \"email\": \"deneme.kullanici@devoplus.local\",\n  \"password\": \"<kendi parolanız>\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -261,6 +282,15 @@
               "raw": "{ \"title\": \"x\", \"description\": \"\", \"categoryId\": 0 }"
             }
           }
+        },
+        {
+          "name": "Duruma göre talep sayıları",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/stats"
+          },
+          "response": []
         }
       ]
     },

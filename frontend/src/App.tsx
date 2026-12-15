@@ -7,6 +7,7 @@ import { useAuth } from './store/auth'
 
 const Landing = lazy(() => import('./pages/public/Landing'))
 const Login = lazy(() => import('./pages/auth/Login'))
+const Register = lazy(() => import('./pages/auth/Register'))
 const SetPassword = lazy(() => import('./pages/auth/SetPassword'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Tickets = lazy(() => import('./pages/tickets/Tickets'))
@@ -96,6 +97,7 @@ export default function App() {
       <Routes>
         <Route path="/welcome" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route path="/set-password" element={<SetPassword />} />
         <Route element={<RequireAuth><PortalLayout /></RequireAuth>}>
           <Route index element={<Suspense fallback={<PageLoader />}><Dashboard /></Suspense>} />
