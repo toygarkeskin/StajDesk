@@ -47,7 +47,7 @@ içerik olarak denetlenmez ve virüs taramasından geçmez. Kurum, kullanıcıla
 | Yedekleme | `pg_dump` + dosya arşivi; şifreleme anahtarı ayrı saklanır | [backup.md](../guides/backup.md) |
 | Yazılım güvenliği | CodeQL, gizli bilgi taraması, bağımlılık ve imaj taraması, SBOM | `.github/workflows/` |
 | Ağ güvenliği | Yönetim portları dışarı kapalı, ağ ayrımı, konteyner sertleştirme | `docker-compose*.yml` |
-| Hesap yaşam döngüsü | Dışarıdan kayıt yok; onaylı hesap açma; devre dışı bırakmada oturumlar iptal | [SECURITY.md](../../SECURITY.md) |
+| Hesap yaşam döngüsü | Canlıda dışarıdan kayıt kapalı (geliştirmede açık: yalnız izinli alan adı ve Çalışan rolü); onaylı hesap açma; devre dışı bırakmada oturumlar iptal | [SECURITY.md](../../SECURITY.md) |
 | Olay yönetimi | Yazılı müdahale rehberi | [incident-response.md](incident-response.md) |
 
 Bütünsel boşluklar için [tehdit modeli](threat-model.md): diskteki verinin büyük kısmı şifresiz, gizli değer

@@ -5,6 +5,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- Kendi kendine kayıt (`POST /api/auth/register`, `/register` sayfası). Yalnızca izinli e-posta alan adından ve Çalışan rolüyle; canlı katmanda kapalı.
+- `GET /api/stats`: duruma göre talep sayıları, 60 saniye önbellekli.
+
 ## [1.3.1] - 2026-12-14
 
 ### Düzeltildi

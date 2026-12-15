@@ -143,6 +143,8 @@ builder.Services.AddSingleton<IFido2>(new Fido2(new Fido2Configuration
 builder.Services.AddScoped<PasskeyService>();
 builder.Services.AddScoped<E2eeService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<RegistrationService>();
+builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<AccountHandover>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<OrganizationService>();
@@ -202,6 +204,9 @@ builder.Services.AddRateLimiter(o =>
     o.RejectionStatusCode = 429;
     o.AddPolicy("public", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // Kendi kendine kayıt: adres başına 10 dakikada en fazla 10 istek
+    o.AddPolicy("register", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
     // E2EE: tek kullanımlık anahtar alma (claim). Aynı kişi aynı hedef için 10 dakikada en fazla 10 kez alabilir; böylece biri
     // başkasının anahtarlarını mesaj göndermeden tüketip yeni sohbet başlatılmasını engelleyemez. Normal kullanım (yeni sohbet,
     // yeni cihaz) bunun çok altındadır.
