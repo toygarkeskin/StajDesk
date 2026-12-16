@@ -10,7 +10,7 @@ ve hiçbir yasal uyum (KVKK, GDPR) iddiası taşımaz. Bilinen tehditler ve boş
 | Yenileme jetonu döndürme ve yeniden kullanım | Uygulanıyor | Kod + testler |
 | Oturum iptali (parola, devre dışı bırakma, departman değişimi) | Uygulanıyor | Kod + testler |
 | Giriş hız sınırı, kullanıcı sayımı | Uygulanıyor; yanıtlar ayırt edilemiyor | Canlı yoklama |
-| Rol tabanlı yetki | **F-01 bulundu ve düzeltildi**; O-01 açık | Kod + testler |
+| Rol tabanlı yetki | **F-01 ve O-01 bulundu ve düzeltildi** | Kod + testler |
 | Nesne düzeyi erişim (talep, dosya, başvuru, varlık) | F-03 düzeltildi; başka IDOR görülmedi | Kod |
 | Dosya yükleme/indirme, yol gezintisi | İmza kontrolü, kök dışına çıkış engelli | Kod + yoklama |
 | XSS | `dangerouslySetInnerHTML` yok, sıkı CSP, jeton yalnızca bellekte | Kod + başlık kontrolü |

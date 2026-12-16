@@ -46,6 +46,9 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         if (await db.FormDefinitions.AnyAsync(f => f.Key == req.Key && f.Id != id, ct)) throw AppException.Conflict("Bu anahtarla bir form zaten var.");
         foreach (var s in req.Steps.Where(s => s.ApproverType == ApproverType.Role))
             if (!await db.Roles.AnyAsync(r => r.Code == s.RoleCode, ct)) throw AppException.BadRequest($"'{s.RoleCode}' rolü bulunamadı.");
+        // Adımsız (ya da yalnızca boş bırakılabilen "formdaki kişi" adımlı) form anında onaylanır; bunu yalnızca sistem yöneticisi tanımlayabilir.
+        if (!me.IsAdmin && req.Steps.All(s => s.ApproverType == ApproverType.FieldUser))
+            throw AppException.BadRequest("Form en az bir zorunlu onay adımı içermelidir. Onaysız formu yalnızca sistem yöneticisi tanımlayabilir.");
         FormDefinition f;
         if (id is { } e)
         {

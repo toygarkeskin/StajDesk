@@ -10,6 +10,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - Kendi kendine kayıt (`POST /api/auth/register`, `/register` sayfası). Yalnızca izinli e-posta alan adından ve Çalışan rolüyle; canlı katmanda kapalı.
 - `GET /api/stats`: duruma göre talep sayıları, 60 saniye önbellekli.
 
+### Güvenlik
+
+- Kullanıcı yönetimi yetkisi (IT) artık kendi rollerini değiştiremez; İK, CEO ve Genel Müdür gibi hassas yetkili hesapları yönetemez ve bu rolleri atayamaz (Super Admin / Admin yapar).
+- Departman müdürü onay adımı olmayan (ya da yalnızca "formdaki kişi" adımlı) form kaydedemez; bu tür form başvuruyu anında onaylıyordu. Sistem yöneticisi tanımlayabilir.
+
 ## [1.3.1] - 2026-12-14
 
 ### Düzeltildi
