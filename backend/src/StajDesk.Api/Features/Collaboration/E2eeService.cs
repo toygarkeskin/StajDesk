@@ -34,6 +34,7 @@ public class E2eeService(AppDbContext db, IEventBus events, TimeProvider clock, 
     public async Task<DeviceDto> RegisterDeviceAsync(UserContext me, RegisterDeviceRequest req, CancellationToken ct)
     {
         if (!ValidKey(req.IdentityKey) || !ValidKey(req.SigningKey)) throw AppException.BadRequest("Cihaz anahtarları geçersiz.");
+        using var gate = await KeyedLock.AcquireAsync($"e2ee-device:{me.Id}", ct);
         if (await db.E2eeDevices.CountAsync(d => d.UserId == me.Id && d.RevokedAt == null, ct) >= MaxDevicesPerUser)
             throw AppException.BadRequest($"En fazla {MaxDevicesPerUser} cihaz kaydedebilirsiniz. Kullanmadığınız cihazları kaldırın.");
         if (await db.E2eeDevices.AnyAsync(d => d.IdentityKey == req.IdentityKey, ct)) throw AppException.Conflict("Bu cihaz anahtarı zaten kayıtlı.");

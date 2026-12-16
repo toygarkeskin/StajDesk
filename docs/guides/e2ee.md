@@ -33,7 +33,7 @@ Sunucu anahtar dağıtıcısıdır; kötü niyetli bir sunucu sahte anahtar vere
 - Tek kullanımlık anahtar stoğu bittiğinde ve oturum yoksa yeni sohbet başlatılamaz; cihaz Mesajlar sayfasını açtıkça stoğu 50'ye tamamlar.
 - Cihaz anahtarları sayfa betiğine karşı korunmaz: sayfada çalışan kötü amaçlı bir betik (XSS) anahtarlara erişebilir. Bu yüzden CSP sıkı tutulur (`script-src 'self' 'wasm-unsafe-eval'`; `eval` yok) ve üçüncü taraf betik yüklenmez.
 - Üstveri (kim, kime, ne zaman, okundu) sunucuda açıktır. Yalnızca birebir mesajlar şifrelidir; grup sohbeti, dosya eki ve duyurular bu kapsamda değildir.
-- Ortak bilgisayarda çıkıştan önce Güvenlik panelinden bu cihazı kaldırın (yerel anahtarlar silinir).
+- Çıkışta, tarayıcıda cihaz anahtarı varsa "ortak bilgisayar mı?" diye sorulur; "Evet" cihazı kaldırır ve yerel anahtarlarla mesaj geçmişini siler. Oturum süresi kendiliğinden dolarsa soru sorulmaz.
 - Eski (şifrelemeden önceki) mesajlar sunucuda düz metindir; salt okunur gösterilir ve "şifresiz (eski)" etiketi taşır.
 
 ## Geliştirici notları

@@ -17,7 +17,7 @@ public static class LeaveRules
     public static LeaveType? Parse(string? label) =>
         Enum.GetValues<LeaveType>().Cast<LeaveType?>().FirstOrDefault(t => Label(t!.Value) == label || t.ToString() == label);
 
-    // Sabit tarihli resmî tatiller (dini bayramlar yıllara göre değiştiği için ayrıca tanımlanır)
+    // Sabit tarihli resmî tatiller (dini bayramlar yıllara göre değiştiği için ayrıca tanımlanır; kaynak: Diyanet dini günler listesi)
     private static readonly (int Month, int Day)[] FixedHolidays = [(1, 1), (4, 23), (5, 1), (5, 19), (7, 15), (8, 30), (10, 29)];
     private static readonly HashSet<DateOnly> MovableHolidays =
     [
@@ -27,7 +27,28 @@ public static class LeaveRules
         // 2027
         new(2027, 3, 9), new(2027, 3, 10), new(2027, 3, 11),
         new(2027, 5, 16), new(2027, 5, 17), new(2027, 5, 18), new(2027, 5, 19),
+        // 2028
+        new(2028, 2, 26), new(2028, 2, 27), new(2028, 2, 28),
+        new(2028, 5, 5), new(2028, 5, 6), new(2028, 5, 7), new(2028, 5, 8),
+        // 2029
+        new(2029, 2, 14), new(2029, 2, 15), new(2029, 2, 16),
+        new(2029, 4, 24), new(2029, 4, 25), new(2029, 4, 26), new(2029, 4, 27),
+        // 2030
+        new(2030, 2, 4), new(2030, 2, 5), new(2030, 2, 6),
+        new(2030, 4, 13), new(2030, 4, 14), new(2030, 4, 15), new(2030, 4, 16),
+        // 2031
+        new(2031, 1, 24), new(2031, 1, 25), new(2031, 1, 26),
+        new(2031, 4, 2), new(2031, 4, 3), new(2031, 4, 4), new(2031, 4, 5),
+        // 2032
+        new(2032, 1, 14), new(2032, 1, 15), new(2032, 1, 16),
+        new(2032, 3, 22), new(2032, 3, 23), new(2032, 3, 24), new(2032, 3, 25),
+        // 2033
+        new(2033, 1, 2), new(2033, 1, 3), new(2033, 1, 4), new(2033, 12, 23), new(2033, 12, 24), new(2033, 12, 25),
+        new(2033, 3, 11), new(2033, 3, 12), new(2033, 3, 13), new(2033, 3, 14),
     ];
+
+    /// <summary>Dini bayram tarihleri bu yılın sonuna kadar tanımlıdır; sonrası için iş günü hesaplanamaz.</summary>
+    public const int LastHolidayYear = 2033;
 
     public static bool IsHoliday(DateOnly d) => FixedHolidays.Contains((d.Month, d.Day)) || MovableHolidays.Contains(d);
 
