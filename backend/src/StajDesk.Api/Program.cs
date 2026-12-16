@@ -284,10 +284,11 @@ if (config.GetValue("Swagger:Enabled", false))
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
 
+// Uç anonimdir: hata metni (Description) sunucu adresi gibi iç ayrıntı taşıyabileceği için yanıta yazılmaz; ayrıntı günlüktedir.
 static Task WriteHealth(HttpContext ctx, HealthReport report) => ctx.Response.WriteAsJsonAsync(new
 {
     status = report.Status.ToString(),
-    checks = report.Entries.Select(e => new { name = e.Key, status = e.Value.Status.ToString(), e.Value.Description, ms = e.Value.Duration.TotalMilliseconds }),
+    checks = report.Entries.Select(e => new { name = e.Key, status = e.Value.Status.ToString(), ms = e.Value.Duration.TotalMilliseconds }),
 });
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false, ResponseWriter = WriteHealth });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready"), ResponseWriter = WriteHealth });
