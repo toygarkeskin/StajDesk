@@ -83,7 +83,8 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
             throw new ValidationAppException(errors);
 
         var (summary, amount) = BuildSummary(form, data);
-        // Türe özgü kurallar (izin, limit, ciro, vardiya …) ilgili işleyicide
+        // Türe özgü kurallar (izin, limit, ciro, vardiya …) ilgili işleyicide. Denetim ile kayıt arasında ikinci bir başvuru araya girmesin.
+        using var gate = form.Kind == FormKinds.Standard ? null : await KeyedLock.AcquireAsync($"submit:{form.Kind}", ct);
         summary = await kinds.For(form.Kind).ValidateAsync(new FormSubmitContext(form, data, amount, me), ct) ?? summary;
 
         var s = new FormSubmission

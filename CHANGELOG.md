@@ -12,6 +12,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Düzeltildi
 
+- Dini bayram tatilleri 2033 sonuna kadar tanımlı (Diyanet listesi); izin en fazla bir yıl sürebiliyor ve 2033 sonrasına alınamıyor.
+- Aynı anda gelen iki istek artık çakışan izin, çift ciro, fazla lisans kurulumu, çakışan nöbet ya da fazla cihaz oluşturamıyor (tek API kopyasında).
+- Çıkışta, tarayıcıda şifreli mesaj varsa "ortak bilgisayar mı?" diye soruluyor; istenirse cihaz ve mesaj geçmişi siliniyor.
+- İkon paketi küçüldü (732 KB yerine yaklaşık 49 KB); sayfa daha hızlı açılıyor.
 - Onay beklerken formun adımları kısaltılırsa onay/ret artık sunucu hatası vermiyor.
 - Departman çalışanı, göremediği başvuruyu tamamlayamıyor (önceden işlem kaydedilip "yetkiniz yok" dönüyordu).
 - Yanıt alınmış ankette soru tipi değiştirilemiyor; aynı kimlikli sorular ayrı kimlik alıyor (sonuç ekranı bozulabiliyordu).

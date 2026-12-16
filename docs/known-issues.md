@@ -39,4 +39,4 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 | O-07 | P3 | `LICENSE` yok. | Lisans hakkı deponun sahibinin kararıdır; eklenmedi. |
 | O-08 | P3 | Teknik belgeler Türkçe. | Mevcut dil korunarak tutarlılık tercih edildi; İngilizceye çeviri ayrı bir iş. |
 | O-09 | P2 | **Giderildi (16 Aralık):** boş canlı veritabanı demo kullanıcılarıyla doluyordu. Canlı katmanda demo verisi kapalı; `ADMIN_EMAIL` ile tek yönetici açılır. | Testler: `BootstrapSeedTests`. |
-| O-10 | P3 | Aynı mağaza ve gün için aynı anda gelen iki ciro bildirimi ikisi de kabul edilebilir. | Veritabanı kısıtı (migration) gerekir. |
+| O-10 | P3 | **Giderildi (16 Aralık):** aynı mağaza ve gün için eşzamanlı iki ciro bildirimi kabul edilebiliyordu. Süreç içi kilitle sıraya alındı; birden fazla API kopyasında veritabanı kısıtı hâlâ gerekir (bkz. O-06). | `KeyedLock`, `SmallFixTests`. |

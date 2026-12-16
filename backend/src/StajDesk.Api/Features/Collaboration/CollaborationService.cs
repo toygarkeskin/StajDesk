@@ -500,6 +500,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
 
     public async Task<OnCallDto> AddOnCallAsync(SaveOnCallRequest req, CancellationToken ct)
     {
+        using var gate = await KeyedLock.AcquireAsync("oncall", ct);
         if (await db.OnCallShifts.AnyAsync(s => s.Team == req.Team && s.StartsAt < req.EndsAt.ToUniversalTime() && s.EndsAt > req.StartsAt.ToUniversalTime(), ct))
             throw AppException.Conflict("Bu ekip için seçilen aralıkta başka bir nöbet tanımlı.");
         var s = new OnCallShift { UserId = req.UserId, Team = req.Team.Trim(), StartsAt = req.StartsAt.ToUniversalTime(), EndsAt = req.EndsAt.ToUniversalTime(), Note = req.Note?.Trim() };

@@ -127,6 +127,7 @@ public class InventoryService(AppDbContext db, IEventBus events, TimeProvider cl
 
     public async Task<LicenseDto> SaveLicenseAsync(int? id, SaveLicenseRequest req, CancellationToken ct)
     {
+        using var gate = id is null ? null : await KeyedLock.AcquireAsync($"license:{id}", ct);
         SoftwareLicense l;
         if (id is { } e) l = await db.SoftwareLicenses.FirstOrDefaultAsync(x => x.Id == e, ct) ?? throw AppException.NotFound("Lisans");
         else db.SoftwareLicenses.Add(l = new SoftwareLicense { Name = req.Name });
@@ -139,6 +140,7 @@ public class InventoryService(AppDbContext db, IEventBus events, TimeProvider cl
 
     public async Task InstallAsync(int licenseId, int assetId, CancellationToken ct)
     {
+        using var gate = await KeyedLock.AcquireAsync($"license:{licenseId}", ct);
         var l = await db.SoftwareLicenses.Include(x => x.Installations).FirstOrDefaultAsync(x => x.Id == licenseId, ct) ?? throw AppException.NotFound("Lisans");
         if (l.Installations.Any(i => i.AssetId == assetId)) throw AppException.Conflict("Bu yazılım cihazda zaten kurulu.");
         if (l.Installations.Count >= l.Seats) throw AppException.BadRequest("Lisans adedi doldu. Yeni kurulum için lisans artırınız.");

@@ -9,6 +9,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { api } from '@/lib/api'
 import { fmt, roleLabel } from '@/lib/format'
 import { DynamicIcon } from '@/lib/icon'
+import { forgetLocalDevice, hasLocalDevice } from '@/lib/e2ee/logout'
 import { showRealtimeToast, usePollInterval, useRealtime, type RealtimeNotification } from '@/lib/realtime'
 import type { AppEntry, DirectoryEntry, NotificationItem, Paged } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -16,7 +17,7 @@ import { useAuth, useCan } from '@/store/auth'
 import { APP_VERSION, withV } from '@/lib/version'
 import { useUi } from '@/store/ui'
 import { UpdateBanner } from './UpdateBanner'
-import { Avatar, Spinner } from './ui'
+import { Avatar, Modal, Spinner } from './ui'
 import { useEscape } from './useEscape'
 
 export function Logo({ compact, light }: { compact?: boolean; light?: boolean }) {
@@ -274,7 +275,14 @@ function UserMenu() {
     document.addEventListener('mousedown', h)
     return () => document.removeEventListener('mousedown', h)
   }, [])
-  const logout = async () => {
+  const [askWipe, setAskWipe] = useState(false)
+  const startLogout = async () => {
+    setOpen(false)
+    if (await hasLocalDevice(user.id)) setAskWipe(true)
+    else await logout(false)
+  }
+  const logout = async (wipe: boolean) => {
+    if (wipe) await forgetLocalDevice(user.id)
     await api.post('/auth/logout').catch(() => {})
     qc.clear()
     useAuth.getState().clear()
@@ -302,9 +310,16 @@ function UserMenu() {
           <Link to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-ink-50 dark:hover:bg-white/5"><UserCog className="h-4 w-4 text-ink-400" /> Profilim</Link>
           <Link to="/profile?tab=security" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-ink-50 dark:hover:bg-white/5"><ShieldCheck className="h-4 w-4 text-ink-400" /> Parola ve güvenlik</Link>
           <Link to="/releases" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-ink-50 dark:hover:bg-white/5"><History className="h-4 w-4 text-ink-400" /> Sürüm geçmişi</Link>
-          <button onClick={logout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10"><LogOut className="h-4 w-4" /> Çıkış yap</button>
+          <button onClick={startLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10"><LogOut className="h-4 w-4" /> Çıkış yap</button>
         </div>
       )}
+      <Modal open={askWipe} onClose={() => setAskWipe(false)} title="Ortak bilgisayar mı?" size="sm"
+        footer={<>
+          <button className="btn-secondary" onClick={() => logout(false)}>Hayır, mesajlar kalsın</button>
+          <button className="btn-primary" onClick={() => logout(true)}>Evet, sil ve çık</button>
+        </>}>
+        <p className="text-sm muted">Bu tarayıcıda şifreli mesaj geçmişiniz duruyor. Silerseniz bu cihazdaki eski mesajlar geri getirilemez.</p>
+      </Modal>
     </div>
   )
 }

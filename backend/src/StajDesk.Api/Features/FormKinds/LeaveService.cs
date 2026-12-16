@@ -96,6 +96,8 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         var type = LeaveRules.Parse(data.GetValueOrDefault("leaveType") as string) ?? throw AppException.BadRequest("Geçersiz izin türü.");
         if (end < start) throw new ValidationAppException(new() { ["endDate"] = ["Bitiş tarihi başlangıçtan önce olamaz."] });
         if (start < BusinessTime.DateOf(Now).AddDays(-30)) throw new ValidationAppException(new() { ["startDate"] = ["30 günden eski tarihli izin girilemez."] });
+        if (end.Year > LeaveRules.LastHolidayYear || end > start.AddYears(1))
+            throw new ValidationAppException(new() { ["endDate"] = [$"İzin en fazla bir yıl sürebilir ve en geç {LeaveRules.LastHolidayYear} yılında bitmelidir."] });
         var days = LeaveRules.WorkingDays(start, end);
         if (days == 0) throw new ValidationAppException(new() { ["endDate"] = ["Seçilen aralıkta iş günü bulunmuyor (hafta sonu / resmî tatil)."] });
 
