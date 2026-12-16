@@ -314,7 +314,9 @@ if (!config.GetValue<bool>("SkipMigrations"))
     await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync(new SeedOptions(
         config["Seed:DefaultPassword"] ?? throw new InvalidOperationException("Seed:DefaultPassword tanımlı değil (ortam değişkeni Seed__DefaultPassword)."),
         storage.Root,
-        config["Seed:OrganizationFile"]));
+        config["Seed:OrganizationFile"],
+        config.GetValue("Seed:DemoData", true),
+        config["Seed:AdminEmail"]));
     // Şifrelemeden önce yazılmış düz kayıtları ve eski anahtar sürümlerini geçerli anahtarla yeniden şifrele
     await scope.ServiceProvider.GetRequiredService<FieldEncryptionMigrator>().RunAsync();
     // Eski (anahtarsız) anket yanıtlayan özetlerini gizli anahtarlı biçime çevir; başarısız olursa açılışı engelleme, bir sonrakinde tekrar denenir

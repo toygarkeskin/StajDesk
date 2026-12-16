@@ -11,9 +11,10 @@ using StajDesk.Infrastructure.Data;
 namespace StajDesk.Infrastructure.Seed;
 
 /// <param name="OrganizationFile">İsteğe bağlı gerçek organizasyon dosyası (depoya girmez). Yoksa gömülü anonim örnek kullanılır.</param>
-public record SeedOptions(string DefaultPassword, string UploadRoot, string? OrganizationFile = null);
+/// <param name="DemoData">Kapalıysa (canlı) demo hesap ve kayıt üretilmez; yalnızca roller, departmanlar, formlar ve <paramref name="AdminEmail"/> yöneticisi oluşturulur.</param>
+public record SeedOptions(string DefaultPassword, string UploadRoot, string? OrganizationFile = null, bool DemoData = true, string? AdminEmail = null);
 
-/// <summary>Boş veritabanını tüm modülleri gösteren tutarlı demo verisiyle doldurur.</summary>
+/// <summary>Boş veritabanını doldurur: geliştirmede tutarlı demo verisiyle, canlıda tek yöneticiyle.</summary>
 public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbSeeder> logger)
 {
     private readonly Random _rnd = new(2026);
@@ -32,6 +33,11 @@ public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbS
             return;
         }
         logger.LogInformation("Boş veritabanı: başlangıç verisi oluşturuluyor");
+        if (!options.DemoData)
+        {
+            await BootstrapAsync(options, ct);
+            return;
+        }
 
         var org = LoadOrganization(options.OrganizationFile);
         var depts = await SeedOrganization(org, ct);
@@ -48,6 +54,31 @@ public class DbSeeder(AppDbContext db, IPasswordHasher<User> hasher, ILogger<DbS
         await SeedContent(depts, people, ct);
         await SeedOperations(depts, people, options.UploadRoot, ct);
         logger.LogInformation("Başlangıç verisi hazır: {Users} kullanıcı, {Depts} departman, {Forms} form", people.All.Count, depts.Count, forms.Count);
+    }
+
+    /// <summary>
+    /// Canlı kurulum: tek hesap, ayarda verilen ilk yöneticidir ve ilk girişte parolasını değiştirmek zorundadır.
+    /// Organizasyon dosyası yoksa örnek veriden yalnızca merkez birimleri alınır (örnek mağaza adları kurgusaldır).
+    /// </summary>
+    private async Task BootstrapAsync(SeedOptions options, CancellationToken ct)
+    {
+        var email = options.AdminEmail?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(email) || !email.Contains('@'))
+            throw new InvalidOperationException("Demo verisi kapalıyken ilk yöneticinin e-postası gerekir: ADMIN_EMAIL (Seed__AdminEmail).");
+
+        var org = LoadOrganization(options.OrganizationFile);
+        if (string.IsNullOrWhiteSpace(options.OrganizationFile) || !File.Exists(options.OrganizationFile))
+            org = org with { Departments = org.Departments.Where(d => d.Type == nameof(DepartmentType.HeadOffice)).ToList() };
+        var depts = await SeedOrganization(org, ct);
+        var roles = await SeedRoles(ct);
+
+        var admin = new User { FirstName = "Sistem", LastName = "Yöneticisi", Email = email, MustChangePassword = true };
+        admin.PasswordHash = hasher.HashPassword(admin, options.DefaultPassword);
+        foreach (var code in new[] { RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.Employee })
+            admin.Roles.Add(new UserRole { Role = roles[code] });
+        db.Users.Add(admin);
+        var forms = await SeedForms(depts, ct); // yöneticiyi de kaydeder
+        logger.LogInformation("İlk yönetici oluşturuldu; {Depts} departman, {Forms} form", depts.Count, forms.Count);
     }
 
     /// <summary>

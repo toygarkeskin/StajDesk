@@ -36,6 +36,7 @@ yönlendirme ve HSTS otomatiktir; elle sertifika kopyalamazsınız.
    SMTP_USER=portal@sirket.com
    SMTP_PASSWORD=...
    DEV_MAILBOX_URL=
+   ADMIN_EMAIL=yonetici@sirket.com
    ```
 
 4. Başlatın:
@@ -45,6 +46,13 @@ yönlendirme ve HSTS otomatiktir; elle sertifika kopyalamazsınız.
    ```
 
 Eksik bir ayar varsa compose başlamadan durur ve hangi değerin eksik olduğunu söyler.
+
+### İlk yönetici
+
+Boş canlı veritabanında demo hesap oluşturulmaz. Yalnızca roller, departmanlar, formlar ve `ADMIN_EMAIL`
+adresli tek yönetici açılır. Geçici parolası `.env` içindeki `SEED_DEFAULT_PASSWORD` değeridir; ilk girişte
+(e-postaya gelen kodla birlikte) değiştirmeniz istenir. `ADMIN_EMAIL` boşsa API açılmaz ve günlükte nedenini yazar.
+Organizasyon dosyası verilmezse yalnızca merkez birimleri oluşturulur.
 
 ## Yönetim arayüzlerine erişim
 
@@ -69,7 +77,7 @@ DOMAIN=localhost ACME_EMAIL=deneme@example.com SMTP_HOST=mailpit \
 
 - [ ] `node scripts/setup-secrets.mjs` ile üretilmiş, kimseyle paylaşılmamış gizli değerler
 - [ ] Gerçek SMTP sunucusu tanımlı, `DEV_MAILBOX_URL` boş
-- [ ] Demo hesapları silindi ya da parolaları değiştirildi; gerçek kurum verisi `backend/seed-private/` ile yüklendi
+- [ ] İlk yönetici geçici parolasını değiştirdi (eski kurulumdan kalan demo hesapları varsa silindi); gerçek kurum verisi `backend/seed-private/` ile yüklendi
 - [ ] `.env` (özellikle `ENCRYPTION_KEY_1`) veritabanı yedeğinden ayrı, güvenli bir yere kaydedildi
 - [ ] [Yedekleme](backup.md) zamanlandı ve bir kez geri yükleme denendi
 - [ ] `DOMAIN` kalıcı adres: Passkey'ler alan adına bağlıdır, adres değişirse kullanıcıların yeniden kaydetmesi gerekir

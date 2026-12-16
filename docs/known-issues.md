@@ -38,5 +38,5 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 | O-06 | P3 | Birden fazla API kopyası aynı outbox olayını iki kez yayınlayabilir (tüketici uygulama içi bildirimde yinelemeyi eler, e-posta elenmez). | Tek API kopyasıyla sorun yok; ölçeklemeden önce satır kilidi gerekir. |
 | O-07 | P3 | `LICENSE` yok. | Lisans hakkı deponun sahibinin kararıdır; eklenmedi. |
 | O-08 | P3 | Teknik belgeler Türkçe. | Mevcut dil korunarak tutarlılık tercih edildi; İngilizceye çeviri ayrı bir iş. |
-| O-09 | P2 | Boş **canlı** veritabanı da demo kullanıcılarıyla (hepsi aynı seed parolasıyla) doldurulur ve giriş ekranı demo e-postalarını listeler; canlıya alma rehberi bu hesapları silmeyi ister. | İlk yönetici kurulumu tasarımı ve ürün kararı gerekir. |
+| O-09 | P2 | **Giderildi (16 Aralık):** boş canlı veritabanı demo kullanıcılarıyla doluyordu. Canlı katmanda demo verisi kapalı; `ADMIN_EMAIL` ile tek yönetici açılır. | Testler: `BootstrapSeedTests`. |
 | O-10 | P3 | Aynı mağaza ve gün için aynı anda gelen iki ciro bildirimi ikisi de kabul edilebilir. | Veritabanı kısıtı (migration) gerekir. |

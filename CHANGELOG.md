@@ -18,6 +18,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Güvenlik
 
+- Boş canlı veritabanı artık demo hesap üretmiyor; `ADMIN_EMAIL` ile tek yönetici açılıyor ve ilk girişte parola değiştiriliyor. Giriş ekranı demo listesini canlıda göstermiyor.
 - Kullanıcı yönetimi yetkisi (IT) artık kendi rollerini değiştiremez; İK, CEO ve Genel Müdür gibi hassas yetkili hesapları yönetemez ve bu rolleri atayamaz (Super Admin / Admin yapar).
 - Departman müdürü onay adımı olmayan (ya da yalnızca "formdaki kişi" adımlı) form kaydedemez; bu tür form başvuruyu anında onaylıyordu. Sistem yöneticisi tanımlayabilir.
 - Giriş istemeyen sağlık uçları (`/health/ready`) artık hata metni döndürmez; yalnızca bileşen adı, durumu ve süresi.
