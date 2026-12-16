@@ -10,6 +10,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - Kendi kendine kayıt (`POST /api/auth/register`, `/register` sayfası). Yalnızca izinli e-posta alan adından ve Çalışan rolüyle; canlı katmanda kapalı.
 - `GET /api/stats`: duruma göre talep sayıları, 60 saniye önbellekli.
 
+### Düzeltildi
+
+- Onay beklerken formun adımları kısaltılırsa onay/ret artık sunucu hatası vermiyor.
+- Departman çalışanı, göremediği başvuruyu tamamlayamıyor (önceden işlem kaydedilip "yetkiniz yok" dönüyordu).
+- Yanıt alınmış ankette soru tipi değiştirilemiyor; aynı kimlikli sorular ayrı kimlik alıyor (sonuç ekranı bozulabiliyordu).
+
 ### Güvenlik
 
 - Kullanıcı yönetimi yetkisi (IT) artık kendi rollerini değiştiremez; İK, CEO ve Genel Müdür gibi hassas yetkili hesapları yönetemez ve bu rolleri atayamaz (Super Admin / Admin yapar).
