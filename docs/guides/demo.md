@@ -11,7 +11,7 @@ http://localhost:8126 (Mailpit) bir sekmede açık dursun. Parola `.env` içinde
 - http://localhost:3100 → banner'lar, **gerçek** TCMB kurları ve gram altın, hava durumu.
 - **Portala Git** → `calisan@devoplus.local` ile giriş. Parolanın ardından kod ekranı açılır; kodu
   Mailpit'ten alın. Kodun kendisinin hiçbir API yanıtında dönmediğini söyleyin.
-- Kayıt bağlantısı yoktur: hesabı yalnızca İK talep eder, IT onaylar.
+- Kurumsal hesabı İK talep eder, IT onaylar; geçici parola ekranda görünür ve Mailpit'e e-posta olarak düşer. Geliştirme kurulumunda ayrıca "Kayıt olun" bağlantısı açıktır; canlıda kapalıdır.
 
 ## 2. Destek talebi ve anlık bildirim (3 dk)
 
