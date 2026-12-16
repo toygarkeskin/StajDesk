@@ -18,7 +18,7 @@ export function MoverModal({ name, preview: p, pending, onCancel, onConfirm }: {
       <div className="space-y-4 text-sm">
         <p>Eski departmana bağlı yetkiler yeni departmana taşınmaz. Kaydetmeden önce sonuçları gözden geçirin.</p>
         {p.rolesToRemove.length > 0 && (
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/30 dark:bg-amber-400/10">
+          <div className="rounded-2xl border-l-4 border-amber bg-amber/12 p-3">
             <p className="mb-1 font-medium">Kaldırılacak roller</p>
             <p>{p.rolesToRemove.map((r) => roleLabel[r] ?? r).join(', ')}</p>
             <p className="mt-1 muted">Gerekirse yeni departmanda “Roller ve yetki” sekmesinden yeniden atayabilirsiniz. Çalışan ve kurum geneli roller değişmez.</p>
@@ -26,7 +26,7 @@ export function MoverModal({ name, preview: p, pending, onCancel, onConfirm }: {
         )}
         {need && (
           <>
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/30 dark:bg-amber-400/10">
+            <div className="rounded-2xl border-l-4 border-amber bg-amber/12 p-3">
               <p className="mb-1 font-medium">Devredilecek sorumluluklar</p>
               <ul className="space-y-1">
                 {p.managedDepartments > 0 && <li className="flex justify-between"><span>Eski departmanın müdürlüğü</span><b>{p.managedDepartments}</b></li>}

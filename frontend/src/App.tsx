@@ -4,6 +4,7 @@ import { Guard, Logo, PortalLayout } from './components/layout'
 import { Spinner } from './components/ui'
 import { refreshSession } from './lib/api'
 import { useAuth } from './store/auth'
+import { useScrollReveal } from './lib/motion'
 
 const Landing = lazy(() => import('./pages/public/Landing'))
 const Login = lazy(() => import('./pages/auth/Login'))
@@ -55,7 +56,7 @@ const CacheAdmin = lazy(() => import('./pages/system/CacheAdmin'))
 function FullScreenLoader() {
   return (
     <div className="grid min-h-screen place-items-center">
-      <div className="flex flex-col items-center gap-4"><Logo /><Spinner className="h-5 w-5 text-brand-500" /></div>
+      <div className="flex animate-in flex-col items-center gap-5"><Logo /><Spinner className="h-6 w-6 text-primary" /></div>
     </div>
   )
 }
@@ -68,7 +69,7 @@ function ScrollToTop() {
 }
 
 function PageLoader() {
-  return <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-5 w-5 text-brand-500" /></div>
+  return <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-6 w-6 text-primary" /></div>
 }
 
 /** Oturum yoksa giriş sayfasına; ilk girişte parola belirlenmemişse parola sayfasına yönlendirir. */
@@ -86,6 +87,7 @@ const g = (perms: string[], el: ReactNode) => <Guard perms={perms}>{el}</Guard>
 
 export default function App() {
   const done = useAuth((s) => s.done)
+  useScrollReveal()
   // Uygulama açılışında httpOnly refresh çereziyle oturumu sessizce geri yükle
   useEffect(() => {
     refreshSession().finally(done)
@@ -153,7 +155,7 @@ function PortalRoutes() {
         <Route path="admin/audit" element={g(['audit.view'], <Audit />)} />
         <Route path="system" element={g(['system.manage'], <SystemHealth />)} />
         <Route path="system/cache" element={g(['system.manage'], <CacheAdmin />)} />
-        <Route path="*" element={<div className="card mx-auto mt-10 max-w-md p-8 text-center"><h2 className="text-lg font-semibold">Sayfa bulunamadı</h2><p className="mt-1 text-sm muted">Aradığınız sayfa taşınmış veya kaldırılmış olabilir.</p></div>} />
+        <Route path="*" element={<div className="card-tint mx-auto mt-10 max-w-md p-10 text-center"><div aria-hidden className="font-display text-7xl font-bold text-primary">404</div><h2 className="mt-2 text-xl font-bold">Sayfa bulunamadı</h2><p className="mt-1 text-sm muted">Aradığınız sayfa taşınmış veya kaldırılmış olabilir.</p></div>} />
       </Routes>
     )
   }

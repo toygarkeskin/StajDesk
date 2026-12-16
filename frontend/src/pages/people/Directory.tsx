@@ -63,22 +63,22 @@ export default function Directory() {
 
   return (
     <div>
-      <PageHeader title="Çalışan Rehberi" description="İş iletişim bilgileri. Kişisel veriler (doğum yılı, adres vb.) gösterilmez." />
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row">
-        <SearchInput className="sm:w-96" value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Ad, unvan, departman veya e-posta…" />
+      <PageHeader eyebrow="İnsanlar" title="Çalışan Rehberi" description="İş iletişim bilgileri. Kişisel veriler (doğum yılı, adres vb.) gösterilmez." />
+      <div className="card-flat mb-6 flex flex-col gap-2 p-3 sm:flex-row">
+        <SearchInput className="sm:flex-1" value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Ad, unvan, departman veya e-posta…" />
         <select className="input sm:w-72" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1) }} aria-label="Departman"><option value="">Tüm departmanlar</option><DepartmentOptions departments={departments.data} /></select>
       </div>
       <QueryState query={q} empty={(d) => d.items.length === 0 && <div className="card"><EmptyState title="Çalışan bulunamadı" /></div>}>
         {(d) => (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="stagger grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
               {d.items.map((p) => (
-                <button key={p.id} onClick={() => setSp({ u: p.id })} className="card flex items-center gap-3 p-4 text-left transition hover:shadow-pop">
-                  <Avatar name={p.fullName} size={44} userId={p.id} photoId={p.photoFileId} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold text-ink-900 dark:text-white">{p.fullName}</span>
+                <button key={p.id} onClick={() => setSp({ u: p.id })} data-reveal className="card card-hover group relative flex cursor-pointer flex-col items-center !rounded-[999px_999px_24px_24px] px-4 pt-5 pb-5 text-center">
+                  <span className="rounded-full p-1 ring-2 ring-line transition group-hover:ring-primary"><Avatar name={p.fullName} size={72} userId={p.id} photoId={p.photoFileId} /></span>
+                  <span className="mt-3 block w-full min-w-0">
+                    <span className="block truncate font-display font-semibold text-fg">{p.fullName}</span>
                     <span className="block truncate text-xs muted">{p.jobTitle}</span>
-                    <span className="mt-0.5 block truncate text-xs muted">{p.department?.name}</span>
+                    <span className="mt-2 inline-block max-w-full truncate rounded-full bg-canvas-2 px-3 py-1 text-[11px] font-semibold muted">{p.department?.name}</span>
                   </span>
                 </button>
               ))}
@@ -90,9 +90,9 @@ export default function Directory() {
       <Drawer open={!!person} onClose={() => setSp({})} title={person?.fullName ?? ''} subtitle={person?.jobTitle} width="max-w-md">
         {person && (
           <div>
-            <div className="flex flex-col items-center py-4 text-center"><Avatar name={person.fullName} size={80} userId={person.id} photoId={person.photoFileId} /><div className="mt-3 text-lg font-bold text-ink-900 dark:text-white">{person.fullName}</div><div className="text-sm muted">{person.jobTitle}</div>
+            <div className="card-tint flex flex-col items-center px-4 py-6 text-center"><Avatar name={person.fullName} size={80} userId={person.id} photoId={person.photoFileId} /><div className="mt-3 text-lg font-bold text-fg">{person.fullName}</div><div className="text-sm muted">{person.jobTitle}</div>
               {canManagePhoto && <PhotoActions person={person} />}</div>
-            <div className="mb-5 grid grid-cols-3 gap-2">
+            <div className="my-4 grid grid-cols-3 gap-2">
               <a href={`mailto:${person.email}`} className="btn-secondary flex-col gap-1 py-6 text-xs"><Mail className="h-4 w-4" />E-posta</a>
               {person.phone ? <a href={`tel:${person.phone.replace(/\s/g, '')}`} className="btn-secondary flex-col gap-1 py-6 text-xs"><Phone className="h-4 w-4" />Ara</a> : <span className="btn-secondary pointer-events-none flex-col gap-1 py-6 text-xs opacity-50"><Phone className="h-4 w-4" />Ara</span>}
               <Link to={`/messages?u=${person.id}`} className="btn-primary flex-col gap-1 py-6 text-xs"><MessageSquare className="h-4 w-4" />Mesaj</Link>

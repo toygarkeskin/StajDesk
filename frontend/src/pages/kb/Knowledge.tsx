@@ -9,6 +9,7 @@ import { fmt } from '@/lib/format'
 import { useCategories } from '@/lib/queries'
 import type { Article, ArticleListItem, Paged } from '@/lib/types'
 import { useCan } from '@/store/auth'
+import { cn } from '@/lib/utils'
 
 export function ArticleEditor({ article, open, onClose }: { article?: Article | null; open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
@@ -50,22 +51,31 @@ export default function Knowledge() {
 
   return (
     <div>
-      <PageHeader title="Bilgi Bankası & SSS" description="Sık karşılaşılan sorunların çözümleri ve kurum içi rehberler. Talep açmadan önce göz atın."
+      <PageHeader eyebrow="Kütüphane" title="Bilgi Bankası & SSS" description="Sık karşılaşılan sorunların çözümleri ve kurum içi rehberler. Talep açmadan önce göz atın."
         actions={can('kb.manage') && <button className="btn-primary" onClick={() => setEditor(true)}><Plus className="h-4 w-4" /> Makale yaz</button>} />
-      <Tabs className="mb-4" value={faq ? 'faq' : 'all'} onChange={(v) => { setSp(v === 'faq' ? { faq: '1' } : {}); setPage(1) }}
-        tabs={[{ value: 'all', label: <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4" /> Tüm makaleler</span> }, { value: 'faq', label: <span className="inline-flex items-center gap-2"><CircleHelp className="h-4 w-4" /> SSS</span> }]} />
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row">
-        <SearchInput className="sm:w-96" value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Ne arıyorsunuz? (VPN, şifre, yazıcı…)" />
-        <select className="input sm:w-56" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(1) }} aria-label="Kategori"><option value="">Tüm kategoriler</option>{categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      <div className="card-ink mb-6 px-5 py-8 sm:px-10 sm:py-10">
+        <div className="relative z-10 mx-auto max-w-2xl">
+          <h2 className="mb-4 text-center font-display text-2xl font-bold text-white sm:text-3xl">Nasıl yardımcı olabiliriz?</h2>
+          <SearchInput className="[&_input]:h-14 [&_input]:!rounded-full [&_input]:text-base" value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Ne arıyorsunuz? (VPN, şifre, yazıcı…)" />
+          <select className="sr-only" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(1) }} aria-label="Kategori"><option value="">Tüm kategoriler</option>{categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <div className="mt-4 flex flex-wrap justify-center gap-2" aria-hidden>
+            {[{ id: '', name: 'Tümü' }, ...(categories.data ?? [])].map((c) => (
+              <button key={c.id} type="button" tabIndex={-1} onClick={() => { setCategoryId(String(c.id)); setPage(1) }}
+                className={cn('cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors', categoryId === String(c.id) ? 'bg-amber text-[#17243b]' : 'bg-white/10 text-white/80 hover:bg-white/20')}>{c.name}</button>
+            ))}
+          </div>
+        </div>
       </div>
+      <Tabs className="mb-5" value={faq ? 'faq' : 'all'} onChange={(v) => { setSp(v === 'faq' ? { faq: '1' } : {}); setPage(1) }}
+        tabs={[{ value: 'all', label: <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4" /> Tüm makaleler</span> }, { value: 'faq', label: <span className="inline-flex items-center gap-2"><CircleHelp className="h-4 w-4" /> SSS</span> }]} />
       <QueryState query={q} empty={(d) => d.items.length === 0 && <div className="card"><EmptyState title="Makale bulunamadı" description="Aradığınızı bulamadıysanız destek talebi açabilirsiniz." action={<Link to="/tickets/new" className="btn-primary">Talep aç</Link>} /></div>}>
         {(d) => (
           <>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {d.items.map((a) => (
-                <Link key={a.id} to={`/kb/${a.id}`} className="card flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-pop">
+            <div className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {d.items.map((a, i) => (
+                <Link key={a.id} to={`/kb/${a.id}`} data-reveal className={cn('card card-hover flex flex-col border-t-4 p-5', i === 0 && page === 1 && 'md:col-span-2 md:p-8')} style={{ borderTopColor: a.categoryColor ?? 'var(--primary)' }}>
                   <div className="flex items-center justify-between gap-2">{a.categoryName && <ColorDot color={a.categoryColor ?? '#94a3b8'} label={a.categoryName} />}<div className="flex gap-1">{a.isFaq && <Badge tone="violet">SSS</Badge>}{!a.isPublished && <Badge tone="amber">Taslak</Badge>}</div></div>
-                  <h3 className="mt-3 font-semibold text-ink-900 dark:text-white">{a.title}</h3>
+                  <h3 className={cn('mt-3 font-display font-semibold text-fg', i === 0 && page === 1 && 'text-2xl')}>{a.title}</h3>
                   <p className="mt-1 line-clamp-2 flex-1 text-sm muted">{a.summary}</p>
                   <div className="mt-4 flex items-center gap-4 text-xs muted"><span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{a.views}</span><span className="inline-flex items-center gap-1"><ThumbsUp className="h-3.5 w-3.5" />{a.helpfulCount}</span><span className="ml-auto">{fmt.relative(a.updatedAt)}</span></div>
                 </Link>

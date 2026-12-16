@@ -34,7 +34,7 @@ export function DynamicForm({ fields, onSubmit, submitting, serverErrors, submit
           const e = err(f.key)
           const cls = cn('input', e && 'input-error')
           if (f.type === 'description')
-            return <div key={f.key} className="flex gap-2.5 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800 sm:col-span-2 dark:border-sky-400/20 dark:bg-sky-400/[0.06] dark:text-sky-200"><Info className="mt-0.5 h-4 w-4 shrink-0" />{f.label}</div>
+            return <div key={f.key} className="card-tint flex gap-2.5 p-3.5 text-sm sm:col-span-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{f.label}</div>
           return (
             <Field key={f.key} label={f.type === 'checkbox' ? undefined : f.label} required={f.required} error={e} help={f.helpText} className={wide ? 'sm:col-span-2' : undefined} htmlFor={`f-${f.key}`}>
               {f.type === 'textarea' && <textarea id={`f-${f.key}`} rows={4} className={cls} placeholder={f.placeholder ?? undefined} {...register(f.key)} />}
@@ -61,7 +61,7 @@ export function DynamicForm({ fields, onSubmit, submitting, serverErrors, submit
                         const on = sel.includes(o)
                         return (
                           <button type="button" key={o} aria-pressed={on} onClick={() => { field.onChange(on ? sel.filter((x) => x !== o) : [...sel, o]); field.onBlur() }}
-                            className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition', on ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200' : 'border-ink-200 hover:border-ink-300 dark:border-white/10')}>
+                            className={cn('cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all', on ? 'border-primary bg-primary text-on-primary' : 'border-line bg-field hover:border-primary/60')}>
                             {o}
                           </button>
                         )
@@ -72,7 +72,7 @@ export function DynamicForm({ fields, onSubmit, submitting, serverErrors, submit
               )}
               {f.type === 'checkbox' && (
                 <label className="flex cursor-pointer items-center gap-2.5 pt-6 text-sm">
-                  <input type="checkbox" className="h-4 w-4 rounded accent-brand-600" {...register(f.key)} /> {f.label}{f.required && <span className="text-brand-600">*</span>}
+                  <input type="checkbox" className="h-4 w-4 rounded" {...register(f.key)} /> {f.label}{f.required && <span className="text-danger-fg">*</span>}
                 </label>
               )}
               {f.type === 'user' && (
@@ -91,8 +91,8 @@ export function DynamicForm({ fields, onSubmit, submitting, serverErrors, submit
         })}
       </div>
       {extra?.(values)}
-      <div className="flex justify-end">
-        <button className="btn-primary" disabled={submitting}>{submitting ? <Spinner /> : <Send className="h-4 w-4" />} {submitLabel}</button>
+      <div className="flex justify-end border-t border-line pt-4">
+        <button className="btn-primary !h-12 w-full px-7 sm:w-auto" disabled={submitting}>{submitting ? <Spinner /> : <Send className="h-4 w-4" />} {submitLabel}</button>
       </div>
     </form>
   )

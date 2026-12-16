@@ -10,6 +10,7 @@ import { assetStatusMeta, assetTypeLabel, fmt, statusMeta } from '@/lib/format'
 import type { AssetDetail as A, AssetStatus } from '@/lib/types'
 import { useCan } from '@/store/auth'
 import { AssetDrawer } from './Inventory'
+import { AssetIcon } from '@/components/AssetIcon'
 
 export default function AssetDetail() {
   const { id } = useParams()
@@ -37,12 +38,15 @@ export default function AssetDetail() {
 
   return (
     <div>
-      <Link to="/inventory" className="mb-3 inline-flex items-center gap-1.5 text-sm muted hover:text-ink-900 dark:hover:text-white"><ArrowLeft className="h-4 w-4" /> Envanter</Link>
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2"><span className="text-sm font-semibold muted">{a.assetTag}</span><Badge tone={assetStatusMeta[a.status].tone} dot>{assetStatusMeta[a.status].label}</Badge></div>
-          <h1 className="mt-1 text-2xl font-bold">{a.name}</h1>
-          <p className="text-sm muted">{assetTypeLabel[a.type]} · {a.manufacturer} {a.model}</p>
+      <Link to="/inventory" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold muted hover:text-primary"><ArrowLeft className="h-3.5 w-3.5" /> Envanter</Link>
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="dot-grid grid h-20 w-20 shrink-0 place-items-center rounded-[26px_26px_26px_6px] bg-dock text-white/30"><AssetIcon type={a.type} className="h-9 w-9 text-[#898bff]" /></span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2"><span className="font-display text-sm font-bold text-primary">{a.assetTag}</span><Badge tone={assetStatusMeta[a.status].tone} dot>{assetStatusMeta[a.status].label}</Badge></div>
+            <h1 className="text-[28px] leading-tight font-bold">{a.name}</h1>
+            <p className="text-sm muted">{assetTypeLabel[a.type]} · {a.manufacturer} {a.model}</p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/tickets/new" className="btn-secondary"><LifeBuoy className="h-4 w-4" /> Arıza bildir</Link>
@@ -50,20 +54,20 @@ export default function AssetDetail() {
             ? <button className="btn-primary" onClick={() => setCheckin(true)}><ArrowDownToLine className="h-4 w-4" /> İade al</button>
             : <button className="btn-primary" disabled={a.status === 'Retired' || a.status === 'InRepair'} onClick={() => setCheckout(true)}><ArrowUpFromLine className="h-4 w-4" /> Zimmetle</button>)}
           {manage && <button className="btn-secondary" onClick={() => setEdit(true)}><Pencil className="h-4 w-4" /> Düzenle</button>}
-          {can('inventory.manage') && !a.assignedTo && <button className="btn-ghost text-red-600" aria-label="Sil" onClick={async () => (await confirm({ title: `${a.assetTag} silinsin mi?`, message: 'Varlık kaydı ve zimmet geçmişi kalıcı olarak silinecek.', danger: true, confirmText: 'Kalıcı olarak sil' })) && del.mutate()}><Trash2 className="h-4 w-4" /></button>}
+          {can('inventory.manage') && !a.assignedTo && <button className="btn-ghost btn-icon text-danger-fg" aria-label="Sil" onClick={async () => (await confirm({ title: `${a.assetTag} silinsin mi?`, message: 'Varlık kaydı ve zimmet geçmişi kalıcı olarak silinecek.', danger: true, confirmText: 'Kalıcı olarak sil' })) && del.mutate()}><Trash2 className="h-4 w-4" /></button>}
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
+        <div className="space-y-6 lg:order-2">
           <Card title="Zimmet ve iade geçmişi" bodyClass="">
             {assignments.length === 0 ? <EmptyState title="Bu varlık hiç zimmetlenmemiş" /> : (
-              <ol className="divide-y divide-ink-100 dark:divide-white/[0.05]">
+              <ol className="px-5 py-3">
                 {assignments.map((x) => (
-                  <li key={x.id} className="flex items-start gap-3 px-5 py-4">
+                  <li key={x.id} data-reveal className="relative flex items-start gap-3 pb-5 before:absolute before:top-9 before:bottom-1 before:left-[16px] before:w-0.5 before:bg-line last:pb-0 last:before:hidden">
                     <Avatar name={x.user.fullName} size={34} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><b className="text-ink-900 dark:text-white">{x.user.fullName}</b>{x.returnedAt ? <Badge>İade edildi</Badge> : <Badge tone="green">Aktif zimmet</Badge>}</div>
+                      <div className="flex flex-wrap items-center gap-2"><b>{x.user.fullName}</b>{x.returnedAt ? <Badge>İade edildi</Badge> : <Badge tone="green">Aktif zimmet</Badge>}</div>
                       <div className="mt-1 text-xs muted">Teslim: {fmt.dateTime(x.assignedAt)} · {x.assignedBy.fullName}</div>
                       {x.returnedAt && <div className="text-xs muted">İade: {fmt.dateTime(x.returnedAt)} · {x.returnedBy?.fullName} · Durum: {x.returnCondition ?? '—'}</div>}
                       {x.note && <p className="mt-1 text-xs">{x.note}</p>}
@@ -75,24 +79,24 @@ export default function AssetDetail() {
           </Card>
           <Card title="İlgili talepler" bodyClass="">
             {tickets.length === 0 ? <EmptyState title="Bu cihazla ilgili talep yok" /> : (
-              <ul className="divide-y divide-ink-100 dark:divide-white/[0.05]">
-                {tickets.map((t) => <li key={t.id}><Link to={`/tickets/${t.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-ink-50/70 dark:hover:bg-white/[0.02]"><span className="text-xs font-semibold muted">#{t.id}</span><span className="flex-1 truncate">{t.title}</span><Badge tone={statusMeta[t.status].tone}>{statusMeta[t.status].label}</Badge></Link></li>)}
+              <ul className="divide-y divide-line">
+                {tickets.map((t) => <li key={t.id}><Link to={`/tickets/${t.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-primary/7"><span className="text-xs font-semibold muted">#{t.id}</span><span className="flex-1 truncate">{t.title}</span><Badge tone={statusMeta[t.status].tone}>{statusMeta[t.status].label}</Badge></Link></li>)}
               </ul>
             )}
           </Card>
         </div>
-        <aside className="space-y-6">
+        <aside className="space-y-6 lg:order-1">
           <Card title="Bilgiler">
             <DefinitionList items={[
               { label: 'Zimmetli', value: a.assignedTo?.fullName ?? '—' }, { label: 'Birim', value: a.department?.name }, { label: 'Konum', value: a.location },
               { label: 'Seri no', value: a.serialNumber }, { label: 'Satın alma', value: fmt.date(a.purchaseDate) }, { label: 'Garanti bitişi', value: fmt.date(a.warrantyEndsAt) },
               { label: 'Maliyet', value: fmt.money(a.purchaseCost) }, { label: 'Açık talep', value: a.openTicketCount },
             ]} />
-            {a.notes && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">{a.notes}</p>}
+            {a.notes && <p className="mt-3 rounded-xl border-l-4 border-amber bg-amber/14 p-3 text-xs text-amber-fg">{a.notes}</p>}
           </Card>
           <Card title="Kurulu yazılımlar" bodyClass="">
             {software.length === 0 ? <EmptyState title="Kayıtlı yazılım yok" /> : (
-              <ul className="divide-y divide-ink-100 dark:divide-white/[0.05]">{software.map((s) => <li key={s.id} className="flex justify-between px-5 py-2.5 text-sm"><span>{s.name}</span><span className="text-xs muted">{s.version}</span></li>)}</ul>
+              <ul className="flex flex-wrap gap-2 px-5 py-3">{software.map((s) => <li key={s.id} className="flex items-center gap-2 rounded-full bg-canvas-2 py-1.5 pr-2 pl-3.5 text-sm font-semibold"><span>{s.name}</span><span className="rounded-full bg-surface px-2 text-xs muted">{s.version}</span></li>)}</ul>
             )}
           </Card>
         </aside>

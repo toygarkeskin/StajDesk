@@ -15,7 +15,7 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Api.Features;
 
 [Route("api/users")]
-public class UsersController(UserService users) : ApiController
+public class UsersController(UserService users, TempPasswordMailer mailer) : ApiController
 {
     [HasPermission(Permissions.UsersManage), HttpGet]
     public async Task<IActionResult> List([FromQuery] UserQuery q, CancellationToken ct) => Ok(await users.ListAsync(q, ct));
@@ -25,7 +25,12 @@ public class UsersController(UserService users) : ApiController
 
     /// <summary>Yeni hesap oluşturur; geçici parola yalnızca bu yanıtta bir kez gösterilir.</summary>
     [HasPermission(Permissions.UsersManage), HttpPost]
-    public async Task<IActionResult> Create(SaveUserRequest req, CancellationToken ct) => Created(await users.CreateAsync(req, Me, ct), "Hesap oluşturuldu.");
+    public async Task<IActionResult> Create(SaveUserRequest req, CancellationToken ct)
+    {
+        var r = await users.CreateAsync(req, Me, ct);
+        var sent = await mailer.SendAsync(r.User.FullName, r.User.FirstName, r.User.Email, r.TemporaryPassword, ct);
+        return Created(new { r.User, r.TemporaryPassword, emailSent = sent }, "Hesap oluşturuldu.");
+    }
 
     [HasPermission(Permissions.UsersManage), HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, SaveUserRequest req, CancellationToken ct) => Ok(await users.UpdateAsync(id, req, Me, ct), "Kullanıcı güncellendi.");
@@ -48,5 +53,11 @@ public class UsersController(UserService users) : ApiController
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct) => Ok(await users.ActivateAsync(id, Me, ct), "Hesap etkinleştirildi.");
 
     [HasPermission(Permissions.UsersManage), HttpPost("{id:guid}/reset-password")]
-    public async Task<IActionResult> ResetPassword(Guid id, CancellationToken ct) => Ok(new { temporaryPassword = await users.ResetPasswordAsync(id, Me, ct) }, "Geçici parola oluşturuldu.");
+    public async Task<IActionResult> ResetPassword(Guid id, CancellationToken ct)
+    {
+        var temporaryPassword = await users.ResetPasswordAsync(id, Me, ct);
+        var u = await users.GetAsync(id, ct);
+        var sent = await mailer.SendAsync(u.FullName, u.FirstName, u.Email, temporaryPassword, ct);
+        return Ok(new { temporaryPassword, emailSent = sent }, "Geçici parola oluşturuldu.");
+    }
 }

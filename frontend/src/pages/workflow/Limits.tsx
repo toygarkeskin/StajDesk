@@ -20,14 +20,14 @@ export default function Limits() {
   })
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Limitler" description="Avans ve masraf başvurularında sunucu tarafında otomatik uygulanan üst limitler." />
+      <PageHeader eyebrow="Süreç kuralları" title="Limitler" description="Avans ve masraf başvurularında sunucu tarafında otomatik uygulanan üst limitler." />
       <QueryState query={q}>
         {(list) => (
           <div className="grid gap-4 sm:grid-cols-2">
             {list.map((l) => (
-              <Card key={l.id} title={<span className="inline-flex items-center gap-2"><Gauge className="h-4 w-4 text-brand-600" />{l.kind === 'advance' ? 'Avans' : 'Masraf'}</span>}>
+              <Card key={l.id} className="card-hover !rounded-[28px_28px_28px_8px]" title={<span className="inline-flex items-center gap-2"><Gauge className="h-4 w-4 text-primary" />{l.kind === 'advance' ? 'Avans' : 'Masraf'}</span>}>
                 <div className="text-sm muted">{l.label}</div>
-                <div className="mt-1 font-display text-3xl font-bold text-ink-900 dark:text-white">{fmt.money(l.maxAmount, l.currency)}</div>
+                <div className="mt-2 font-display text-4xl font-bold break-words">{fmt.money(l.maxAmount, l.currency)}</div>
                 {can('limits.manage') && (
                   <div className="mt-4 flex gap-2">
                     <input type="number" className="input" placeholder="Yeni limit" value={edit[l.id] ?? ''} onChange={(e) => setEdit({ ...edit, [l.id]: e.target.value })} aria-label="Yeni limit" />

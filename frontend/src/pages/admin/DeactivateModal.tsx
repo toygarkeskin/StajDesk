@@ -32,13 +32,13 @@ export function DeactivateModal({ userId, name, onClose, onDone }: { userId: str
   return (
     <Modal open onClose={onClose} title={`${name} hesabını devre dışı bırak`} size="md"
       footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button>
-        <button className="btn-primary bg-red-600 hover:bg-red-700" disabled={!ready || go.isPending} onClick={() => go.mutate()}>{go.isPending && <Spinner />} Devre dışı bırak</button></>}>
+        <button className="btn-danger" disabled={!ready || go.isPending} onClick={() => go.mutate()}>{go.isPending && <Spinner />} Devre dışı bırak</button></>}>
       <p className="text-sm">Kullanıcı sisteme giriş yapamayacak; açık oturumları, passkey kayıtları ve şifreli mesaj cihazları kapatılacak.</p>
       <QueryState query={preview}>
         {(p) => (
           <div className="mt-4 space-y-4">
             {needSuccessor ? (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-400/30 dark:bg-amber-400/10">
+              <div className="rounded-2xl border-l-4 border-amber bg-amber/12 p-3 text-sm">
                 <p className="mb-2 font-medium">Devredilecek kayıtlar</p>
                 <ul className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
                   {ROWS.filter(([k]) => p[k] > 0).map(([k, label]) => <li key={k} className="flex justify-between gap-2"><span>{label}</span><b>{p[k]}</b></li>)}

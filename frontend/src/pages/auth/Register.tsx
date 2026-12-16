@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { Logo } from '@/components/layout'
-import { Field, Spinner } from '@/components/ui'
+import { AuthShell } from './AuthShell'
+import { Alert, Field, Spinner } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -39,22 +40,20 @@ export default function Register() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col justify-center px-5 py-10">
-      <div className="mx-auto w-full max-w-sm">
-        <Link to="/login" className="mb-8 inline-flex items-center gap-1.5 text-sm muted hover:text-ink-900 dark:hover:text-white"><ArrowLeft className="h-4 w-4" /> Girişe dön</Link>
-        <div><Logo /></div>
-        <h1 className="mt-6 text-2xl font-bold">Kayıt ol</h1>
+    <AuthShell headline={<>Ekibe<br />dijital <span className="text-[#53d9bd]">adım.</span></>} lead="Kurumsal e-posta adresinizle hesabınızı açın; talepleriniz, onaylarınız ve ekibiniz tek alanda.">
+        <Link to="/login" className="group mb-8 inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-4 pl-3 text-xs font-semibold muted hover:border-primary hover:text-primary"><ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" /> Girişe dön</Link>
+        <div className="lg:hidden"><Logo /></div>
+        <h2 className="mt-6 text-[34px] leading-tight font-bold">Kayıt ol</h2>
         <p className="mt-1 text-sm muted">Kurumsal e-posta adresinizle hesap açın.</p>
         <form className="mt-8 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
-          {formError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">{formError}</div>}
+          {formError && <Alert>{formError}</Alert>}
           {fields.map(([name, label, type, autoComplete]) => (
             <Field key={name} label={label} error={errors[name]?.message} htmlFor={name}>
-              <input id={name} type={type} autoComplete={autoComplete} className={cn('input h-10', errors[name] && 'input-error')} {...register(name)} />
+              <input id={name} type={type} autoComplete={autoComplete} className={cn('input !h-12', errors[name] && 'input-error')} {...register(name)} />
             </Field>
           ))}
-          <button className="btn-primary h-10 w-full" disabled={isSubmitting}>{isSubmitting ? <Spinner /> : <UserPlus className="h-4 w-4" />} Kayıt ol</button>
+          <button className="btn-primary !h-12 w-full" disabled={isSubmitting}>{isSubmitting ? <Spinner /> : <UserPlus className="h-4 w-4" />} Kayıt ol</button>
         </form>
-      </div>
-    </main>
+    </AuthShell>
   )
 }

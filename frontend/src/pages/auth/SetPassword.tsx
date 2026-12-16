@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Logo } from '@/components/layout'
+import { AuthShell } from './AuthShell'
 import { Field, Spinner } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
 import type { AuthResponse } from '@/lib/types'
@@ -43,9 +44,9 @@ export function PasswordForm({ onDone }: { onDone?: () => void }) {
       <Field label="Yeni parola" error={errors.newPassword?.message}>
         <input type="password" autoComplete="new-password" className={cn('input', errors.newPassword && 'input-error')} {...register('newPassword')} />
       </Field>
-      <ul className="grid grid-cols-2 gap-1.5 text-xs">
+      <ul className="grid grid-cols-2 gap-1.5 rounded-2xl bg-canvas-2 p-3 text-xs">
         {rules.map(([label, ok]) => (
-          <li key={label} className={cn('flex items-center gap-1.5', ok ? 'text-emerald-600 dark:text-emerald-400' : 'muted')}>{ok ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}{label}</li>
+          <li key={label} className={cn('flex items-center gap-1.5', ok ? 'font-semibold text-teal-fg' : 'muted')}>{ok ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}{label}</li>
         ))}
       </ul>
       <Field label="Yeni parola (tekrar)" error={errors.confirm?.message}>
@@ -63,15 +64,11 @@ export default function SetPassword() {
   if (!user) return <Navigate to="/login" replace />
   if (!user.mustChangePassword) return <Navigate to="/" replace />
   return (
-    <div className="grid min-h-screen place-items-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <Logo />
-        <div className="card mt-6 p-6 sm:p-8">
-          <h1 className="text-xl font-bold">Hoş geldiniz, {user.firstName}</h1>
-          <p className="mt-1 text-sm muted">Güvenliğiniz için ilk girişte size verilen geçici parolayı kendi belirleyeceğiniz bir parolayla değiştirmeniz gerekmektedir.</p>
-          <div className="mt-6"><PasswordForm onDone={() => nav('/', { replace: true })} /></div>
-        </div>
-      </div>
-    </div>
+    <AuthShell headline={<>Hesabınız<br />artık <span className="text-[#ffb45b]">sizin.</span></>} lead="Geçici parolayı yalnızca sizin bildiğiniz güçlü bir parolayla değiştirin.">
+      <div className="lg:hidden"><Logo /></div>
+      <h2 className="mt-6 text-[30px] leading-tight font-bold">Hoş geldiniz, {user.firstName}</h2>
+      <p className="mt-2 text-sm muted">Güvenliğiniz için ilk girişte size verilen geçici parolayı kendi belirleyeceğiniz bir parolayla değiştirmeniz gerekmektedir.</p>
+      <div className="mt-7"><PasswordForm onDone={() => nav('/', { replace: true })} /></div>
+    </AuthShell>
   )
 }

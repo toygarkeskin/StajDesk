@@ -35,7 +35,7 @@ function StepUserPicker({ userId, onChange }: { userId?: string | null; onChange
   })
   const value = userId ? (picked?.id === userId ? picked : known.data ? { id: known.data.id, fullName: known.data.fullName } : known.isError ? { id: userId, fullName: 'Bulunamayan / pasif kullanıcı' } : { id: userId, fullName: 'Yükleniyor…' }) : null
   return (
-    <div className="w-72">
+    <div className="w-72 max-w-full">
       <UserPicker value={value} invalid={!userId} placeholder="Onaylayıcı ara…" onChange={(u) => { setPicked(u); onChange(u?.id ?? null) }} />
     </div>
   )
@@ -48,7 +48,7 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
   const departments = useDepartments()
   const roles = useRoles()
   const existing = useQuery({ queryKey: ['form', formKey], queryFn: () => api.get<FormDefinition>(`/forms/${formKey}`, { edit: true }), enabled: !!formKey })
-  const blank = { key: '', name: '', description: '', module: 'Diğer Uygulamalar', icon: 'FileText', color: '#d9143f', kind: 'standard', ownerDepartmentId: user?.department?.id?.toString() ?? '', isActive: true }
+  const blank = { key: '', name: '', description: '', module: 'Diğer Uygulamalar', icon: 'FileText', color: '#5b5ce2', kind: 'standard', ownerDepartmentId: user?.department?.id?.toString() ?? '', isActive: true }
   const [meta, setMeta] = useState(blank)
   const [fields, setFields] = useState<FormField[]>([{ key: 'title', label: 'Başlık', type: 'text', required: true }])
   const [steps, setSteps] = useState<WorkflowStep[]>([{ name: 'Yönetici Onayı', approverType: 'Manager' }])
@@ -79,7 +79,7 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
         <Field label="Modül (departman grubu)" required><input className="input" value={meta.module} onChange={(e) => setMeta({ ...meta, module: e.target.value })} /></Field>
         <Field label="Açıklama" className="sm:col-span-3"><input className="input" value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} /></Field>
         <Field label="Sorumlu birim" help={isAdmin ? undefined : 'Yalnızca kendi departmanınız adına form oluşturabilirsiniz.'}><select className="input" value={meta.ownerDepartmentId} disabled={!isAdmin} onChange={(e) => setMeta({ ...meta, ownerDepartmentId: e.target.value })}><option value="">Yok</option><DepartmentOptions departments={departments.data} includeStores={false} /></select></Field>
-        <Field label="İkon ve renk"><div className="flex gap-2"><select className="input" value={meta.icon} onChange={(e) => setMeta({ ...meta, icon: e.target.value })}>{[...new Set([meta.icon, ...icons])].map((i) => <option key={i}>{i}</option>)}</select><input type="color" className="h-9 w-12 shrink-0 rounded-lg border border-ink-200 dark:border-white/10" value={meta.color} onChange={(e) => setMeta({ ...meta, color: e.target.value })} /><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: tint(meta.color, 0.15), color: meta.color }}><DynamicIcon name={meta.icon} className="h-4 w-4" /></span></div></Field>
+        <Field label="İkon ve renk"><div className="flex gap-2"><select className="input" value={meta.icon} onChange={(e) => setMeta({ ...meta, icon: e.target.value })}>{[...new Set([meta.icon, ...icons])].map((i) => <option key={i}>{i}</option>)}</select><input type="color" className="h-9 w-12 shrink-0 rounded-lg border border-line" value={meta.color} onChange={(e) => setMeta({ ...meta, color: e.target.value })} /><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: tint(meta.color, 0.15), color: meta.color }}><DynamicIcon name={meta.icon} className="h-4 w-4" /></span></div></Field>
         <Field label="Tür" help="Özel tipler ayrı iş mantığı çalıştırır."><select className="input" value={meta.kind} disabled={!!existing.data} onChange={(e) => setMeta({ ...meta, kind: e.target.value })}><option value="standard">Standart</option><option value="leave">İzin (bakiye + iş günü)</option><option value="expense">Masraf (limit kontrolü)</option><option value="advance">Avans (limit kontrolü)</option><option value="revenue">Ciro (mağaza + mükerrer kontrolü)</option><option value="shift">Vardiya (izin çakışması + takas onayı)</option></select></Field>
         <div className="sm:col-span-3"><Toggle checked={meta.isActive} onChange={(x) => setMeta({ ...meta, isActive: x })} label="Yayında (Uygulama Merkezi'nde görünür)" /></div>
       </div>
@@ -87,7 +87,7 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
       {tab === 'fields' && (
         <div className="space-y-3">
           {fields.map((f, i) => (
-            <div key={i} className="rounded-xl border border-ink-200 p-3 dark:border-white/10">
+            <div key={i} className="card-flat p-3">
               <div className="grid gap-2 sm:grid-cols-[1fr_160px_150px_auto]">
                 <input className="input" value={f.label} onChange={(e) => upd(i, { label: e.target.value })} placeholder="Alan etiketi" aria-label="Etiket" />
                 <input className="input font-mono text-xs" value={f.key} onChange={(e) => upd(i, { key: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') })} placeholder="anahtar" aria-label="Anahtar" />
@@ -95,7 +95,7 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
                 <div className="flex items-center gap-1">
                   <button className="btn-ghost btn-icon" disabled={i === 0} onClick={() => setFields(move(fields, i, -1))} aria-label="Yukarı"><ArrowUp className="h-4 w-4" /></button>
                   <button className="btn-ghost btn-icon" disabled={i === fields.length - 1} onClick={() => setFields(move(fields, i, 1))} aria-label="Aşağı"><ArrowDown className="h-4 w-4" /></button>
-                  <button className="btn-ghost btn-icon text-red-600" onClick={() => setFields(fields.filter((_, n) => n !== i))} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
+                  <button className="btn-ghost btn-icon text-danger-fg" onClick={() => setFields(fields.filter((_, n) => n !== i))} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
               {f.type !== 'description' && (
@@ -115,8 +115,8 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
         <div className="space-y-3">
           <p className="text-sm muted">Adımlar sırayla işler. Onaylayıcı başvuru sahibinin kendisiyse veya bulunamazsa adım otomatik geçilir; tüm adımlar onaylanınca başvuru sorumlu birime düşer.</p>
           {steps.map((s, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 p-3 dark:border-white/10">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-ink-100 text-xs font-bold dark:bg-white/10">{i + 1}</span>
+            <div key={i} className="card-flat flex flex-wrap items-center gap-2 border-l-4 !border-l-primary p-3">
+              <span className="grid h-7 w-7 place-items-center rounded-[10px] bg-primary text-xs font-bold text-on-primary">{i + 1}</span>
               <input className="input flex-1" value={s.name} onChange={(e) => setSteps(steps.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} aria-label="Adım adı" />
               <select className="input w-64" value={s.approverType} onChange={(e) => setSteps(steps.map((x, n) => (n === i ? { ...x, approverType: e.target.value as ApproverType } : x)))} aria-label="Onaylayıcı">{approverTypes.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select>
               {s.approverType === 'Role' && <select className="input w-44" value={s.roleCode ?? ''} onChange={(e) => setSteps(steps.map((x, n) => (n === i ? { ...x, roleCode: e.target.value } : x)))} aria-label="Rol"><option value="">Rol seçin</option>{roles.data?.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select>}
@@ -127,13 +127,13 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
                   {fields.filter((f) => f.type === 'user').map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
                 </select>
               )}
-              <button className="btn-ghost btn-icon text-red-600" onClick={() => setSteps(steps.filter((_, n) => n !== i))} aria-label="Adımı sil"><Trash2 className="h-4 w-4" /></button>
+              <button className="btn-ghost btn-icon text-danger-fg" onClick={() => setSteps(steps.filter((_, n) => n !== i))} aria-label="Adımı sil"><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
           <button className="btn-secondary" onClick={() => setSteps([...steps, { name: 'Onay', approverType: 'ResponsibleDepartment' }])}><Plus className="h-4 w-4" /> Adım ekle</button>
         </div>
       )}
-      {tab === 'preview' && <div className="rounded-xl border border-dashed border-ink-300 p-4 dark:border-white/15"><DynamicForm fields={fields} onSubmit={() => toast.info('Önizleme: gönderim yapılmadı.')} submitLabel="Önizleme gönder" /></div>}
+      {tab === 'preview' && <div className="rounded-xl border-2 border-dashed border-line p-4"><DynamicForm fields={fields} onSubmit={() => toast.info('Önizleme: gönderim yapılmadı.')} submitLabel="Önizleme gönder" /></div>}
     </Drawer>
   )
 }
@@ -147,19 +147,19 @@ export default function FormBuilder() {
   const list = q.data?.filter((f) => !search || f.name.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR')) || f.module.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR')))
   return (
     <div>
-      <PageHeader title="Form Tasarımcısı" description="Departman uygulamalarının alanlarını ve onay akışlarını yönetin. Değişiklikler anında Uygulama Merkezi'ne yansır." actions={<button className="btn-primary" onClick={() => setSp({ edit: 'new' })}><Plus className="h-4 w-4" /> Yeni form</button>} />
-      <SearchInput className="mb-4 sm:w-80" value={search} onChange={setSearch} placeholder="Form veya modül ara…" />
+      <PageHeader eyebrow="Akış atölyesi" title="Form Tasarımcısı" description="Departman uygulamalarının alanlarını ve onay akışlarını yönetin. Değişiklikler anında Uygulama Merkezi'ne yansır." actions={<button className="btn-primary" onClick={() => setSp({ edit: 'new' })}><Plus className="h-4 w-4" /> Yeni form</button>} />
+      <div className="card-flat mb-4 p-3"><SearchInput className="sm:w-96" value={search} onChange={setSearch} placeholder="Form veya modül ara…" /></div>
       <QueryState query={q}>
         {() => (
-          <Card bodyClass="">
+          <Card bodyClass="table-panel">
             <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-sm">
-              <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Form</th><th className="th">Modül</th><th className="th">Sorumlu birim</th><th className="th">Tür</th><th className="th">Onay adımı</th><th className="th">Durum</th></tr></thead>
+              <thead className="bg-canvas-2"><tr><th className="th">Form</th><th className="th">Modül</th><th className="th">Sorumlu birim</th><th className="th">Tür</th><th className="th">Onay adımı</th><th className="th">Durum</th></tr></thead>
               <tbody>{list?.map((f) => (
                 <tr key={f.id} className="tr cursor-pointer" {...rowProps(() => setSp({ edit: String(f.id) }))}>
-                  <td className="td"><div className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-lg" style={{ background: tint(f.color, 0.12), color: f.color }}><DynamicIcon name={f.icon} className="h-4 w-4" /></span><div><div className="font-medium text-ink-900 dark:text-white">{f.name}</div><div className="font-mono text-[11px] muted">{f.key}</div></div></div></td>
+                  <td className="td"><div className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-lg" style={{ background: tint(f.color, 0.12), color: f.color }}><DynamicIcon name={f.icon} className="h-4 w-4" /></span><div><div className="font-medium text-fg">{f.name}</div><div className="font-mono text-[11px] muted">{f.key}</div></div></div></td>
                   <td className="td">{f.module}</td><td className="td max-w-56 truncate">{f.ownerDepartment?.name ?? '—'}</td>
                   <td className="td">{f.kind === 'standard' ? <Badge>Standart</Badge> : <Badge tone="violet">{f.kind}</Badge>}</td>
-                  <td className="td"><span className="inline-flex items-center gap-1"><GitBranch className="h-3.5 w-3.5 text-ink-400" />{f.stepCount}</span></td>
+                  <td className="td"><span className="inline-flex items-center gap-1"><GitBranch className="h-3.5 w-3.5 text-muted" />{f.stepCount}</span></td>
                   <td className="td">{f.isActive ? <Badge tone="green">Yayında</Badge> : <Badge>Pasif</Badge>}</td>
                 </tr>
               ))}</tbody>

@@ -19,12 +19,12 @@ export default function LeaveAdmin() {
   })
   return (
     <div>
-      <PageHeader title="İzin Bakiyeleri" description="Yıllık izin hak edişleri (4857 sayılı kanuna göre kıdemle hesaplanır) ve devreden günler. Onaylanan yıllık izinler bakiyeden otomatik düşülür." />
-      <SearchInput className="mb-4 sm:w-80" value={search} onChange={setSearch} placeholder="Çalışan ara…" />
+      <PageHeader eyebrow="İnsan kaynakları" title="İzin Bakiyeleri" description="Yıllık izin hak edişleri (4857 sayılı kanuna göre kıdemle hesaplanır) ve devreden günler. Onaylanan yıllık izinler bakiyeden otomatik düşülür." />
+      <div className="card-flat mb-4 p-3"><SearchInput className="sm:w-96" value={search} onChange={setSearch} placeholder="Çalışan ara…" /></div>
       <QueryState query={q} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Kayıt yok" /></div>}>
         {(list) => (
-          <div className="card overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Çalışan</th><th className="th">Hak ediş</th><th className="th">Devreden</th><th className="th">Kullanılan</th><th className="th">Onay bekleyen</th><th className="th w-56">Kalan</th><th className="th" /></tr></thead>
+          <div className="card table-panel overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
+            <thead className="bg-canvas-2"><tr><th className="th">Çalışan</th><th className="th">Hak ediş</th><th className="th">Devreden</th><th className="th">Kullanılan</th><th className="th">Onay bekleyen</th><th className="th w-56">Kalan</th><th className="th" /></tr></thead>
             <tbody>{list.map((b) => {
               const e = edit[b.userId]
               const total = b.entitled + b.carriedOver

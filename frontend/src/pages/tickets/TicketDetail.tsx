@@ -89,91 +89,34 @@ export default function TicketDetail() {
 
   return (
     <div>
-      <Link to="/tickets" className="mb-3 inline-flex items-center gap-1.5 text-sm muted hover:text-ink-900 dark:hover:text-white"><ArrowLeft className="h-4 w-4" /> Talepler</Link>
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold muted">#{t.id}</span>
-            <Badge tone={statusMeta[t.status].tone} dot>{statusMeta[t.status].label}</Badge>
-            <Badge tone={priorityMeta[t.priority].tone}>{priorityMeta[t.priority].label}</Badge>
-            <Badge>{t.type === 'Incident' ? 'Arıza' : 'Hizmet talebi'}</Badge>
-            {t.isOverdue && <Badge tone="red">SLA aşıldı</Badge>}
-          </div>
-          <h1 className="mt-2 text-2xl font-bold">{t.title}</h1>
-          <p className="mt-1 text-sm muted">{t.requester.fullName} tarafından {fmt.dateTime(t.createdAt)} tarihinde açıldı</p>
+      <Link to="/tickets" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold muted hover:text-primary"><ArrowLeft className="h-3.5 w-3.5" /> Talepler</Link>
+      <div className="mb-6 border-l-4 pl-4" style={{ borderColor: t.categoryColor }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-display text-sm font-bold text-primary">#{t.id}</span>
+          <Badge tone={statusMeta[t.status].tone} dot>{statusMeta[t.status].label}</Badge>
+          <Badge tone={priorityMeta[t.priority].tone}>{priorityMeta[t.priority].label}</Badge>
+          <Badge>{t.type === 'Incident' ? 'Arıza' : 'Hizmet talebi'}</Badge>
+          {t.isOverdue && <Badge tone="red">SLA aşıldı</Badge>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {t.allowedTransitions.map((s) => (
-            <button key={s} disabled={status.isPending} onClick={() => changeStatus(s)}
-              className={s === 'Resolved' || (s === 'Closed' && isRequester) ? 'btn-success' : s === 'InProgress' && !isRequester ? 'btn-primary' : 'btn-secondary'}>
-              {s === 'Resolved' && <CheckCircle2 className="h-4 w-4" />}{statusButtonLabel[s]}
-            </button>
-          ))}
-          {t.canEdit && <button className="btn-secondary" onClick={() => setEditing((v) => !v)}><Pencil className="h-4 w-4" /> Düzenle</button>}
-          {can('tickets.delete') && (
-            <button className="btn-ghost text-red-600" onClick={async () => (await confirm({ title: `#${t.id} talebini sil`, message: 'Talep, yorumları ve geçmişiyle birlikte kalıcı olarak silinecek.', confirmText: 'Kalıcı olarak sil', danger: true })) && del.mutate()} aria-label="Talebi sil"><Trash2 className="h-4 w-4" /></button>
-          )}
-        </div>
+        <h1 className="mt-2 text-[28px] leading-tight font-bold break-words">{t.title}</h1>
+        <p className="mt-1 text-sm muted">{t.requester.fullName} tarafından {fmt.dateTime(t.createdAt)} tarihinde açıldı</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          {editing ? (
-            <EditTicket t={t} categories={categories.data ?? []} saving={update.isPending} onCancel={() => setEditing(false)} onSave={(v) => update.mutate(v)} />
-          ) : (
-            <Card>
-              <div className="flex items-center gap-3"><Avatar name={t.requester.fullName} size={36} /><div><div className="font-semibold text-ink-900 dark:text-white">{t.requester.fullName}</div><div className="text-xs muted">{t.requesterTitle} · {t.department?.name}</div></div></div>
-              <p className="mt-4 whitespace-pre-wrap leading-7">{t.description}</p>
-              {t.attachments.length > 0 && <div className="mt-4 border-t border-ink-100 pt-4 dark:border-white/[0.06]"><div className="mb-2 text-xs font-semibold muted">Ekler</div><FileList files={t.attachments} /></div>}
-            </Card>
-          )}
-
-          <section aria-label="Talep geçmişi">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold"><History className="h-4 w-4 text-ink-400" /> Etkinlik</h2>
-            <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-ink-200 dark:before:bg-white/10">
-              {timeline.map((item) => item.kind === 'comment' ? (
-                <li key={`c${item.c.id}`} className="relative flex gap-3">
-                  <Avatar name={item.c.author.fullName} size={32} />
-                  <div className={cn('card min-w-0 flex-1 p-4', item.c.isInternal && 'border-amber-300/70 bg-amber-50/60 dark:border-amber-400/20 dark:bg-amber-400/[0.05]')}>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-ink-900 dark:text-white">{item.c.author.fullName}</span>
-                      {item.c.authorIsStaff && <Badge tone="brand">Destek</Badge>}
-                      {item.c.isInternal && <Badge tone="amber"><Lock className="h-3 w-3" /> İç not</Badge>}
-                      <span className="muted">{fmt.smart(item.c.createdAt)}</span>
-                    </div>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{item.c.body}</p>
-                  </div>
-                </li>
-              ) : (
-                <li key={`h${item.h.id}`} className="relative flex items-center gap-3 pl-1 text-xs">
-                  <span className="relative z-10 grid h-6 w-6 place-items-center rounded-full bg-white ring-1 ring-ink-200 dark:bg-ink-900 dark:ring-white/10">
-                    {item.h.field === 'rule' ? <Wand2 className="h-3 w-3 text-violet-500" /> : <Sparkles className="h-3 w-3 text-ink-400" />}
-                  </span>
-                  <span className="muted">
-                    <b className="text-ink-700 dark:text-ink-200">{item.h.actor?.fullName ?? 'Sistem'}</b> · {historyFieldLabel[item.h.field] ?? item.h.field}
-                    {item.h.oldValue && <> <s>{item.h.oldValue}</s> →</>} {item.h.newValue && <b className="text-ink-700 dark:text-ink-200">{item.h.newValue}</b>} · {fmt.smart(item.h.createdAt)}
-                  </span>
-                </li>
-              ))}
-              {timeline.length === 0 && <li className="pl-10 text-sm muted">Henüz yanıt yok.</li>}
-            </ol>
-          </section>
-
-          {t.status !== 'Closed' ? (
-            <Card title="Yanıt yaz">
-              <textarea className="input" rows={4} value={reply} onChange={(e) => setReply(e.target.value)} placeholder={internal ? 'Yalnızca destek ekibinin göreceği iç not…' : 'Mesajınızı yazınız…'} aria-label="Yanıt" />
-              <div className="mt-3"><FileUploader value={files} onChange={setFiles} multiple /></div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                {can('tickets.manage') ? <Toggle checked={internal} onChange={setInternal} label={<span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" /> İç not (kullanıcı görmez)</span>} /> : <span />}
-                <button className="btn-primary" disabled={(!reply.trim() && files.length === 0) || comment.isPending} onClick={() => comment.mutate()}>{comment.isPending ? <Spinner /> : <Send className="h-4 w-4" />} Gönder</button>
-              </div>
-            </Card>
-          ) : (
-            <div className="card p-4 text-center text-sm muted">Bu talep kapatılmıştır. Yeni bir sorun için lütfen yeni talep açınız.</div>
-          )}
-        </div>
-
-        <aside className="space-y-6">
+      <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)_320px] xl:items-start">
+        {/* Sağ sütun: durum ve atama (dar ekranda en üstte) */}
+        <aside className="space-y-5 xl:order-3">
+          <div className="card-ink space-y-2 !rounded-[24px] p-4 empty:hidden [&>button]:w-full">
+            {t.allowedTransitions.map((s) => (
+              <button key={s} disabled={status.isPending} onClick={() => changeStatus(s)}
+                className={s === 'Resolved' || (s === 'Closed' && isRequester) ? 'btn-success' : s === 'InProgress' && !isRequester ? 'btn-primary' : 'btn bg-white/10 text-white hover:bg-white/20'}>
+                {s === 'Resolved' && <CheckCircle2 className="h-4 w-4" />}{statusButtonLabel[s]}
+              </button>
+            ))}
+            {t.canEdit && <button className="btn bg-white/10 text-white hover:bg-white/20" onClick={() => setEditing((v) => !v)}><Pencil className="h-4 w-4" /> Düzenle</button>}
+            {can('tickets.delete') && (
+              <button className="btn text-[#ff9aab] hover:bg-white/10" onClick={async () => (await confirm({ title: `#${t.id} talebini sil`, message: 'Talep, yorumları ve geçmişiyle birlikte kalıcı olarak silinecek.', confirmText: 'Kalıcı olarak sil', danger: true })) && del.mutate()} aria-label="Talebi sil"><Trash2 className="h-4 w-4" /></button>
+            )}
+          </div>
           <Card title="Atama">
             {t.canManage ? (
               <div className="space-y-3">
@@ -198,21 +141,82 @@ export default function TicketDetail() {
               <DefinitionList items={[{ label: 'Grup', value: t.groupName ?? '—' }, { label: 'Atanan', value: t.assignee?.fullName ?? 'Henüz atanmadı' }]} />
             )}
           </Card>
+        </aside>
+
+        {/* Orta: konuşma ve geçmiş */}
+        <div className="min-w-0 space-y-5 xl:order-2">
+          {editing ? (
+            <EditTicket t={t} categories={categories.data ?? []} saving={update.isPending} onCancel={() => setEditing(false)} onSave={(v) => update.mutate(v)} />
+          ) : (
+            <Card>
+              <div className="flex items-center gap-3"><Avatar name={t.requester.fullName} size={36} /><div><div className="font-semibold text-fg">{t.requester.fullName}</div><div className="text-xs muted">{t.requesterTitle} · {t.department?.name}</div></div></div>
+              <p className="mt-4 whitespace-pre-wrap leading-7">{t.description}</p>
+              {t.attachments.length > 0 && <div className="mt-4 border-t border-line pt-4"><div className="mb-2 text-xs font-semibold muted">Ekler</div><FileList files={t.attachments} /></div>}
+            </Card>
+          )}
+
+          <section aria-label="Talep geçmişi">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold"><History className="h-4 w-4 text-primary" /> Etkinlik</h2>
+            <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-0.5 before:bg-line">
+              {timeline.map((item) => item.kind === 'comment' ? (
+                <li key={`c${item.c.id}`} data-reveal className="relative flex gap-3">
+                  <Avatar name={item.c.author.fullName} size={32} />
+                  <div className={cn('card min-w-0 flex-1 !rounded-[6px_22px_22px_22px] p-4', item.c.authorIsStaff && '!bg-primary/8', item.c.isInternal && '!border-dashed !border-amber !bg-amber/10')}>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-semibold text-fg">{item.c.author.fullName}</span>
+                      {item.c.authorIsStaff && <Badge tone="brand">Destek</Badge>}
+                      {item.c.isInternal && <Badge tone="amber"><Lock className="h-3 w-3" /> İç not</Badge>}
+                      <span className="muted">{fmt.smart(item.c.createdAt)}</span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{item.c.body}</p>
+                  </div>
+                </li>
+              ) : (
+                <li key={`h${item.h.id}`} className="relative flex items-center gap-3 pl-1 text-xs">
+                  <span className="relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-line bg-surface">
+                    {item.h.field === 'rule' ? <Wand2 className="h-3 w-3 text-primary" /> : <Sparkles className="h-3 w-3 text-muted" />}
+                  </span>
+                  <span className="muted">
+                    <b className="text-fg">{item.h.actor?.fullName ?? 'Sistem'}</b> · {historyFieldLabel[item.h.field] ?? item.h.field}
+                    {item.h.oldValue && <> <s>{item.h.oldValue}</s> →</>} {item.h.newValue && <b className="text-fg">{item.h.newValue}</b>} · {fmt.smart(item.h.createdAt)}
+                  </span>
+                </li>
+              ))}
+              {timeline.length === 0 && <li className="pl-10 text-sm muted">Henüz yanıt yok.</li>}
+            </ol>
+          </section>
+
+          {t.status !== 'Closed' ? (
+            <Card title="Yanıt yaz">
+              <textarea className="input" rows={4} value={reply} onChange={(e) => setReply(e.target.value)} placeholder={internal ? 'Yalnızca destek ekibinin göreceği iç not…' : 'Mesajınızı yazınız…'} aria-label="Yanıt" />
+              <div className="mt-3"><FileUploader value={files} onChange={setFiles} multiple /></div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                {can('tickets.manage') ? <Toggle checked={internal} onChange={setInternal} label={<span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" /> İç not (kullanıcı görmez)</span>} /> : <span />}
+                <button className="btn-primary" disabled={(!reply.trim() && files.length === 0) || comment.isPending} onClick={() => comment.mutate()}>{comment.isPending ? <Spinner /> : <Send className="h-4 w-4" />} Gönder</button>
+              </div>
+            </Card>
+          ) : (
+            <div className="card-flat p-4 text-center text-sm muted">Bu talep kapatılmıştır. Yeni bir sorun için lütfen yeni talep açınız.</div>
+          )}
+        </div>
+
+        {/* Sol: talep bilgisi */}
+        <aside className="space-y-5 xl:order-1">
           <Card title="Detaylar">
             <DefinitionList items={[
               { label: 'Kategori', value: <ColorDot color={t.categoryColor} label={t.categoryName} /> },
               { label: 'Departman', value: t.department?.name },
-              { label: 'SLA hedefi', value: <span className={cn('inline-flex items-center gap-1', t.isOverdue && 'text-red-600 dark:text-red-400')}><AlarmClock className="h-3.5 w-3.5" /> {fmt.dateTime(t.dueAt)}</span> },
+              { label: 'SLA hedefi', value: <span className={cn('inline-flex items-center gap-1', t.isOverdue && 'text-danger-fg')}><AlarmClock className="h-3.5 w-3.5" /> {fmt.dateTime(t.dueAt)}</span> },
               { label: 'Çözüm', value: t.resolvedAt ? fmt.dateTime(t.resolvedAt) : '—' },
               { label: 'Son güncelleme', value: fmt.relative(t.updatedAt) },
-              ...(t.appliedRule ? [{ label: 'Yönlendirme', value: <span className="inline-flex items-center gap-1 text-violet-600 dark:text-violet-300"><Wand2 className="h-3.5 w-3.5" /> {t.appliedRule}</span> }] : []),
+              ...(t.appliedRule ? [{ label: 'Yönlendirme', value: <span className="inline-flex items-center gap-1 text-primary"><Wand2 className="h-3.5 w-3.5" /> {t.appliedRule}</span> }] : []),
               ...(t.requesterPhone ? [{ label: 'Telefon', value: <a href={`tel:${t.requesterPhone.replace(/\s/g, '')}`}>{t.requesterPhone}</a> }] : []),
             ]} />
           </Card>
           {t.asset && (
             <Card title="İlgili cihaz">
-              <Link to={`/inventory/${t.asset.id}`} className="flex items-center gap-3 rounded-lg hover:text-brand-600">
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-ink-100 dark:bg-white/[0.06]"><Cpu className="h-4 w-4" /></span>
+              <Link to={`/inventory/${t.asset.id}`} className="flex items-center gap-3 rounded-xl hover:text-primary">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/12 text-primary"><Cpu className="h-4 w-4" /></span>
                 <span><span className="block font-medium">{t.asset.name}</span><span className="block text-xs muted">{t.asset.assetTag}</span></span>
               </Link>
             </Card>
