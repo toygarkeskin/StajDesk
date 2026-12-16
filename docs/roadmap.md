@@ -32,6 +32,5 @@ Ayrıntı: [CHANGELOG](../CHANGELOG.md).
 
 ## Ürün kararı bekleyenler
 
-- Kullanıcı yönetimi yetkisi olan biri kendine yönetici olmayan rol verebilmeli mi?
 - Cihazın güncel sahibi önceki sahipleri görmeli mi?
 - [ADR 0010](architecture/decisions/0010-holding-ik-kapsami.md) kapsamında kalan şartname maddeleri.

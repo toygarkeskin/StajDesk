@@ -30,7 +30,7 @@ Denetim: 12 Aralık 2026, başlangıç noktası `main` @ `bc56854`. Öncelikler:
 
 | ID | Öncelik | Bulgu | Neden düzeltilmedi / gereken |
 |---|---|---|---|
-| O-01 | P2 | `users.manage` sahibi kendine yönetici olmayan bir rolü (ör. İK) verebilir ve o rolün yetkilerini kazanır. | **Ürün sahibi kararı:** kendi rolünü değiştirme yasaklansın mı? İş kuralı uydurulmadı. |
+| O-01 | P1 | **Giderildi (16 Aralık):** `users.manage` sahibi kendine rol verebiliyor, İK/CEO parolasını sıfırlayıp hesabı ele geçirebiliyordu. Kendi rolünü değiştirme ve hassas hesapları yönetme kapatıldı. Ayrıca müdür, form onay adımlarını silip anında onay sağlayabiliyordu; o da kapatıldı. | Testler: `SensitiveRoleGuardTests`, `ApprovalStepGuardTests`. |
 | O-02 | P2 | **Giderildi (13 Aralık):** gösterge paneli tüm çözülmüş talepleri belleğe çekiyordu; özet artık tek SQL sorgusu. 2400 çözülmüş kayıtla PostgreSQL 17 üzerinde eski hesapla aynı sonucu verdi. Doğum günü listesi hâlâ tüm aktif kullanıcıları okur: doğum tarihi şifreli olduğundan SQL ile süzülemez. | Testler: `DashboardStatsTests` (3). |
 | O-03 | P3 | Cihazın güncel zimmet sahibi, önceki sahiplerin ad ve e-postalarını görür. | Ürün sahibi kararı (envanter geçmişi görünürlüğü). |
 | O-04 | P3 | Kullanıcı başına yükleme kotası yok; hiçbir kayda bağlanmayan dosyalar temizlenmiyor. | Saklama süresi kararı gerekir. |

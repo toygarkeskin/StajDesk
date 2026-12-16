@@ -19,6 +19,15 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
 {
     private static readonly string[] PrivilegedRoles = [RoleCodes.SuperAdmin, RoleCodes.Admin];
 
+    /// <summary>
+    /// Bu yetkilerden birini veren rolü (İK, CEO, Genel Müdür …) yalnızca aynı yetkiye sahip olan yönetebilir; "users.manage" tek başına yetmez.
+    /// </summary>
+    private static readonly string[] SensitivePermissions =
+    [
+        Permissions.RolesManage, Permissions.OrgManage, Permissions.LeaveManage, Permissions.AccountsRequest,
+        Permissions.SubmissionsViewAll, Permissions.AuditView, Permissions.LimitsManage,
+    ];
+
     public Task<PagedResult<UserListItem>> ListAsync(UserQuery q, CancellationToken ct)
     {
         var query = db.Users.AsNoTracking().AsQueryable();
@@ -111,6 +120,8 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
     {
         var user = await db.Users.Include(u => u.Roles).ThenInclude(r => r.Role).FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
         await EnsureCanManageAsync(id, actor, ct);
+        if (id == actor.Id && !CanManageRoles(actor))
+            throw AppException.Forbidden("Kendi rollerinizi değiştiremezsiniz.");
         if (id == actor.Id && user.Roles.Any(r => PrivilegedRoles.Contains(r.Role.Code)) && !req.RoleCodes.Any(PrivilegedRoles.Contains))
             throw AppException.BadRequest("Kendi yönetici rolünüzü kaldıramazsınız.");
         await SetRolesInternalAsync(user, req.RoleCodes, actor, ct);
@@ -232,26 +243,34 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         user.Location = req.Location?.Trim();
     }
 
+    private static bool CanManageRoles(UserContext actor) => actor.HasRole(RoleCodes.SuperAdmin) || actor.Has(Permissions.RolesManage);
+
+    private static bool IsBeyond(IEnumerable<string> permissions, UserContext actor) =>
+        permissions.Any(p => SensitivePermissions.Contains(p) && !actor.Has(p));
+
     /// <summary>
-    /// Yönetici hesapları (Super Admin, Admin ya da rol yönetme yetkisi taşıyan bir rol) yalnızca Super Admin / rol yöneticisi tarafından
-    /// değiştirilebilir. Yalnızca "users.manage" yetmez: aksi hâlde e-postayı değiştirip parola sıfırlayarak yönetici hesabı ele geçirilebilirdi.
+    /// Yönetici hesapları (Super Admin, Admin ya da rol yönetme yetkisi taşıyan bir rol) yalnızca Super Admin / rol yöneticisi tarafından,
+    /// hassas yetkili hesaplar (İK, CEO, Genel Müdür …) ise ayrıca aynı yetkilere sahip olanlarca değiştirilebilir. Yalnızca "users.manage"
+    /// yetmez: aksi hâlde e-postayı değiştirip parola sıfırlayarak hesap ele geçirilebilirdi.
     /// Kişinin kendi kaydı bu denetimin dışındadır (rol değişikliği kendi kurallarına tabidir).
     /// </summary>
     private async Task EnsureCanManageAsync(Guid targetId, UserContext actor, CancellationToken ct)
     {
-        if (targetId == actor.Id || actor.HasRole(RoleCodes.SuperAdmin) || actor.Has(Permissions.RolesManage)) return;
-        var privileged = await db.Users.AnyAsync(u => u.Id == targetId
-            && u.Roles.Any(r => PrivilegedRoles.Contains(r.Role.Code) || r.Role.Permissions.Contains(Permissions.RolesManage)), ct);
-        if (privileged) throw AppException.Forbidden("Yönetici hesaplarını yalnızca Super Admin yönetebilir.");
+        if (targetId == actor.Id || CanManageRoles(actor)) return;
+        var roles = await db.Users.Where(u => u.Id == targetId).SelectMany(u => u.Roles).Select(r => r.Role).ToListAsync(ct);
+        if (roles.Any(r => PrivilegedRoles.Contains(r.Code) || IsBeyond(r.Permissions, actor)))
+            throw AppException.Forbidden("Bu hesabı yalnızca Super Admin ya da Admin yönetebilir.");
     }
 
     private async Task SetRolesInternalAsync(User user, List<string> codes, UserContext actor, CancellationToken ct)
     {
         codes = codes.Append(RoleCodes.Employee).Distinct().ToList();
-        if (codes.Any(PrivilegedRoles.Contains) && !actor.HasRole(RoleCodes.SuperAdmin) && !actor.Has(Permissions.RolesManage))
+        if (codes.Any(PrivilegedRoles.Contains) && !CanManageRoles(actor))
             throw AppException.Forbidden("Admin ve Super Admin rollerini yalnızca Super Admin atayabilir.");
         var roles = await db.Roles.Where(r => codes.Contains(r.Code)).ToListAsync(ct);
         if (roles.Count != codes.Count) throw AppException.BadRequest("Tanımsız rol kodu.");
+        if (!CanManageRoles(actor) && roles.Any(r => IsBeyond(r.Permissions, actor)))
+            throw AppException.Forbidden("Bu rolü yalnızca Super Admin ya da Admin atayabilir.");
         user.Roles.Clear();
         foreach (var r in roles) user.Roles.Add(new UserRole { Role = r, User = user });
     }
