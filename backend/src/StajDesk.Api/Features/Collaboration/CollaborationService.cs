@@ -217,15 +217,27 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     public async Task<SurveyDto> SaveSurveyAsync(int? id, SaveSurveyRequest req, UserContext me, CancellationToken ct)
     {
         Survey s;
+        // Yanıtlar soru kimliğiyle saklanır: her sorunun kimliği benzersiz olmalı.
+        var used = new HashSet<string>();
+        var questions = req.Questions.Select((q, i) =>
+        {
+            var qid = string.IsNullOrWhiteSpace(q.Id) ? $"q{i + 1}" : q.Id;
+            for (var n = 1; !used.Add(qid); n++) qid = $"q{n}";
+            return new SurveyQuestion { Id = qid, Text = q.Text.Trim(), Type = q.Type, Options = q.Options, Required = q.Required };
+        }).ToList();
         if (id is { } e)
         {
             s = await db.Surveys.FirstOrDefaultAsync(x => x.Id == e, ct) ?? throw AppException.NotFound("Anket");
-            if (await db.SurveyResponses.AnyAsync(r => r.SurveyId == e, ct) && s.Questions.Count != req.Questions.Count)
-                throw AppException.BadRequest("Yanıt alınmış anketin soru sayısı değiştirilemez.");
+            if (await db.SurveyResponses.AnyAsync(r => r.SurveyId == e, ct))
+            {
+                if (s.Questions.Count != questions.Count) throw AppException.BadRequest("Yanıt alınmış anketin soru sayısı değiştirilemez.");
+                if (!s.Questions.All(old => questions.Any(q => q.Id == old.Id && q.Type == old.Type)))
+                    throw AppException.BadRequest("Yanıt alınmış anketin soru tipi değiştirilemez.");
+            }
         }
         else db.Surveys.Add(s = new Survey { Title = req.Title, CreatedById = me.Id });
         s.Title = req.Title.Trim(); s.Description = req.Description?.Trim(); s.IsAnonymous = req.IsAnonymous; s.IsActive = req.IsActive; s.EndsAt = req.EndsAt?.ToUniversalTime();
-        s.Questions = req.Questions.Select((q, i) => new SurveyQuestion { Id = string.IsNullOrWhiteSpace(q.Id) ? $"q{i + 1}" : q.Id, Text = q.Text.Trim(), Type = q.Type, Options = q.Options, Required = q.Required }).ToList();
+        s.Questions = questions;
         var isNew = id is null;
         await db.SaveChangesAsync(ct);
         if (isNew && s.IsActive)

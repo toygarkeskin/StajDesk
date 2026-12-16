@@ -178,9 +178,10 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         if (s.Status != SubmissionStatus.Pending) throw AppException.BadRequest("Bu başvuru onay aşamasında değil.");
         if (!s.PendingApproverIds.Contains(me.Id)) throw AppException.Forbidden("Bu adımda onay yetkiniz bulunmamaktadır.");
         if (!approve && string.IsNullOrWhiteSpace(req.Comment)) throw AppException.BadRequest("Ret gerekçesi yazmanız gerekmektedir.");
-        var step = s.FormDefinition.Steps[s.CurrentStep];
+        // Form, başvuru onay beklerken kısaltılmış olabilir: atanmış onaylayıcı yine karar verebilmeli.
+        var stepName = s.CurrentStep < s.FormDefinition.Steps.Count ? s.FormDefinition.Steps[s.CurrentStep].Name : "Onay";
 
-        s.Actions.Add(new SubmissionAction { Action = approve ? SubmissionActionType.Approved : SubmissionActionType.Rejected, ActorId = me.Id, StepIndex = s.CurrentStep, StepName = step.Name, Comment = req.Comment?.Trim(), CreatedAt = Now });
+        s.Actions.Add(new SubmissionAction { Action = approve ? SubmissionActionType.Approved : SubmissionActionType.Rejected, ActorId = me.Id, StepIndex = s.CurrentStep, StepName = stepName, Comment = req.Comment?.Trim(), CreatedAt = Now });
         if (approve)
         {
             var submitter = await db.Users.Include(u => u.Department).FirstAsync(u => u.Id == s.SubmitterId, ct);
@@ -190,10 +191,10 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         {
             s.Status = SubmissionStatus.Rejected;
             s.PendingApproverIds = [];
-            events.Enqueue(new WorkflowEvent("rejected", s.Id, s.Number, s.FormDefinition.Name, s.SubmitterId, [s.SubmitterId], step.Name, req.Comment) { ActorId = me.Id, ActorName = me.Name });
+            events.Enqueue(new WorkflowEvent("rejected", s.Id, s.Number, s.FormDefinition.Name, s.SubmitterId, [s.SubmitterId], stepName, req.Comment) { ActorId = me.Id, ActorName = me.Name });
         }
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Başvuru {Number} {Decision} (adım {Step}, karar veren {ActorId})", s.Number, approve ? "onaylandı" : "reddedildi", step.Name, me.Id);
+        logger.LogInformation("Başvuru {Number} {Decision} (adım {Step}, karar veren {ActorId})", s.Number, approve ? "onaylandı" : "reddedildi", stepName, me.Id);
         return await DetailAsync(id, me, ct);
     }
 
@@ -331,7 +332,10 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
     {
         if (s.AssigneeId == me.Id || me.IsAdmin) return true;
         var ownerDept = s.FormDefinition.OwnerDepartmentId;
-        return ownerDept is not null && (me.DepartmentId == ownerDept || await db.Departments.AnyAsync(d => d.Id == ownerDept && d.ManagerId == me.Id, ct));
+        if (ownerDept is null) return false;
+        if (await db.Departments.AnyAsync(d => d.Id == ownerDept && d.ManagerId == me.Id, ct)) return true;
+        // Departman çalışanı yalnızca görebildiği başvuruyu tamamlayabilir; aksi hâlde işlem kaydedilip ardından 403 dönüyordu.
+        return me.DepartmentId == ownerDept && await CanViewAsync(s, me, ct);
     }
 
     /// <summary>Gönderilen veriyi form tanımına göre sunucu tarafında doğrular ve normalleştirir.</summary>
