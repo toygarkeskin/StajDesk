@@ -43,25 +43,29 @@ export default function Projects() {
   const [edit, setEdit] = useState<Project | null | undefined>(undefined)
   return (
     <div>
-      <PageHeader title="Projeler" description="Proje portföyü ve görev ilerlemesi." actions={can('projects.manage') && <button className="btn-primary" onClick={() => setEdit(null)}><Plus className="h-4 w-4" /> Proje</button>} />
+      <PageHeader eyebrow="Portföy" title="Projeler" description="Proje portföyü ve görev ilerlemesi." actions={can('projects.manage') && <button className="btn-primary" onClick={() => setEdit(null)}><Plus className="h-4 w-4" /> Proje</button>} />
       <QueryState query={q} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Proje yok" /></div>}>
         {(list) => (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="stagger space-y-3">
             {list.map((p) => {
               const pct = p.taskCount ? Math.round((p.doneCount / p.taskCount) * 100) : 0
               return (
-                <div key={p.id} className="card flex flex-col p-5">
-                  <div className="flex items-center justify-between"><span className="text-xs font-semibold muted">{p.code}</span><Badge tone={projectStatusMeta[p.status].tone} dot>{projectStatusMeta[p.status].label}</Badge></div>
-                  <h3 className="mt-2 font-semibold text-ink-900 dark:text-white">{p.name}</h3>
-                  <p className="mt-1 line-clamp-2 flex-1 text-sm muted">{p.description}</p>
-                  <div className="mt-4 flex items-center justify-between text-xs"><span className="muted">{p.doneCount}/{p.taskCount} görev</span><b>%{pct}</b></div>
-                  <Progress className="mt-1.5" value={pct} tone={pct === 100 ? 'green' : 'brand'} />
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-xs"><Avatar name={p.owner.fullName} size={22} />{p.owner.fullName}</span>
-                    <span className="text-xs muted">{fmt.date(p.dueDate)}</span>
+                <div key={p.id} data-reveal className="card card-hover flex flex-wrap items-center gap-x-6 gap-y-4 !rounded-[28px] p-5">
+                  <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(${pct === 100 ? 'var(--teal)' : 'var(--primary)'} ${pct * 3.6}deg, var(--bg-2) 0)` }} aria-hidden>
+                    <span className="grid h-15 w-15 place-items-center rounded-full bg-surface font-display text-sm font-bold">%{pct}</span>
                   </div>
-                  <div className="mt-4 flex gap-2 border-t border-ink-100 pt-3 dark:border-white/[0.06]">
-                    <Link to="/tasks?scope=all" className="btn-secondary btn-sm flex-1">Görevler</Link>
+                  <div className="min-w-0 flex-[3_1_18rem]">
+                    <div className="flex flex-wrap items-center gap-2"><span className="font-display text-xs font-bold tracking-wider text-primary">{p.code}</span><Badge tone={projectStatusMeta[p.status].tone} dot>{projectStatusMeta[p.status].label}</Badge></div>
+                    <h3 className="mt-1 font-display text-lg font-semibold text-fg">{p.name}</h3>
+                    <p className="line-clamp-2 text-sm muted">{p.description}</p>
+                  </div>
+                  <div className="min-w-0 flex-[1_1_12rem]">
+                    <div className="mb-1.5 flex justify-between text-xs"><span className="muted">{p.doneCount}/{p.taskCount} görev</span><b>%{pct}</b></div>
+                    <Progress value={pct} tone={pct === 100 ? 'green' : 'brand'} />
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-2"><Avatar name={p.owner.fullName} size={22} /><span className="truncate">{p.owner.fullName}</span></span><span className="shrink-0 muted">{fmt.date(p.dueDate)}</span></div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link to="/tasks?scope=all" className="btn-secondary btn-sm">Görevler</Link>
                     {can('projects.manage') && <button className="btn-ghost btn-sm" onClick={() => setEdit(p)}>Düzenle</button>}
                   </div>
                 </div>

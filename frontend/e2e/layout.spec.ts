@@ -77,6 +77,8 @@ async function checkDashboard(page: Page, width: number) {
 for (const [name, email] of [['yönetici', users.admin], ['çalışan', users.employee]] as const) {
   test(`dashboard (${name}): 6 genişlikte taşma yok, ızgara kenardan kenara dolar`, async ({ page }) => {
     test.setTimeout(180_000)
+    // Kaydırma animasyonu kartları geçici olarak kaydırır; yerleşim, animasyon kapalıyken ölçülür
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await login(page, email)
     await page.goto('/')
     for (const w of WIDTHS) {
@@ -185,8 +187,8 @@ test('açık tema bozulmadı: açık zemin, taşma yok, ana sayfa kartları dolu
   await page.goto('/')
   await settle(page)
   await expect(page.locator('html')).not.toHaveClass(/dark/)
-  // ink-50 (#f6f7f9): koyu tema belirteçleri açık temayı etkilememeli
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 249)')
+  // açık tema zemini (#f4f3ee): koyu tema belirteçleri açık temayı etkilememeli
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 243, 238)')
   expect(await overflow(page)).toBeLessThanOrEqual(0)
   await expect(page.getByTestId('balanced-grid')).toBeVisible()
   await page.screenshot({ path: 'test-results/layout-light-1440.png' })

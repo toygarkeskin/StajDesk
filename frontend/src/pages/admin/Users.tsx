@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, KeyRound, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { Badge, Drawer, EmptyState, Field, Modal, PageHeader, Pagination, PersonCell, QueryState, SearchInput, Spinner, Tabs, UserPicker } from '@/components/ui'
+import { Badge, Drawer, EmptyState, Field, Modal, PageHeader, Pagination, PersonCell, QueryState, SearchInput, Spinner, Tabs, UserPicker, PhoneInput } from '@/components/ui'
+import { useLocations } from '@/lib/suggestions'
+import { LocationInput, TitleOptions } from '@/components/suggestions'
 import { useConfirm } from '@/components/confirm'
 import { api, ApiError, errorMessage } from '@/lib/api'
 import { employmentLabel, fmt, roleLabel, toInputDate } from '@/lib/format'
@@ -32,12 +34,16 @@ const copy = (text: string) =>
     .then(() => navigator.clipboard.writeText(text))
     .then(() => toast.success('Kopyalandı'), () => toast.error('Kopyalanamadı; parolayı elle seçip kopyalayın.'))
 
-export function TempPasswordModal({ value, onClose }: { value: { name: string; password: string } | null; onClose: () => void }) {
+export interface TempPassword { name: string; password: string; email: string; sent?: boolean }
+
+export function TempPasswordModal({ value, onClose }: { value: TempPassword | null; onClose: () => void }) {
   return (
     <Modal open={!!value} onClose={onClose} title="Geçici parola" size="sm" footer={<button className="btn-primary" onClick={onClose}>Anladım</button>}>
-      <p className="text-sm"><b>{value?.name}</b> için geçici parola oluşturuldu. Bu parola <b>yalnızca bir kez</b> gösterilir; çalışana güvenli bir kanalla iletiniz. İlk girişte yeni parola belirlemesi istenecektir.</p>
-      <div className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-brand-300 bg-brand-50 p-3 font-mono text-lg font-bold tracking-wider text-brand-700 dark:border-brand-400/30 dark:bg-brand-400/10 dark:text-brand-200">
-        <span className="flex-1">{value?.password}</span>
+      {value?.sent && <p role="status" className="mb-3 rounded-xl bg-teal/12 p-3 text-sm text-teal-fg">Parola <b>{value.email}</b> adresine e-postayla gönderildi.</p>}
+      {value?.sent === false && <p role="status" className="mb-3 rounded-xl bg-amber/15 p-3 text-sm text-amber-fg">E-posta gönderilemedi. Parolayı çalışana siz iletin.</p>}
+      <p className="text-sm"><b>{value?.name}</b> için geçici parola oluşturuldu. Bu parola <b>yalnızca bir kez</b> gösterilir{value?.sent ? '.' : '; çalışana güvenli bir kanalla iletiniz.'} İlk girişte yeni parola belirlemesi istenecektir.</p>
+      <div className="mt-4 flex items-center gap-2 rounded-2xl border-2 border-dashed border-primary/50 bg-primary/10 p-3 font-mono text-lg font-bold tracking-wider text-primary">
+        <span className="flex-1 break-all">{value?.password}</span>
         <button className="btn-ghost btn-sm" onClick={() => copy(value?.password ?? '')} aria-label="Parolayı kopyala"><Copy className="h-4 w-4" /></button>
       </div>
     </Modal>
@@ -54,30 +60,43 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
   const titles = useTitles()
   const roles = useRoles()
   const [tab, setTab] = useState<'info' | 'roles'>('info')
-  const [manager, setManager] = useState<{ id: string; fullName: string } | null>(null)
+  // undefined: dokunulmadı (kayıtlı ya da departman yöneticisi gösterilir); null: elle kaldırıldı
+  const [manager, setManager] = useState<{ id: string; fullName: string } | null>()
   const [roleSel, setRoleSel] = useState<string[] | null>(null)
-  const [temp, setTemp] = useState<{ name: string; password: string } | null>(null)
+  const [temp, setTemp] = useState<TempPassword | null>(null)
   const d = detail.data
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<V>({
+  const { register, handleSubmit, setError, setValue, getValues, watch, formState: { errors } } = useForm<V>({
     resolver: zodResolver(schema), mode: 'onTouched',
     values: d ? { firstName: d.firstName, lastName: d.lastName, email: d.email, employeeNo: d.employeeNo ?? '', departmentId: d.departmentId?.toString() ?? '', jobTitleId: d.jobTitleId?.toString() ?? '', phone: d.phone ?? '', birthDate: toInputDate(d.birthDate), hireDate: toInputDate(d.hireDate), employmentType: d.employmentType, location: d.location ?? '' }
       : { firstName: '', lastName: '', email: '', departmentId: '', employmentType: 'FullTime' },
   })
   const currentRoles = roleSel ?? d?.roles.map((r) => r.code) ?? ['EMPLOYEE']
-  const managerValue = manager ?? (d?.manager ? { id: d.manager.id, fullName: d.manager.fullName } : null)
+  const departmentId = Number(watch('departmentId')) || undefined
+  const deptManager = departments.data?.find((x) => x.id === departmentId)?.manager
+  const managerValue = manager !== undefined ? manager
+    : d?.manager ? { id: d.manager.id, fullName: d.manager.fullName }
+      : isNew && deptManager ? { id: deptManager.id, fullName: deptManager.fullName } : null
+  // Yeni hesapta lokasyon departmandan doldurulur; elle yazılan değere dokunulmaz
+  const suggestedLocation = useLocations(departmentId).preferred
+  const filledLocation = useRef('')
+  useEffect(() => {
+    if (!isNew || (getValues('location') ?? '') !== filledLocation.current) return
+    filledLocation.current = suggestedLocation ?? ''
+    setValue('location', filledLocation.current)
+  }, [isNew, suggestedLocation, getValues, setValue])
   const refresh = () => { qc.invalidateQueries({ queryKey: ['users'] }); qc.invalidateQueries({ queryKey: ['user', userId] }) }
 
   const save = useMutation({
     mutationFn: ({ v, handoverTo }: { v: V; handoverTo?: string | null }) => {
       const body = { ...v, handoverToUserId: handoverTo ?? null, departmentId: Number(v.departmentId), jobTitleId: v.jobTitleId ? Number(v.jobTitleId) : null, managerId: managerValue?.id ?? null, birthDate: v.birthDate || null, hireDate: v.hireDate || null, roleCodes: isNew ? currentRoles : undefined }
-      return (isNew ? api.post<{ user: UserDetail; temporaryPassword: string }>('/users', body) : api.put<UserDetail>(`/users/${userId}`, body)) as Promise<unknown>
+      return (isNew ? api.post<{ user: UserDetail; temporaryPassword: string; emailSent?: boolean }>('/users', body) : api.put<UserDetail>(`/users/${userId}`, body)) as Promise<unknown>
     },
     onSuccess: (r) => {
       // Departman değişikliği rolleri sunucuda kaldırmış olabilir: yerel rol seçimi bırakılır, güncel roller sunucudan gelir.
       // (Bırakılmazsa eski seçim gösterilir ve "Rolleri kaydet" kaldırılan rolü sessizce geri ekler.)
       setRoleSel(null)
       refresh()
-      if (isNew) { const res = r as { user: UserDetail; temporaryPassword: string }; setTemp({ name: res.user.fullName, password: res.temporaryPassword }) }
+      if (isNew) { const res = r as { user: UserDetail; temporaryPassword: string; emailSent?: boolean }; setTemp({ name: res.user.fullName, password: res.temporaryPassword, email: res.user.email, sent: res.emailSent }) }
       else toast.success('Kullanıcı güncellendi.')
     },
     onError: (e) => { if (e instanceof ApiError && e.errors) Object.entries(e.errors).forEach(([k, m]) => setError(k as keyof V, { message: m[0] })); toast.error(errorMessage(e)) },
@@ -86,7 +105,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
   const [deactivating, setDeactivating] = useState(false)
   const [mover, setMover] = useState<{ v: V; p: MoverPreview } | null>(null)
   const activate = useMutation({ mutationFn: () => api.post(`/users/${userId}/activate`), onSuccess: () => { refresh(); toast.success('Hesap etkinleştirildi.') } })
-  const reset = useMutation({ mutationFn: () => api.post<{ temporaryPassword: string }>(`/users/${userId}/reset-password`), onSuccess: (r) => setTemp({ name: d!.fullName, password: r.temporaryPassword }), onError: (e) => toast.error(errorMessage(e)) })
+  const reset = useMutation({ mutationFn: () => api.post<{ temporaryPassword: string; emailSent?: boolean }>(`/users/${userId}/reset-password`), onSuccess: (r) => setTemp({ name: d!.fullName, password: r.temporaryPassword, email: d!.email, sent: r.emailSent }), onError: (e) => toast.error(errorMessage(e)) })
   const privileged = ['SUPER_ADMIN', 'ADMIN']
 
   return (
@@ -96,13 +115,13 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
         : <><button className="btn-secondary" onClick={onClose}>Kapat</button><button className="btn-primary" disabled={saveRoles.isPending} onClick={() => saveRoles.mutate()}>{saveRoles.isPending && <Spinner />} Rolleri kaydet</button></>}>
       {!isNew && <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[{ value: 'info', label: 'Bilgiler' }, { value: 'roles', label: 'Roller ve yetki' }]} />}
       {!isNew && d && tab === 'info' && (
-        <div className="mb-5 flex flex-wrap gap-2 rounded-xl bg-ink-50 p-3 dark:bg-white/[0.03]">
+        <div className="mb-5 flex flex-wrap gap-2 rounded-2xl bg-canvas-2 p-3">
           <button className="btn-secondary btn-sm" onClick={async () => (await confirm({ title: 'Parolayı sıfırla', message: 'Yeni geçici parola oluşturulacak ve kullanıcının tüm oturumları kapatılacak.', confirmText: 'Sıfırla' })) && reset.mutate()}><KeyRound className="h-3.5 w-3.5" /> Parola sıfırla</button>
           {d.isActive
-            ? <button className="btn-secondary btn-sm text-red-600" disabled={d.id === me?.id} onClick={() => setDeactivating(true)}><UserX className="h-3.5 w-3.5" /> Devre dışı bırak</button>
-            : <button className="btn-secondary btn-sm text-emerald-600" onClick={() => activate.mutate()}><UserCheck className="h-3.5 w-3.5" /> Etkinleştir</button>}
+            ? <button className="btn-secondary btn-sm text-danger-fg" disabled={d.id === me?.id} onClick={() => setDeactivating(true)}><UserX className="h-3.5 w-3.5" /> Devre dışı bırak</button>
+            : <button className="btn-secondary btn-sm text-teal-fg" onClick={() => activate.mutate()}><UserCheck className="h-3.5 w-3.5" /> Etkinleştir</button>}
           <span className="ml-auto self-center text-xs muted">Son giriş: {fmt.relative(d.lastLoginAt)} · {d.assignedAssetCount} zimmet · {d.openTicketCount} açık talep</span>
-          {!d.isActive && d.deactivationReason && <p className="w-full text-xs text-red-600">Pasif: {d.deactivationReason} ({fmt.date(d.deactivatedAt)})</p>}
+          {!d.isActive && d.deactivationReason && <p className="w-full text-xs text-danger-fg">Pasif: {d.deactivationReason} ({fmt.date(d.deactivatedAt)})</p>}
         </div>
       )}
       {tab === 'info' ? (
@@ -121,14 +140,14 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
           <Field label="Kurumsal e-posta" required error={errors.email?.message}><input type="email" className={cn('input', errors.email && 'input-error')} {...register('email')} /></Field>
           <Field label="Personel no"><input className="input" {...register('employeeNo')} /></Field>
           <Field label="Departman / mağaza" required error={errors.departmentId?.message}><select className={cn('input', errors.departmentId && 'input-error')} {...register('departmentId')}><option value="">Seçiniz…</option><DepartmentOptions departments={departments.data} /></select></Field>
-          <Field label="Unvan" help="Organizasyonel unvan, sistem rolünden bağımsızdır."><select className="input" {...register('jobTitleId')}><option value="">Seçilmedi</option>{titles.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
+          <Field label="Unvan" help="Organizasyonel unvan, sistem rolünden bağımsızdır."><select className="input" {...register('jobTitleId')} value={watch('jobTitleId') ?? ''}><option value="">Seçilmedi</option><TitleOptions titles={titles.data} departmentId={departmentId} /></select></Field>
           <Field label="Yönetici" help="Onay akışlarında 'Yönetici Onayı' adımı bu kişiye gider."><UserPicker value={managerValue} onChange={setManager} /></Field>
           <Field label="Çalışma türü"><select className="input" {...register('employmentType')}>{Object.entries(employmentLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <Field label="Telefon"><input className="input" {...register('phone')} /></Field>
-          <Field label="Lokasyon"><input className="input" {...register('location')} /></Field>
+          <Field label="Telefon"><PhoneInput {...register('phone')} /></Field>
+          <Field label="Lokasyon"><LocationInput departmentId={departmentId} {...register('location')} /></Field>
           <Field label="Doğum tarihi"><input type="date" className="input" {...register('birthDate')} /></Field>
           <Field label="İşe başlama"><input type="date" className="input" {...register('hireDate')} /></Field>
-          {isNew && <p className="rounded-lg bg-sky-50 p-3 text-xs text-sky-800 sm:col-span-2 dark:bg-sky-400/10 dark:text-sky-200">Hesap oluşturulunca güvenli bir geçici parola üretilir ve yalnızca bir kez gösterilir. Kullanıcı ilk girişte kendi parolasını belirler.</p>}
+          {isNew && <p className="rounded-2xl bg-primary/10 p-3 text-xs text-fg sm:col-span-2">Hesap oluşturulunca güvenli bir geçici parola üretilir ve yalnızca bir kez gösterilir. Kullanıcı ilk girişte kendi parolasını belirler.</p>}
         </form>
       ) : (
         <div className="space-y-2">
@@ -137,9 +156,9 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
             const on = currentRoles.includes(r.code)
             const locked = r.code === 'EMPLOYEE' || (privileged.includes(r.code) && !can('roles.manage'))
             return (
-              <label key={r.code} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition', on ? 'border-brand-400 bg-brand-50/50 dark:border-brand-400/40 dark:bg-brand-400/[0.06]' : 'border-ink-200 dark:border-white/10', locked && 'cursor-not-allowed opacity-60')}>
-                <input type="checkbox" className="mt-1 accent-brand-600" checked={on} disabled={locked} onChange={() => setRoleSel(on ? currentRoles.filter((x) => x !== r.code) : [...currentRoles, r.code])} />
-                <span><span className="flex items-center gap-2 font-semibold text-ink-900 dark:text-white">{r.name}{privileged.includes(r.code) && <ShieldCheck className="h-3.5 w-3.5 text-brand-600" />}</span><span className="block text-xs muted">{r.description} · {r.permissions.length} yetki</span></span>
+              <label key={r.code} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition', on ? 'border-primary bg-primary/8' : 'border-line', locked && 'cursor-not-allowed opacity-60')}>
+                <input type="checkbox" className="mt-1 accent-[var(--primary)]" checked={on} disabled={locked} onChange={() => setRoleSel(on ? currentRoles.filter((x) => x !== r.code) : [...currentRoles, r.code])} />
+                <span><span className="flex items-center gap-2 font-semibold text-fg">{r.name}{privileged.includes(r.code) && <ShieldCheck className="h-3.5 w-3.5 text-primary" />}</span><span className="block text-xs muted">{r.description} · {r.permissions.length} yetki</span></span>
               </label>
             )
           })}
@@ -160,8 +179,8 @@ export default function Users() {
   const q = useQuery({ queryKey: ['users', params], queryFn: () => api.get<Paged<UserListItem>>('/users', params), placeholderData: keepPreviousData })
   return (
     <div>
-      <PageHeader title="Kullanıcılar" description="Hesapları yalnızca IT/Admin oluşturur. Dışarıdan kayıt kapalıdır." actions={<button className="btn-primary" onClick={() => setOpen('new')}><Plus className="h-4 w-4" /> Kullanıcı oluştur</button>} />
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <PageHeader eyebrow="Kimlik ve erişim" title="Kullanıcılar" description="Hesapları yalnızca IT/Admin oluşturur. Dışarıdan kayıt kapalıdır." actions={<button className="btn-primary" onClick={() => setOpen('new')}><Plus className="h-4 w-4" /> Kullanıcı oluştur</button>} />
+      <div className="card-flat mb-4 grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-5">
         <SearchInput className="lg:col-span-2" value={f.search} onChange={(v) => setF({ ...f, search: v, page: 1 })} placeholder="Ad, e-posta veya personel no…" />
         <select className="input" value={f.departmentId} onChange={(e) => setF({ ...f, departmentId: e.target.value, page: 1 })} aria-label="Departman"><option value="">Tüm departmanlar</option><DepartmentOptions departments={departments.data} /></select>
         <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value, page: 1 })} aria-label="Rol"><option value="">Tüm roller</option>{Object.entries(roleLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -169,9 +188,9 @@ export default function Users() {
       </div>
       <QueryState query={q} empty={(d) => d.items.length === 0 && <div className="card"><EmptyState title="Kullanıcı bulunamadı" /></div>}>
         {(d) => (
-          <div className="card overflow-hidden">
+          <div className="card table-panel overflow-hidden">
             <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
-              <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Çalışan</th><th className="th">Departman / unvan</th><th className="th">Roller</th><th className="th">Durum</th><th className="th">Son giriş</th></tr></thead>
+              <thead className="bg-canvas-2"><tr><th className="th">Çalışan</th><th className="th">Departman / unvan</th><th className="th">Roller</th><th className="th">Durum</th><th className="th">Son giriş</th></tr></thead>
               <tbody>{d.items.map((u) => (
                 <tr key={u.id} className="tr cursor-pointer" {...rowProps(() => setOpen(u.id))}>
                   <td className="td"><PersonCell name={u.fullName} sub={`${u.email}${u.employeeNo ? ' · ' + u.employeeNo : ''}`} /></td>

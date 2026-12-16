@@ -1,12 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Phone, Store as StoreIcon } from 'lucide-react'
+import { Phone } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Badge, Drawer, EmptyState, Field, PageHeader, Pagination, PersonCell, QueryState, SearchInput, Spinner, StatCard, UserPicker } from '@/components/ui'
+import { Badge, Drawer, EmptyState, Field, PageHeader, Pagination, PersonCell, QueryState, SearchInput, Spinner, MetricStrip, UserPicker, PhoneInput } from '@/components/ui'
+import { SuggestInput } from '@/components/suggestions'
 import { api, errorMessage } from '@/lib/api'
 import { fmt, storeStatusMeta } from '@/lib/format'
 import type { Paged, StoreItem, StoreStatus } from '@/lib/types'
 import { useCan } from '@/store/auth'
+
+const provinces = 'Adana,Adıyaman,Afyonkarahisar,Ağrı,Aksaray,Amasya,Ankara,Antalya,Ardahan,Artvin,Aydın,Balıkesir,Bartın,Batman,Bayburt,Bilecik,Bingöl,Bitlis,Bolu,Burdur,Bursa,Çanakkale,Çankırı,Çorum,Denizli,Diyarbakır,Düzce,Edirne,Elazığ,Erzincan,Erzurum,Eskişehir,Gaziantep,Giresun,Gümüşhane,Hakkâri,Hatay,Iğdır,Isparta,İstanbul,İzmir,Kahramanmaraş,Karabük,Karaman,Kars,Kastamonu,Kayseri,Kırıkkale,Kırklareli,Kırşehir,Kilis,Kocaeli,Konya,Kütahya,Malatya,Manisa,Mardin,Mersin,Muğla,Muş,Nevşehir,Niğde,Ordu,Osmaniye,Rize,Sakarya,Samsun,Siirt,Sinop,Sivas,Şanlıurfa,Şırnak,Tekirdağ,Tokat,Trabzon,Tunceli,Uşak,Van,Yalova,Yozgat,Zonguldak'.split(',')
 
 export default function Stores() {
   const { can } = useCan()
@@ -26,28 +29,28 @@ export default function Stores() {
   })
   return (
     <div>
-      <PageHeader title="Mağaza Yönetimi" description="Mağaza listesi, yöneticiler ve durum bilgileri (organizasyon verisinden)." />
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Toplam mağaza" value={fmt.number(q.data?.totalCount)} icon={<StoreIcon className="h-4 w-4" />} />
-        <StatCard label="Şehir" value={cities.data?.length ?? '—'} tone="violet" />
-        <StatCard label="Filtre" value={f.city || 'Tümü'} tone="cyan" />
-      </div>
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+      <PageHeader eyebrow="Saha" title="Mağaza Yönetimi" description="Mağaza listesi, yöneticiler ve durum bilgileri (organizasyon verisinden)." />
+      <MetricStrip className="mb-5" items={[
+        { label: 'Toplam mağaza', value: fmt.number(q.data?.totalCount) },
+        { label: 'Şehir', value: cities.data?.length ?? '—', tone: 'violet' },
+        { label: 'Filtre', value: f.city || 'Tümü', tone: 'cyan' },
+      ]} />
+      <div className="card-flat mb-4 flex flex-col gap-2 p-3 sm:flex-row">
         <SearchInput className="sm:w-80" value={f.search} onChange={(x) => setF({ ...f, search: x, page: 1 })} placeholder="Mağaza adı veya kodu…" />
         <select className="input sm:w-52" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value, page: 1 })} aria-label="Şehir"><option value="">Tüm şehirler</option>{cities.data?.map((c) => <option key={c}>{c}</option>)}</select>
         <select className="input sm:w-44" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value, page: 1 })} aria-label="Durum"><option value="">Tüm durumlar</option>{(Object.keys(storeStatusMeta) as StoreStatus[]).map((s) => <option key={s} value={s}>{storeStatusMeta[s].label}</option>)}</select>
       </div>
       <QueryState query={q} empty={(d) => d.items.length === 0 && <div className="card"><EmptyState title="Mağaza bulunamadı" /></div>}>
         {(d) => (
-          <div className="card overflow-hidden">
+          <div className="card table-panel overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-sm">
-                <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Kod</th><th className="th">Mağaza</th><th className="th">Şehir</th><th className="th">Yönetici</th><th className="th">Personel</th><th className="th">Alan</th><th className="th">Durum</th><th className="th" /></tr></thead>
+                <thead className="bg-canvas-2"><tr><th className="th">Kod</th><th className="th">Mağaza</th><th className="th">Şehir</th><th className="th">Yönetici</th><th className="th">Personel</th><th className="th">Alan</th><th className="th">Durum</th><th className="th" /></tr></thead>
                 <tbody>
                   {d.items.map((s) => (
                     <tr key={s.id} className="tr">
                       <td className="td font-semibold muted">{s.code}</td>
-                      <td className="td"><div className="font-medium text-ink-900 dark:text-white">{s.name}</div>{s.phone && <div className="inline-flex items-center gap-1 text-xs muted"><Phone className="h-3 w-3" />{s.phone}</div>}</td>
+                      <td className="td"><div className="font-medium text-fg">{s.name}</div>{s.phone && <div className="inline-flex items-center gap-1 text-xs muted"><Phone className="h-3 w-3" />{s.phone}</div>}</td>
                       <td className="td">{s.city ?? '—'}</td>
                       <td className="td">{s.manager ? <PersonCell name={s.manager.fullName} /> : <span className="muted">—</span>}</td>
                       <td className="td">{s.staffCount}</td>
@@ -68,9 +71,9 @@ export default function Stores() {
           <Field label="Kod"><input className="input" value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} /></Field>
           <Field label="Durum"><select className="input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as StoreStatus })}>{(Object.keys(storeStatusMeta) as StoreStatus[]).map((s) => <option key={s} value={s}>{storeStatusMeta[s].label}</option>)}</select></Field>
           <Field label="Mağaza adı" className="sm:col-span-2"><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
-          <Field label="Şehir"><input className="input" value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} /></Field>
+          <Field label="Şehir"><SuggestInput options={[...new Set([...(cities.data ?? []), ...provinces])].sort((a, b) => a.localeCompare(b, 'tr'))} value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} /></Field>
           <Field label="Alan (m²)"><input type="number" className="input" value={v.areaSqm} onChange={(e) => setV({ ...v, areaSqm: e.target.value })} /></Field>
-          <Field label="Telefon"><input className="input" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
+          <Field label="Telefon"><PhoneInput value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></Field>
           <Field label="Yönetici"><UserPicker value={manager} onChange={setManager} /></Field>
           <Field label="Adres" className="sm:col-span-2"><textarea className="input" rows={2} value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} /></Field>
         </div>

@@ -1,6 +1,6 @@
 import { ArrowLeft, MailCheck, RotateCw, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { Spinner } from '@/components/ui'
+import { Alert, Spinner } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
 import type { AuthResponse, LoginChallenge } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -46,7 +46,7 @@ export function OtpInput({ length, value, onChange, disabled, invalid, onComplet
           inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'} maxLength={length} aria-label={`${i + 1}. hane`}
           autoFocus={i === 0}
           onChange={(e) => onInput(i, e.target.value)} onKeyDown={(e) => onKey(i, e)} onPaste={onPaste} onFocus={(e) => e.target.select()}
-          className={cn('input h-12 w-full max-w-12 px-0 text-center font-mono text-xl font-semibold', invalid && 'input-error')} />
+          className={cn('input !h-14 w-full max-w-12 !rounded-2xl !px-0 text-center font-display text-2xl font-bold', invalid && 'input-error')} />
       ))}
     </div>
   )
@@ -103,34 +103,34 @@ export function CodeStep({ challenge: initial, onBack, onSuccess }: { challenge:
   const mmss = `${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, '0')}`
   return (
     <div className="mt-8 space-y-5">
-      <div className="flex gap-3 rounded-xl border border-ink-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-400/10 dark:text-brand-300"><MailCheck className="h-5 w-5" /></span>
+      <div className="card-tint flex gap-3 p-4">
+        <span className="grid h-11 w-11 shrink-0 animate-pop place-items-center rounded-[14px_14px_14px_4px] bg-primary text-on-primary"><MailCheck className="h-5 w-5" /></span>
         <div className="text-sm">
-          <div className="font-semibold text-ink-900 dark:text-white">E-postanızı kontrol edin</div>
-          <div className="muted"><b className="text-ink-700 dark:text-ink-200">{challenge.maskedEmail}</b> adresine {challenge.codeLength} haneli bir doğrulama kodu gönderdik.</div>
+          <div className="font-display font-semibold">E-postanızı kontrol edin</div>
+          <div className="muted"><b className="text-fg">{challenge.maskedEmail}</b> adresine {challenge.codeLength} haneli bir doğrulama kodu gönderdik.</div>
         </div>
       </div>
 
       <form noValidate onSubmit={(e) => { e.preventDefault(); verify(code) }} className="space-y-4">
-        {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300">{error}</div>}
-        {info && !error && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">{info}</div>}
+        {error && <Alert>{error}</Alert>}
+        {info && !error && <Alert tone="success">{info}</Alert>}
         <OtpInput length={challenge.codeLength} value={code} onChange={(v) => { setCode(v); if (error && !fatal) setError(null) }}
           onComplete={verify} disabled={busy || fatal || expired} invalid={!!error && !fatal} />
         <div className="flex items-center justify-between text-xs muted">
-          <span>{expired ? 'Kodun süresi doldu.' : <>Kod <b className="tabular-nums text-ink-700 dark:text-ink-200">{mmss}</b> içinde geçersiz olur</>}</span>
-          <button type="button" className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline disabled:pointer-events-none disabled:text-ink-400 dark:text-brand-400"
+          <span>{expired ? 'Kodun süresi doldu.' : <>Kod <b className="text-fg tabular-nums">{mmss}</b> içinde geçersiz olur</>}</span>
+          <button type="button" className="inline-flex items-center gap-1 font-medium text-primary hover:underline disabled:pointer-events-none disabled:text-muted"
             disabled={resendIn > 0 || resending || fatal} onClick={resend}>
             {resending ? <Spinner className="h-3 w-3" /> : <RotateCw className="h-3 w-3" />}{resendIn > 0 ? `Yeniden gönder (${resendIn} sn)` : 'Kodu yeniden gönder'}
           </button>
         </div>
         {fatal || expired
-          ? <button type="button" className="btn-primary h-10 w-full" onClick={onBack}><ArrowLeft className="h-4 w-4" /> Yeniden giriş yap</button>
-          : <button className="btn-primary h-10 w-full" disabled={busy || code.length !== challenge.codeLength}>{busy ? <Spinner /> : <ShieldCheck className="h-4 w-4" />} Doğrula ve giriş yap</button>}
+          ? <button type="button" className="btn-primary !h-12 w-full" onClick={onBack}><ArrowLeft className="h-4 w-4" /> Yeniden giriş yap</button>
+          : <button className="btn-primary !h-12 w-full" disabled={busy || code.length !== challenge.codeLength}>{busy ? <Spinner /> : <ShieldCheck className="h-4 w-4" />} Doğrula ve giriş yap</button>}
       </form>
 
       <div className="flex items-center justify-between text-xs">
-        <button type="button" className="inline-flex items-center gap-1 muted hover:text-ink-900 dark:hover:text-white" onClick={onBack}><ArrowLeft className="h-3.5 w-3.5" /> Farklı hesapla giriş</button>
-        {challenge.devMailboxUrl && <a className="font-medium text-brand-600 hover:underline dark:text-brand-400" href={challenge.devMailboxUrl} target="_blank" rel="noreferrer">Test posta kutusunu aç (Mailpit)</a>}
+        <button type="button" className="inline-flex items-center gap-1 muted hover:text-fg" onClick={onBack}><ArrowLeft className="h-3.5 w-3.5" /> Farklı hesapla giriş</button>
+        {challenge.devMailboxUrl && <a className="font-semibold text-primary hover:underline" href={challenge.devMailboxUrl} target="_blank" rel="noreferrer">Test posta kutusunu aç (Mailpit)</a>}
       </div>
     </div>
   )

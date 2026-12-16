@@ -101,9 +101,8 @@ export function UpdateBanner() {
 
   return (
     <div ref={bar} role="status" aria-live="polite" data-testid="update-banner"
-      className="fixed inset-x-0 top-0 z-40 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ink-200 bg-white px-4 py-2 text-sm dark:border-line dark:bg-ink-850 sm:px-6">
-      <span aria-hidden className="hairline" />
-      <p className="min-w-0 font-medium text-ink-900 dark:text-white">Sistem güncellendi! Güncellemek ister misiniz?</p>
+      className="fixed inset-x-0 top-0 z-40 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-dock px-4 py-2 text-sm text-dock-fg sm:px-6">
+      <p className="min-w-0 font-semibold">Sistem güncellendi! Güncellemek ister misiniz?</p>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <button type="button" className="btn-primary btn-sm" onClick={accept}>Evet</button>
         <button type="button" className="btn-secondary btn-sm" onClick={decline}>Hayır</button>

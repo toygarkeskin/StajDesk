@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, BookOpen, Lightbulb, Send } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Lightbulb, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
@@ -47,27 +47,39 @@ export default function NewTicket() {
     },
   })
 
+  const [categoryId, description] = useWatch({ control, name: ['categoryId', 'description'] })
+  const steps = [['Kategori', categoryId > 0], ['Talep bilgileri', title.trim().length >= 5 && (description?.trim().length ?? 0) >= 10], ['Gönder', false]] as const
+  const stepTitle = (n: number, label: string) => <span className="inline-flex items-center gap-2.5"><span className="grid h-7 w-7 place-items-center rounded-[10px] bg-primary text-[13px] text-on-primary">{n}</span>{label}</span>
+
   return (
     <div className="mx-auto max-w-5xl">
-      <Link to="/tickets" className="mb-3 inline-flex items-center gap-1.5 text-sm muted hover:text-ink-900 dark:hover:text-white"><ArrowLeft className="h-4 w-4" /> Talepler</Link>
-      <PageHeader title="Yeni destek talebi" description="Sorununuzu kısaca anlatın; talebiniz kategoriye ve yönlendirme kurallarına göre doğru ekibe otomatik iletilir." />
+      <Link to="/tickets" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold muted hover:text-primary"><ArrowLeft className="h-3.5 w-3.5" /> Talepler</Link>
+      <PageHeader eyebrow="Hizmet masası" title="Yeni destek talebi" description="Sorununuzu kısaca anlatın; talebiniz kategoriye ve yönlendirme kurallarına göre doğru ekibe otomatik iletilir." />
+      <ol className="mb-6 grid grid-cols-3 gap-2" aria-label="Adımlar">
+        {steps.map(([label, done], i) => (
+          <li key={label} className="min-w-0">
+            <span className={cn('block h-1.5 rounded-full transition-colors duration-500', done ? 'bg-teal' : 'bg-canvas-2')} />
+            <span className={cn('mt-2 flex items-center gap-1.5 truncate text-xs font-semibold', done ? 'text-teal-fg' : 'muted')}>{done ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span>{i + 1}.</span>} {label}</span>
+          </li>
+        ))}
+      </ol>
       <form className="grid gap-6 lg:grid-cols-3" onSubmit={handleSubmit((v) => create.mutate(v))} noValidate>
         <div className="space-y-6 lg:col-span-2">
-          <Card title="Kategori">
+          <Card title={stepTitle(1, 'Kategori')} className="[&_.card-title]:before:hidden">
             <Controller control={control} name="categoryId" render={({ field }) => (
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Kategori">
                 {categories.data?.filter((c) => c.isActive).map((c) => (
                   <button type="button" key={c.id} role="radio" aria-checked={field.value === c.id} onClick={() => field.onChange(c.id)}
-                    className={cn('flex items-start gap-3 rounded-xl border p-3 text-left transition', field.value === c.id ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-ink-200 hover:border-ink-300 dark:border-white/10 dark:hover:border-white/20')}>
-                    <span className="mt-0.5 h-3 w-3 shrink-0 rounded-full" style={{ background: c.color, boxShadow: `0 0 0 4px ${tint(c.color, 0.15)}` }} />
-                    <span><span className="block text-sm font-semibold text-ink-900 dark:text-white">{c.name}</span><span className="block text-xs muted">{c.description}</span></span>
+                    className={cn('relative flex cursor-pointer items-start gap-3 overflow-hidden rounded-[18px_18px_18px_6px] border-2 p-4 text-left transition-all', field.value === c.id ? 'border-primary bg-primary/10 shadow-soft' : 'border-transparent bg-canvas-2 hover:-translate-y-0.5 hover:border-primary/40')}>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-base font-bold" style={{ background: tint(c.color, 0.18), color: c.color }} aria-hidden>{field.value === c.id ? <Check className="h-4 w-4" /> : c.name.slice(0, 1)}</span>
+                    <span><span className="block text-sm font-semibold text-fg">{c.name}</span><span className="block text-xs muted">{c.description}</span></span>
                   </button>
                 ))}
               </div>
             )} />
             {errors.categoryId && <p className="error-text">{errors.categoryId.message}</p>}
           </Card>
-          <Card title="Talep bilgileri">
+          <Card title={stepTitle(2, 'Talep bilgileri')} className="[&_.card-title]:before:hidden">
             <div className="space-y-4">
               <Field label="Başlık" required error={errors.title?.message} htmlFor="title">
                 <input id="title" className={cn('input', errors.title && 'input-error')} placeholder="ör. VPN bağlantısı sürekli kopuyor" {...register('title')} />
@@ -98,27 +110,27 @@ export default function NewTicket() {
           </div>
         </div>
         <aside className="space-y-4">
-          <div className="card p-5">
-            <div className="flex items-center gap-2 font-semibold text-ink-900 dark:text-white"><Lightbulb className="h-4 w-4 text-amber-500" /> Belki yardımcı olur</div>
+          <div className="card-tint p-5">
+            <div className="flex items-center gap-2 font-display font-semibold"><Lightbulb className="h-4 w-4 text-amber-fg" /> Belki yardımcı olur</div>
             {term.length < 4 ? <p className="mt-2 text-sm muted">Başlığı yazdıkça bilgi bankasından ilgili makaleler önerilir.</p>
               : suggestions.data?.items.length ? (
                 <ul className="mt-3 space-y-2">
                   {suggestions.data.items.map((a) => (
-                    <li key={a.id}><Link to={`/kb/${a.id}`} target="_blank" className="block rounded-lg border border-ink-200 p-3 hover:border-brand-300 dark:border-white/10">
-                      <span className="flex items-center gap-2 text-sm font-medium text-ink-900 dark:text-white"><BookOpen className="h-3.5 w-3.5 text-brand-500" /> {a.title}</span>
+                    <li key={a.id}><Link to={`/kb/${a.id}`} target="_blank" className="block animate-in rounded-2xl bg-surface p-3 transition-transform hover:translate-x-1">
+                      <span className="flex items-center gap-2 text-sm font-medium text-fg"><BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" /> {a.title}</span>
                       <span className="mt-1 line-clamp-2 block text-xs muted">{a.summary}</span>
                     </Link></li>
                   ))}
                 </ul>
               ) : <p className="mt-2 text-sm muted">İlgili makale bulunamadı.</p>}
           </div>
-          <div className="card p-5 text-sm">
-            <div className="font-semibold text-ink-900 dark:text-white">Öncelik ve SLA hedefleri</div>
+          <div className="card-ink p-5 text-sm">
+            <div className="font-display font-semibold text-white">Öncelik ve SLA hedefleri</div>
             <ul className="mt-3 space-y-1.5 muted">
-              <li className="flex justify-between"><span>Kritik</span><b>4 saat</b></li>
-              <li className="flex justify-between"><span>Yüksek</span><b>8 saat</b></li>
-              <li className="flex justify-between"><span>Orta</span><b>24 saat</b></li>
-              <li className="flex justify-between"><span>Düşük</span><b>72 saat</b></li>
+              <li className="flex justify-between border-b border-white/10 pb-1.5"><span>Kritik</span><b>4 saat</b></li>
+              <li className="flex justify-between border-b border-white/10 pb-1.5"><span>Yüksek</span><b>8 saat</b></li>
+              <li className="flex justify-between border-b border-white/10 pb-1.5"><span>Orta</span><b>24 saat</b></li>
+              <li className="flex justify-between border-b border-white/10 pb-1.5"><span>Düşük</span><b>72 saat</b></li>
             </ul>
           </div>
         </aside>

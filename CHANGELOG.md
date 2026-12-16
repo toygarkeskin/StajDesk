@@ -9,6 +9,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 - Kendi kendine kayıt (`POST /api/auth/register`, `/register` sayfası). Yalnızca izinli e-posta alan adından ve Çalışan rolüyle; canlı katmanda kapalı.
 - `GET /api/stats`: duruma göre talep sayıları, 60 saniye önbellekli.
+- Geçici parola (hesap açma, talep onayı, parola sıfırlama) çalışanın kurumsal e-postasına da gönderiliyor; gönderilemezse ekranda uyarı çıkıyor.
+- Formlarda hazır seçimler: departmana göre unvanlar ve yönetici, kayıtlı lokasyonlar, il listesi.
+- Arayüze yeni tasarım ve animasyonlar; telefon alanları yalnız rakam ve telefon işaretlerini kabul ediyor.
 
 ### Düzeltildi
 

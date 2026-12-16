@@ -1,34 +1,38 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ChevronLeft, ChevronRight, FileUp, Inbox, Loader2, Paperclip, RotateCw, Search, X } from 'lucide-react'
-import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { api, errorMessage } from '@/lib/api'
 import { ConfirmCtx, type ConfirmOpts } from './confirm'
 import { useEscape } from './useEscape'
 import { useDialogFocus } from './useDialogFocus'
 import { fmt } from '@/lib/format'
+import { useDebounced } from '@/lib/useDebounced'
 import { usePhotoUrl } from '@/lib/photo'
 import type { DirectoryEntry, FileDto, Paged } from '@/lib/types'
 import { avatarColor, cn } from '@/lib/utils'
+import { CountUp, useExitGhost, useSlidingPill } from '@/lib/motion'
 
 // ---------------------------------------------------------------- Rozet
 type Tone = 'gray' | 'blue' | 'amber' | 'green' | 'red' | 'violet' | 'brand' | 'cyan'
 const tones: Record<Tone, string> = {
-  gray: 'bg-ink-100 text-ink-600 dark:bg-white/[0.07] dark:text-ink-300',
-  blue: 'bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300',
-  green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300',
-  red: 'bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300',
-  brand: 'bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-300',
-  cyan: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-400/10 dark:text-cyan-300',
+  gray: 'bg-canvas-2 text-muted',
+  blue: 'bg-sky-100 text-sky-800 dark:bg-sky-400/14 dark:text-sky-300',
+  amber: 'bg-amber/20 text-amber-fg',
+  green: 'bg-teal/14 text-teal-fg',
+  red: 'bg-danger/12 text-danger-fg',
+  violet: 'bg-violet-100 text-violet-800 dark:bg-violet-400/14 dark:text-violet-300',
+  brand: 'bg-primary/12 text-primary',
+  cyan: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-400/14 dark:text-cyan-300',
 }
-const dots: Record<Tone, string> = { gray: 'bg-ink-400', blue: 'bg-sky-500', amber: 'bg-amber-500', green: 'bg-emerald-500', red: 'bg-red-500', violet: 'bg-violet-500', brand: 'bg-brand-500', cyan: 'bg-cyan-500' }
+const dots: Record<Tone, string> = { gray: 'bg-muted', blue: 'bg-sky-500', amber: 'bg-amber', green: 'bg-teal', red: 'bg-danger', violet: 'bg-violet-500', brand: 'bg-primary', cyan: 'bg-cyan-500' }
+/** Liste şeritleri ve vurgu çizgileri için tonun CSS rengi */
+export const toneColor: Record<Tone, string> = { gray: 'var(--fg-muted)', blue: '#2f8fd8', amber: 'var(--amber)', green: 'var(--teal)', red: 'var(--danger)', violet: '#8b6cf0', brand: 'var(--primary)', cyan: '#1fa9c4' }
 
 export function Badge({ tone = 'gray', dot, children, className }: { tone?: Tone; dot?: boolean; children: ReactNode; className?: string }) {
   return (
     <span className={cn('chip', tones[tone], className)}>
-      {dot && <span className={cn('h-1.5 w-1.5 rounded-full', dots[tone])} />}
+      {dot && <span className={cn('h-1.5 w-1.5 rounded-[2px] rotate-45', dots[tone])} />}
       {children}
     </span>
   )
@@ -44,23 +48,25 @@ export function ColorDot({ color, label }: { color: string; label: string }) {
 }
 
 // ---------------------------------------------------------------- Yerleşim
-export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
+export function PageHeader({ title, description, actions, back, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; back?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         {back}
-        <h1 className="text-[22px] font-bold leading-tight sm:text-2xl">{title}</h1>
-        {description && <p className="mt-1 muted">{description}</p>}
+        {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}
+        <h1 className="text-[28px] font-bold leading-[1.08] sm:text-[36px]">{title}</h1>
+        <span aria-hidden className="mt-3 flex gap-1"><i className="grow-x h-1 w-10 rounded-full bg-primary" /><i className="h-1 w-2 rounded-full bg-teal" /><i className="h-1 w-1 rounded-full bg-amber" /></span>
+        {description && <p className="mt-2.5 max-w-2xl text-[15px] leading-6 muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }
 
-export function Card({ title, actions, children, className, bodyClass, footer, span }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; footer?: ReactNode; span?: number }) {
+export function Card({ title, actions, children, className, bodyClass, footer, span, reveal }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; footer?: ReactNode; span?: number; reveal?: boolean }) {
   return (
     // span: BalancedGrid içinde kaç sütun kaplayacağı (ızgara dışında kullanılmaz)
-    <section className={cn('card flex flex-col', className)} style={span ? { gridColumn: `span ${span} / span ${span}` } : undefined}>
+    <section data-reveal={reveal ? '' : undefined} className={cn('card flex flex-col', className)} style={span ? { gridColumn: `span ${span} / span ${span}` } : undefined}>
       {(title || actions) && (
         <header className="card-header">
           <h2 className="card-title">{title}</h2>
@@ -68,8 +74,8 @@ export function Card({ title, actions, children, className, bodyClass, footer, s
         </header>
       )}
       {/* flex-1: kart ızgarada satır yüksekliğine uzatıldığında gövde boşluğu kendisi alır, altta ölü şerit kalmaz */}
-      <div className={cn('min-w-0 flex-1', bodyClass ?? 'p-5')}>{children}</div>
-      {footer && <footer className="border-t border-ink-100 px-5 py-3 dark:border-white/[0.06]">{footer}</footer>}
+      <div className={cn('min-w-0 flex-1', bodyClass === '' ? 'py-2' : bodyClass ?? 'p-5')}>{children}</div>
+      {footer && <footer className="border-t border-line px-5 py-3">{footer}</footer>}
     </section>
   )
 }
@@ -77,14 +83,34 @@ export function Card({ title, actions, children, className, bodyClass, footer, s
 export function StatCard({ label, value, hint, icon, tone = 'brand', onClick }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; tone?: Tone; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick}
-      className={cn('card flex w-full items-start justify-between gap-3 p-4 text-left transition', onClick && 'glow cursor-pointer hover:border-brand-300/60 dark:hover:border-brand-400/30')}>
-      <div className="min-w-0">
-        <div className="text-xs font-medium muted">{label}</div>
-        <div className="mt-1.5 font-display text-2xl font-bold text-ink-900 dark:text-white">{value}</div>
-        {hint && <div className="mt-1 text-xs muted">{hint}</div>}
-      </div>
-      {icon && <div className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg', tones[tone])}>{icon}</div>}
+      className={cn('card relative flex w-full flex-col overflow-hidden p-4 pb-5 text-left', onClick && 'card-hover cursor-pointer')}>
+      <span className="flex w-full items-center gap-2">
+        {icon && <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[10px]', tones[tone])}>{icon}</span>}
+        <span className="min-w-0 text-[12.5px] font-semibold muted">{label}</span>
+      </span>
+      <span className="mt-3 font-display text-[34px] leading-none font-bold text-fg">{typeof value === 'number' ? <CountUp value={value} /> : value}</span>
+      {hint && <span className="mt-2 text-xs muted">{hint}</span>}
+      <span aria-hidden className="grow-x absolute bottom-0 left-5 h-[3px] w-12 rounded-t-full" style={{ background: toneColor[tone] }} />
     </button>
+  )
+}
+
+/** Tek panelde yan yana ölçüler: ayrı ayrı kutular yerine ince çizgilerle bölünmüş şerit. */
+export function MetricStrip({ items, className }: { items: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: Tone; onClick?: () => void; active?: boolean }[]; className?: string }) {
+  return (
+    <div className={cn('card flex flex-wrap overflow-hidden', className)}>
+      {items.map((i, n) => {
+        const body = <>
+          <span className="flex items-center gap-2 text-xs font-semibold muted"><i className="h-2 w-2 rotate-45 rounded-[2px]" style={{ background: toneColor[i.tone ?? 'brand'] }} />{i.label}</span>
+          <span className="mt-1.5 block font-display text-[26px] leading-none font-bold text-fg">{typeof i.value === 'number' ? <CountUp value={i.value} /> : i.value}</span>
+          {i.hint && <span className="mt-1.5 block text-xs muted">{i.hint}</span>}
+        </>
+        const cls = cn('-mt-px -ml-px min-w-0 flex-[1_1_10rem] border-t border-l border-line px-5 py-4 text-left', i.active && 'bg-primary/8')
+        return i.onClick
+          ? <button key={n} type="button" onClick={i.onClick} aria-pressed={i.active} className={cn(cls, 'cursor-pointer transition-colors hover:bg-primary/6')}>{body}</button>
+          : <div key={n} className={cls}>{body}</div>
+      })}
+    </div>
   )
 }
 
@@ -92,7 +118,7 @@ export function StatCard({ label, value, hint, icon, tone = 'brand', onClick }: 
 export function Avatar({ name, size = 32, className, userId, photoId }: { name: string; size?: number; className?: string; userId?: string; photoId?: string | null }) {
   const src = usePhotoUrl(userId, photoId)
   return (
-    <span className={cn('inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold text-white ring-2 ring-white dark:ring-ink-900', className)}
+    <span className={cn('inline-grid shrink-0 place-items-center overflow-hidden rounded-[36%] font-display font-semibold text-white ring-2 ring-surface', className)}
       style={{ width: size, height: size, fontSize: size * 0.38, background: avatarColor(name) }} title={name}>
       {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : fmt.initials(name)}
     </span>
@@ -104,7 +130,7 @@ export function PersonCell({ name, sub }: { name: string; sub?: ReactNode }) {
     <div className="flex min-w-0 items-center gap-2.5">
       <Avatar name={name} size={28} />
       <div className="min-w-0">
-        <div className="truncate font-medium text-ink-900 dark:text-white">{name}</div>
+        <div className="truncate font-semibold text-fg">{name}</div>
         {sub && <div className="truncate text-xs muted">{sub}</div>}
       </div>
     </div>
@@ -112,10 +138,10 @@ export function PersonCell({ name, sub }: { name: string; sub?: ReactNode }) {
 }
 
 export function Progress({ value, tone = 'brand', className }: { value: number; tone?: 'brand' | 'green' | 'amber'; className?: string }) {
-  const c = tone === 'green' ? 'bg-emerald-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-brand-500'
+  const c = tone === 'green' ? 'bg-teal' : tone === 'amber' ? 'bg-amber' : 'bg-primary'
   return (
-    <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-ink-100 dark:bg-white/[0.07]', className)}>
-      <div className={cn('h-full rounded-full transition-all', c)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    <div className={cn('h-2 w-full overflow-hidden rounded-full bg-canvas-2', className)}>
+      <div className={cn('grow-x h-full rounded-full transition-[width] duration-700', c)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   )
 }
@@ -126,7 +152,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-ink-100 dark:bg-white/[0.06]', className)} />
+  return <div className={cn('shimmer rounded-2xl', className)} />
 }
 
 export function SkeletonRows({ rows = 6 }: { rows?: number }) {
@@ -145,9 +171,11 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 
 export function EmptyState({ title, description, action, icon }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-ink-100 text-ink-500 dark:bg-white/[0.06] dark:text-ink-400">{icon ?? <Inbox className="h-5 w-5" />}</div>
-      <div className="font-semibold text-ink-900 dark:text-white">{title}</div>
+    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+      <div className="dot-grid mb-4 grid h-20 w-28 place-items-center text-muted">
+        <span className="grid h-12 w-12 -rotate-6 place-items-center rounded-[16px_16px_16px_4px] border border-line bg-surface text-primary shadow-soft">{icon ?? <Inbox className="h-5 w-5" />}</span>
+      </div>
+      <div className="font-display text-base font-semibold text-fg">{title}</div>
       {description && <p className="mt-1 max-w-sm text-sm muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -156,13 +184,19 @@ export function EmptyState({ title, description, action, icon }: { title: string
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-300"><AlertTriangle className="h-5 w-5" /></div>
-      <div className="font-semibold text-ink-900 dark:text-white">Veriler yüklenemedi</div>
+    <div className="mx-auto my-6 flex max-w-md flex-col items-center justify-center rounded-[24px] border border-danger/30 bg-danger/6 px-6 py-10 text-center">
+      <div className="mb-3 grid h-12 w-12 place-items-center rounded-[16px_16px_16px_4px] bg-danger/14 text-danger-fg"><AlertTriangle className="h-5 w-5" /></div>
+      <div className="font-display font-semibold text-fg">Veriler yüklenemedi</div>
       <p className="mt-1 max-w-sm text-sm muted">{errorMessage(error)}</p>
       {onRetry && <button className="btn-secondary btn-sm mt-4" onClick={onRetry}><RotateCw className="h-3.5 w-3.5" /> Tekrar dene</button>}
     </div>
   )
+}
+
+/** Form ve işlem geri bildirimi */
+export function Alert({ tone = 'error', children }: { tone?: 'error' | 'success' | 'warning' | 'info'; children: ReactNode }) {
+  const c = { error: 'border-danger bg-danger/8 text-danger-fg', success: 'border-teal bg-teal/10 text-teal-fg', warning: 'border-amber bg-amber/14 text-amber-fg', info: 'border-primary bg-primary/8 text-fg' }[tone]
+  return <div role={tone === 'error' ? 'alert' : 'status'} className={cn('animate-in rounded-xl border-l-4 px-3.5 py-2.5 text-sm font-medium', c)}>{children}</div>
 }
 
 /** Sorgu durumunu tek yerden yönetir: yükleniyor / hata / boş / içerik */
@@ -198,7 +232,7 @@ export function Field({ label, error, help, required, children, className, htmlF
     : children
   return (
     <div className={className}>
-      {label && <label className="label" htmlFor={id}>{label}{required && <span className="ml-0.5 text-brand-600" aria-hidden="true">*</span>}</label>}
+      {label && <label className="label" htmlFor={id}>{label}{required && <span className="ml-0.5 text-danger-fg" aria-hidden="true">*</span>}</label>}
       {control}
       {error ? <p id={noteId} className="error-text" role="alert">{error}</p> : help ? <p id={noteId} className="help">{help}</p> : null}
     </div>
@@ -216,8 +250,8 @@ export function SearchInput({ value, onChange, placeholder = 'Ara…', className
   }, [v]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={cn('relative', className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-400" />
-      <input className="input pl-9" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
+      <input className="input !rounded-full !pl-10" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
     </div>
   )
 }
@@ -226,8 +260,8 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
   return (
     <label className={cn('inline-flex cursor-pointer select-none items-center gap-2.5', disabled && 'opacity-50')}>
       <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
-        className={cn('relative h-5 w-9 rounded-full transition-colors', checked ? 'bg-brand-600' : 'bg-ink-200 dark:bg-white/15')}>
-        <span className={cn('absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', checked && 'translate-x-4')} />
+        className={cn('relative h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors', checked ? 'border-primary bg-primary' : 'border-line bg-canvas-2')}>
+        <span className={cn('absolute top-[3px] left-[3px] h-4 w-4 rounded-full shadow transition-all duration-300', checked ? 'translate-x-5 bg-on-primary' : 'bg-muted')} />
       </button>
       {label && <span className="text-sm">{label}</span>}
     </label>
@@ -235,14 +269,16 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 export function Tabs<T extends string>({ value, onChange, tabs, className }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
+  const pill = useSlidingPill(value)
   return (
-    <div className={cn('flex gap-1 overflow-x-auto border-b border-ink-200 no-scrollbar dark:border-white/[0.07]', className)} role="tablist">
+    <div className={cn('flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-canvas-2 p-1 no-scrollbar', className)} role="tablist">
       {tabs.map((t) => (
         <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-          className={cn('-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
-            value === t.value ? 'border-brand-600 text-ink-900 dark:border-brand-400 dark:text-white' : 'border-transparent text-ink-500 hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-200')}>
+          className={cn('relative isolate flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors duration-200',
+            value === t.value ? 'text-dock-fg' : 'text-muted hover:bg-surface hover:text-fg')}>
+          {value === t.value && <span ref={pill} aria-hidden className="absolute inset-0 -z-10 rounded-full bg-dock shadow-soft" />}
           {t.label}
-          {t.count != null && <span className="rounded-full bg-ink-100 px-1.5 text-[11px] font-semibold dark:bg-white/10">{t.count}</span>}
+          {t.count != null && <span className={cn('rounded-md px-1.5 text-[11px] font-bold', value === t.value ? 'bg-amber text-[#17243b]' : 'bg-surface')}>{t.count}</span>}
         </button>
       ))}
     </div>
@@ -250,11 +286,13 @@ export function Tabs<T extends string>({ value, onChange, tabs, className }: { v
 }
 
 export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; icon?: ReactNode }[] }) {
+  const pill = useSlidingPill(value)
   return (
-    <div className="inline-flex rounded-lg border border-ink-200 bg-white p-0.5 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="inline-flex rounded-full border border-line bg-canvas-2 p-1">
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-          className={cn('flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition', value === o.value ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'text-ink-600 hover:text-ink-900 dark:text-ink-300')}>
+          className={cn('relative isolate flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors', value === o.value ? 'text-primary' : 'text-muted hover:text-fg')}>
+          {value === o.value && <span ref={pill} aria-hidden className="absolute inset-0 -z-10 rounded-full bg-surface shadow-soft" />}
           {o.icon}{o.label}
         </button>
       ))}
@@ -264,12 +302,14 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
 
 export function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage: (p: number) => void }) {
   if (total === 0) return null
+  const pages = Math.max(1, totalPages)
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-ink-100 px-4 py-3 text-xs muted dark:border-white/[0.06]">
-      <span>Toplam <b className="text-ink-800 dark:text-ink-100">{fmt.number(total)}</b> kayıt · Sayfa {page}/{Math.max(1, totalPages)}</span>
-      <div className="flex gap-1">
-        <button className="btn-secondary btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Önceki sayfa"><ChevronLeft className="h-4 w-4" /></button>
-        <button className="btn-secondary btn-sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Sonraki sayfa"><ChevronRight className="h-4 w-4" /></button>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs muted">
+      <span>Toplam <b className="text-fg">{fmt.number(total)}</b> kayıt · Sayfa {page}/{pages}</span>
+      <div className="flex items-center gap-2">
+        <button className="btn-secondary btn-sm btn-icon" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Önceki sayfa"><ChevronLeft className="h-4 w-4" /></button>
+        <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-canvas-2"><span className="block h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${(page / pages) * 100}%` }} /></span>
+        <button className="btn-secondary btn-sm btn-icon" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Sonraki sayfa"><ChevronRight className="h-4 w-4" /></button>
       </div>
     </div>
   )
@@ -277,46 +317,58 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
 
 // ---------------------------------------------------------------- Katmanlar
 
-export function Modal({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' }) {
-  useEscape(onClose, open)
-  const panel = useDialogFocus<HTMLDivElement>(open)
+type ModalProps = { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' }
+/** Açıkken bağlanan kabuk: kapanınca kaldırılır, kapanış hareketi ve odak iadesi bu sırada çalışır. */
+export function Modal({ open, ...props }: ModalProps) {
+  return open ? <ModalShell {...props} /> : null
+}
+
+function ModalShell({ onClose, title, children, footer, size = 'md' }: Omit<ModalProps, 'open'>) {
+  useEscape(onClose, true)
+  const panel = useDialogFocus<HTMLDivElement>(true)
+  const ghost = useExitGhost('translateY(16px) scale(0.98)')
   const titleId = useId()
-  if (!open) return null
   return createPortal(
-    <div aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} className={cn('relative flex max-h-[92dvh] outline-none w-full flex-col rounded-t-2xl bg-white shadow-pop animate-in sm:rounded-2xl dark:bg-ink-850 dark:ring-1 dark:ring-white/10',
+    <div ref={ghost} aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="absolute inset-0 animate-fade bg-[#0a1020]/60 backdrop-blur-sm" onClick={onClose} />
+      <div ref={panel} tabIndex={-1} className={cn('relative flex max-h-[92dvh] w-full animate-sheet flex-col overflow-hidden rounded-t-[28px] border border-line bg-raised shadow-pop outline-none sm:rounded-[28px]',
         size === 'sm' ? 'sm:max-w-md' : size === 'lg' ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
-        <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4 dark:border-white/[0.07]">
-          <h3 id={titleId} className="text-base font-semibold">{title}</h3>
-          <button className="btn-ghost btn-icon -mr-2" onClick={onClose} aria-label="Kapat"><X className="h-4 w-4" /></button>
+        <span aria-hidden className="h-1 w-full shrink-0 bg-linear-to-r from-primary via-teal to-amber" />
+        <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+          <h3 id={titleId} className="min-w-0 text-xl font-bold leading-snug">{title}</h3>
+          <button className="btn-secondary btn-sm btn-icon shrink-0" onClick={onClose} aria-label="Kapat"><X className="h-4 w-4" /></button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scroll-thin">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-ink-100 px-5 py-3 dark:border-white/[0.07]">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-5 scroll-thin">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 bg-canvas-2 px-6 py-3.5">{footer}</div>}
       </div>
     </div>,
     document.body,
   )
 }
 
-export function Drawer({ open, onClose, title, subtitle, children, footer, width = 'max-w-xl' }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; width?: string }) {
-  useEscape(onClose, open)
-  const panel = useDialogFocus<HTMLElement>(open)
+type DrawerProps = { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; width?: string }
+export function Drawer({ open, ...props }: DrawerProps) {
+  return open ? <DrawerShell {...props} /> : null
+}
+
+function DrawerShell({ onClose, title, subtitle, children, footer, width = 'max-w-xl' }: Omit<DrawerProps, 'open'>) {
+  useEscape(onClose, true)
+  const panel = useDialogFocus<HTMLElement>(true)
+  const ghost = useExitGhost('translateX(48px)')
   const titleId = useId()
-  if (!open) return null
   return createPortal(
-    <div aria-labelledby={titleId} className="fixed inset-0 z-50" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-ink-950/40 backdrop-blur-[1px]" onClick={onClose} />
-      <aside ref={panel} tabIndex={-1} className={cn('outline-none absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-pop animate-drawer dark:bg-ink-850 dark:ring-1 dark:ring-white/10', width)}>
-        <div className="flex items-start justify-between gap-3 border-b border-ink-100 px-5 py-4 dark:border-white/[0.07]">
-          <div className="min-w-0">
-            <h3 id={titleId} className="truncate text-base font-semibold">{title}</h3>
+    <div ref={ghost} aria-labelledby={titleId} className="fixed inset-0 z-50" role="dialog" aria-modal="true">
+      <div className="absolute inset-0 animate-fade bg-[#0a1020]/45" onClick={onClose} />
+      <aside ref={panel} tabIndex={-1} className={cn('absolute inset-0 flex w-full animate-drawer flex-col overflow-hidden bg-raised shadow-pop outline-none sm:inset-y-2.5 sm:right-2.5 sm:left-auto sm:w-[calc(100%-1.25rem)] sm:rounded-[24px] sm:border sm:border-line', width)}>
+        <div className="flex items-start justify-between gap-3 border-b border-line bg-canvas-2 px-5 py-4">
+          <div className="min-w-0 border-l-4 border-primary pl-3">
+            <h3 id={titleId} className="truncate text-lg font-bold">{title}</h3>
             {subtitle && <div className="mt-0.5 text-xs muted">{subtitle}</div>}
           </div>
-          <button className="btn-ghost btn-icon -mr-2" onClick={onClose} aria-label="Kapat"><X className="h-4 w-4" /></button>
+          <button className="btn-secondary btn-sm btn-icon shrink-0" onClick={onClose} aria-label="Kapat"><X className="h-4 w-4" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 scroll-thin">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-ink-100 px-5 py-3 dark:border-white/[0.07]">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
       </aside>
     </div>,
     document.body,
@@ -360,10 +412,12 @@ export function UserPicker({ value, onChange, placeholder = 'Çalışan ara…',
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const listId = useId()
+  const term = useDebounced(q)
   const { data, isFetching } = useQuery({
-    queryKey: ['directory-pick', q],
-    queryFn: () => api.get<Paged<DirectoryEntry>>('/directory', { search: q, pageSize: 8 }),
+    queryKey: ['directory-pick', term],
+    queryFn: () => api.get<Paged<DirectoryEntry>>('/directory', { search: term, pageSize: 8 }),
     enabled: open,
+    placeholderData: keepPreviousData,
   })
   useEffect(() => {
     const h = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
@@ -374,7 +428,7 @@ export function UserPicker({ value, onChange, placeholder = 'Çalışan ara…',
     return (
       <div className="input flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2"><Avatar name={value.fullName} size={20} /><span className="truncate">{value.fullName}</span></span>
-        <button type="button" className="text-ink-400 hover:text-ink-700 dark:hover:text-white" onClick={() => onChange(null)} aria-label="Seçimi kaldır"><X className="h-4 w-4" /></button>
+        <button type="button" className="text-muted hover:text-fg" onClick={() => onChange(null)} aria-label="Seçimi kaldır"><X className="h-4 w-4" /></button>
       </div>
     )
   return (
@@ -382,15 +436,15 @@ export function UserPicker({ value, onChange, placeholder = 'Çalışan ara…',
       <input className={cn('input', invalid && 'input-error')} value={q} placeholder={placeholder} aria-label={placeholder} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
         role="combobox" aria-expanded={open} aria-controls={listId} />
       {open && (
-        <div id={listId} className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-ink-200 bg-white p-1 shadow-pop dark:border-white/10 dark:bg-ink-850">
+        <div id={listId} className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-line bg-raised p-1 shadow-pop animate-in">
           {isFetching && !data && <div className="p-3 text-xs muted">Aranıyor…</div>}
           {data?.items.length === 0 && <div className="p-3 text-xs muted">Sonuç bulunamadı.</div>}
           {data?.items.map((u) => (
-            <button type="button" key={u.id} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-ink-50 dark:hover:bg-white/5"
+            <button type="button" key={u.id} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-canvas-2"
               onClick={() => { onChange({ id: u.id, fullName: u.fullName }); setOpen(false); setQ('') }}>
               <Avatar name={u.fullName} size={26} />
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-ink-900 dark:text-white">{u.fullName}</span>
+                <span className="block truncate text-sm font-medium text-fg">{u.fullName}</span>
                 <span className="block truncate text-xs muted">{u.jobTitle} · {u.department?.name}</span>
               </span>
             </button>
@@ -429,9 +483,9 @@ export function FileUploader({ value, onChange, multiple, accept = '.pdf,.png,.j
       {value.length > 0 && (
         <ul className="mb-2 space-y-1.5">
           {value.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-2 rounded-lg border border-ink-200 px-3 py-2 text-sm dark:border-white/10">
-              <span className="flex min-w-0 items-center gap-2"><Paperclip className="h-4 w-4 shrink-0 text-ink-400" /><span className="truncate">{f.fileName}</span><span className="text-xs muted">{fmt.bytes(f.size)}</span></span>
-              <button type="button" className="text-ink-400 hover:text-red-600" onClick={() => onChange(value.filter((x) => x.id !== f.id))} aria-label={`${f.fileName} kaldır`}><X className="h-4 w-4" /></button>
+            <li key={f.id} className="flex animate-in items-center justify-between gap-2 rounded-xl bg-canvas-2 px-3 py-2 text-sm">
+              <span className="flex min-w-0 items-center gap-2"><Paperclip className="h-4 w-4 shrink-0 text-muted" /><span className="truncate">{f.fileName}</span><span className="text-xs muted">{fmt.bytes(f.size)}</span></span>
+              <button type="button" className="text-muted hover:text-danger-fg" onClick={() => onChange(value.filter((x) => x.id !== f.id))} aria-label={`${f.fileName} kaldır`}><X className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>
@@ -439,10 +493,9 @@ export function FileUploader({ value, onChange, multiple, accept = '.pdf,.png,.j
       {(multiple || value.length === 0) && (
         <button type="button" onClick={() => input.current?.click()} disabled={busy}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files) }}
-          className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 px-4 py-5 text-sm muted transition hover:border-brand-400 hover:bg-brand-50/40 dark:border-white/15 dark:hover:bg-brand-400/5">
-          {busy ? <Spinner /> : <FileUp className="h-5 w-5" />}
-          <span><b className="text-ink-800 dark:text-ink-100">Dosya seçin</b> veya sürükleyip bırakın</span>
-          <span className="text-xs">PDF, görsel, Word, Excel, CSV · en fazla 10 MB</span>
+          className="group flex w-full cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-muted/45 px-4 py-4 text-left text-sm muted transition hover:border-primary hover:bg-primary/6">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-primary/12 text-primary transition-transform group-hover:-translate-y-1">{busy ? <Spinner /> : <FileUp className="h-5 w-5" />}</span>
+          <span className="min-w-0"><span className="block"><b className="text-fg">Dosya seçin</b> veya sürükleyip bırakın</span><span className="block text-xs">PDF, görsel, Word, Excel, CSV · en fazla 10 MB</span></span>
         </button>
       )}
       <input ref={input} type="file" className="hidden" accept={accept} multiple={multiple} onChange={(e) => pick(e.target.files)} />
@@ -468,13 +521,26 @@ export function FileList({ files }: { files: FileDto[] }) {
 
 export function DefinitionList({ items }: { items: { label: string; value: ReactNode }[] }) {
   return (
-    <dl className="divide-y divide-ink-100 text-sm dark:divide-white/[0.06]">
+    <dl className="text-sm">
       {items.map((i) => (
-        <div key={i.label} className="flex items-start justify-between gap-4 py-2.5">
-          <dt className="shrink-0 muted">{i.label}</dt>
-          <dd className="min-w-0 text-right font-medium text-ink-900 dark:text-ink-100">{i.value ?? '—'}</dd>
+        <div key={i.label} className="flex items-baseline gap-2 py-2">
+          <dt className="shrink-0 text-xs font-semibold muted">{i.label}</dt>
+          <span aria-hidden className="min-w-3 flex-1 border-b border-dotted border-line" />
+          <dd className="max-w-[65%] min-w-0 text-right font-semibold break-words text-fg">{i.value ?? '—'}</dd>
         </div>
       ))}
     </dl>
+  )
+}
+
+/** Telefon alanı: harf yazılamaz; yalnızca rakam, +, boşluk, parantez ve tire kabul edilir. */
+export function PhoneInput({ onChange, ...props }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+  return (
+    <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="+90 5xx xxx xx xx" {...props}
+      onChange={(e) => {
+        const clean = e.target.value.replace(/[^\d+() -]/g, '')
+        if (clean !== e.target.value) e.target.value = clean
+        return onChange?.(e)
+      }} />
   )
 }

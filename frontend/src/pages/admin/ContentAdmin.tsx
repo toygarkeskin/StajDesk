@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge, Drawer, EmptyState, Field, PageHeader, QueryState, Spinner, Tabs, Toggle } from '@/components/ui'
+import { LocationInput } from '@/components/suggestions'
 import { useConfirm } from '@/components/confirm'
 import { api, errorMessage } from '@/lib/api'
 import { employmentLabel, fmt, toInputDate, toInputDateTime } from '@/lib/format'
@@ -30,11 +31,11 @@ function BannerDrawer({ b, onClose }: { b: Banner | null; onClose: () => void })
   const save = useSave('/banners', 'banners', onClose)
   return (
     <Drawer open onClose={onClose} title={b ? 'Banner düzenle' : 'Yeni banner'} footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate({ id: b?.id, body: { ...v, imageUrl: v.imageUrl || null, linkUrl: v.linkUrl || null, startsAt: iso(v.startsAt), endsAt: iso(v.endsAt) } })}>{save.isPending && <Spinner />} Kaydet</button></>}>
-      <div className={cn('mb-5 rounded-2xl bg-gradient-to-br p-6 text-white', themes[v.theme])}><div className="font-display text-xl font-bold">{v.title || 'Banner başlığı'}</div><div className="mt-1 text-sm text-white/80">{v.subtitle}</div>{v.linkText && <span className="mt-3 inline-block rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-ink-900">{v.linkText}</span>}</div>
+      <div className={cn('mb-5 rounded-[28px_28px_28px_6px] bg-gradient-to-br p-6 text-white', themes[v.theme])}><div className="font-display text-xl font-bold">{v.title || 'Banner başlığı'}</div><div className="mt-1 text-sm text-white/80">{v.subtitle}</div>{v.linkText && <span className="mt-3 inline-block rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-ink-900">{v.linkText}</span>}</div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Başlık" required className="sm:col-span-2"><input className="input" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field>
         <Field label="Alt metin" className="sm:col-span-2"><input className="input" value={v.subtitle} onChange={(e) => setV({ ...v, subtitle: e.target.value })} /></Field>
-        <Field label="Tema"><select className="input" value={v.theme} onChange={(e) => setV({ ...v, theme: e.target.value })}><option value="crimson">Kırmızı</option><option value="midnight">Gece</option><option value="sunset">Gün batımı</option><option value="ocean">Okyanus</option></select></Field>
+        <Field label="Tema"><select className="input" value={v.theme} onChange={(e) => setV({ ...v, theme: e.target.value })}><option value="crimson">İndigo</option><option value="midnight">Gece</option><option value="sunset">Gün batımı</option><option value="ocean">Okyanus</option></select></Field>
         <Field label="Görsel adresi (isteğe bağlı)" help="https:// ile başlamalı"><input className="input" value={v.imageUrl} onChange={(e) => setV({ ...v, imageUrl: e.target.value })} /></Field>
         <Field label="Buton metni"><input className="input" value={v.linkText} onChange={(e) => setV({ ...v, linkText: e.target.value })} /></Field>
         <Field label="Bağlantı" help="/login, #kariyer veya https://…"><input className="input" value={v.linkUrl} onChange={(e) => setV({ ...v, linkUrl: e.target.value })} /></Field>
@@ -78,7 +79,7 @@ function EventDrawer({ e: ev, onClose }: { e: CompanyEvent | null; onClose: () =
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Etkinlik" required className="sm:col-span-2"><input className="input" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field>
         <Field label="Açıklama" className="sm:col-span-2"><textarea className="input" rows={3} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
-        <Field label="Yer"><input className="input" value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} /></Field>
+        <Field label="Yer"><LocationInput value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} /></Field>
         <Field label="Kategori"><input className="input" value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} /></Field>
         <Field label="Başlangıç" required><input type="datetime-local" className="input" value={v.startsAt} onChange={(e) => setV({ ...v, startsAt: e.target.value })} /></Field>
         <Field label="Bitiş"><input type="datetime-local" className="input" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} /></Field>
@@ -97,7 +98,7 @@ function JobDrawer({ j, onClose }: { j: Job | null; onClose: () => void }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Pozisyon" required className="sm:col-span-2"><input className="input" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field>
         <Field label="Departman"><select className="input" value={v.departmentId} onChange={(e) => setV({ ...v, departmentId: e.target.value })}><option value="">Belirtilmedi</option><DepartmentOptions departments={departments.data} /></select></Field>
-        <Field label="Lokasyon"><input className="input" value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} /></Field>
+        <Field label="Lokasyon"><LocationInput departmentId={Number(v.departmentId) || undefined} value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} /></Field>
         <Field label="Çalışma türü"><select className="input" value={v.employmentType} onChange={(e) => setV({ ...v, employmentType: e.target.value as EmploymentType })}>{Object.entries(employmentLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Field label="Son başvuru"><input type="date" className="input" value={v.closesAt} onChange={(e) => setV({ ...v, closesAt: e.target.value })} /></Field>
         <Field label="Açıklama" required className="sm:col-span-2"><textarea className="input" rows={4} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
@@ -125,20 +126,20 @@ export default function ContentAdmin() {
 
   return (
     <div>
-      <PageHeader title="İçerik & Banner Yönetimi" description="Genel site bannerları, duyurular, etkinlikler ve iş ilanları." actions={<button className="btn-primary" onClick={() => setEdit({ kind: tab, item: null })}><Plus className="h-4 w-4" /> Yeni</button>} />
+      <PageHeader eyebrow="Yayın masası" title="İçerik & Banner Yönetimi" description="Genel site bannerları, duyurular, etkinlikler ve iş ilanları." actions={<button className="btn-primary" onClick={() => setEdit({ kind: tab, item: null })}><Plus className="h-4 w-4" /> Yeni</button>} />
       <Tabs className="mb-4" value={tab} onChange={(t) => setSp({ tab: t })} tabs={[{ value: 'banners', label: 'Bannerlar' }, { value: 'announcements', label: 'Duyuru & Haber' }, { value: 'events', label: 'Etkinlikler' }, { value: 'jobs', label: 'İş ilanları' }]} />
       {tab === 'banners' && (
         <QueryState query={banners} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Banner yok" /></div>}>
           {(list) => (
-            <div className="space-y-3">
+            <div className="stagger space-y-3">
               {list.map((b, i) => (
-                <div key={b.id} className="card flex items-center gap-4 p-3">
-                  <div className={cn('h-16 w-28 shrink-0 rounded-lg bg-gradient-to-br', themes[b.theme])} />
-                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="font-semibold text-ink-900 dark:text-white">{b.title}</span>{b.isLive ? <Badge tone="green"><Eye className="h-3 w-3" /> Yayında</Badge> : <Badge><EyeOff className="h-3 w-3" /> Yayında değil</Badge>}</div><div className="truncate text-xs muted">{b.subtitle}</div><div className="text-xs muted">{b.startsAt ? fmt.dateTime(b.startsAt) : 'Hemen'} → {b.endsAt ? fmt.dateTime(b.endsAt) : 'Süresiz'}</div></div>
+                <div key={b.id} data-reveal className="card card-hover flex flex-wrap items-center gap-4 p-3">
+                  <div className={cn('h-16 w-28 shrink-0 rounded-2xl bg-gradient-to-br', themes[b.theme])} />
+                  <div className="min-w-0 flex-[1_1_14rem]"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-fg">{b.title}</span>{b.isLive ? <Badge tone="green"><Eye className="h-3 w-3" /> Yayında</Badge> : <Badge><EyeOff className="h-3 w-3" /> Yayında değil</Badge>}</div><div className="truncate text-xs muted">{b.subtitle}</div><div className="text-xs muted">{b.startsAt ? fmt.dateTime(b.startsAt) : 'Hemen'} → {b.endsAt ? fmt.dateTime(b.endsAt) : 'Süresiz'}</div></div>
                   <button className="btn-ghost btn-icon" disabled={i === 0} onClick={() => { const ids = list.map((x) => x.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; reorder.mutate(ids) }} aria-label="Yukarı"><ArrowUp className="h-4 w-4" /></button>
                   <button className="btn-ghost btn-icon" disabled={i === list.length - 1} onClick={() => { const ids = list.map((x) => x.id); [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]]; reorder.mutate(ids) }} aria-label="Aşağı"><ArrowDown className="h-4 w-4" /></button>
                   <button className="btn-ghost btn-icon" onClick={() => setEdit({ kind: 'banners', item: b })} aria-label="Düzenle"><Pencil className="h-4 w-4" /></button>
-                  <button className="btn-ghost btn-icon text-red-600" onClick={() => remove(b.title, `/banners/${b.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
+                  <button className="btn-ghost btn-icon text-danger-fg" onClick={() => remove(b.title, `/banners/${b.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -148,12 +149,12 @@ export default function ContentAdmin() {
       {tab === 'announcements' && (
         <QueryState query={anns} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Duyuru ya da haber yok" /></div>}>
           {(list) => (
-            <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
+            <div className="stagger space-y-2">
               {list.map((a) => (
-                <div key={a.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2">{a.isPinned && <Pin className="h-3.5 w-3.5 text-brand-500" />}<span className="font-medium text-ink-900 dark:text-white">{a.title}</span><Badge>{a.kind === 'News' ? 'Haber' : 'Duyuru'}</Badge>{a.isPublic && <Badge tone="cyan"><Globe className="h-3 w-3" /> Genel</Badge>}{a.department && <Badge tone="violet">{a.department.name}</Badge>}</div><div className="text-xs muted">{fmt.dateTime(a.publishAt)} · {a.author.fullName}</div></div>
+                <div key={a.id} className="card flex items-center gap-3 !rounded-2xl px-4 py-3">
+                  <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2">{a.isPinned && <Pin className="h-3.5 w-3.5 text-brand-500" />}<span className="font-medium text-fg">{a.title}</span><Badge>{a.kind === 'News' ? 'Haber' : 'Duyuru'}</Badge>{a.isPublic && <Badge tone="cyan"><Globe className="h-3 w-3" /> Genel</Badge>}{a.department && <Badge tone="violet">{a.department.name}</Badge>}</div><div className="text-xs muted">{fmt.dateTime(a.publishAt)} · {a.author.fullName}</div></div>
                   <button className="btn-ghost btn-icon" onClick={() => setEdit({ kind: 'announcements', item: a })} aria-label="Düzenle"><Pencil className="h-4 w-4" /></button>
-                  <button className="btn-ghost btn-icon text-red-600" onClick={() => remove(a.title, `/announcements/${a.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
+                  <button className="btn-ghost btn-icon text-danger-fg" onClick={() => remove(a.title, `/announcements/${a.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -163,12 +164,12 @@ export default function ContentAdmin() {
       {tab === 'events' && (
         <QueryState query={events} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Etkinlik yok" /></div>}>
           {(list) => (
-            <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
+            <div className="stagger space-y-2">
               {list.map((e) => (
-                <div key={e.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="font-medium text-ink-900 dark:text-white">{e.title}</span><Badge tone="violet">{e.category}</Badge>{e.isPublic && <Badge tone="cyan">Genel</Badge>}</div><div className="text-xs muted">{fmt.dateTime(e.startsAt)} · {e.location} · {e.attendeeCount} katılımcı</div></div>
+                <div key={e.id} className="card flex items-center gap-3 !rounded-2xl px-4 py-3">
+                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="font-medium text-fg">{e.title}</span><Badge tone="violet">{e.category}</Badge>{e.isPublic && <Badge tone="cyan">Genel</Badge>}</div><div className="text-xs muted">{fmt.dateTime(e.startsAt)} · {e.location} · {e.attendeeCount} katılımcı</div></div>
                   <button className="btn-ghost btn-icon" onClick={() => setEdit({ kind: 'events', item: e })} aria-label="Düzenle"><Pencil className="h-4 w-4" /></button>
-                  <button className="btn-ghost btn-icon text-red-600" onClick={() => remove(e.title, `/events/${e.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
+                  <button className="btn-ghost btn-icon text-danger-fg" onClick={() => remove(e.title, `/events/${e.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -178,12 +179,12 @@ export default function ContentAdmin() {
       {tab === 'jobs' && (
         <QueryState query={jobs} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="İş ilanı yok" /></div>}>
           {(list) => (
-            <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
+            <div className="stagger space-y-2">
               {list.map((j) => (
-                <div key={j.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="font-medium text-ink-900 dark:text-white">{j.title}</span>{j.isActive ? <Badge tone="green">Aktif</Badge> : <Badge>Pasif</Badge>}{j.isPublic && <Badge tone="cyan">Genel</Badge>}</div><div className="text-xs muted">{j.department?.name} · {j.location} · Son başvuru {fmt.date(j.closesAt)}</div></div>
+                <div key={j.id} className="card flex items-center gap-3 !rounded-2xl px-4 py-3">
+                  <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="font-medium text-fg">{j.title}</span>{j.isActive ? <Badge tone="green">Aktif</Badge> : <Badge>Pasif</Badge>}{j.isPublic && <Badge tone="cyan">Genel</Badge>}</div><div className="text-xs muted">{j.department?.name} · {j.location} · Son başvuru {fmt.date(j.closesAt)}</div></div>
                   <button className="btn-ghost btn-icon" onClick={() => setEdit({ kind: 'jobs', item: j })} aria-label="Düzenle"><Pencil className="h-4 w-4" /></button>
-                  <button className="btn-ghost btn-icon text-red-600" onClick={() => remove(j.title, `/jobs/${j.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
+                  <button className="btn-ghost btn-icon text-danger-fg" onClick={() => remove(j.title, `/jobs/${j.id}`)} aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>

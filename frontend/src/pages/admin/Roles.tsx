@@ -30,18 +30,18 @@ export default function Roles() {
 
   return (
     <div>
-      <PageHeader title="Roller & Yetkiler" description="Sistem rolleri ve izin matrisi. Yetki kontrolleri her istekte sunucu tarafında yapılır." actions={editable && <button className="btn-primary" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Rol</button>} />
+      <PageHeader eyebrow="Erişim matrisi" title="Roller & Yetkiler" description="Sistem rolleri ve izin matrisi. Yetki kontrolleri her istekte sunucu tarafında yapılır." actions={editable && <button className="btn-primary" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Rol</button>} />
       <QueryState query={roles}>
         {(list) => (
-          <div className="card overflow-hidden">
+          <div className="card table-panel overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1100px] text-sm">
-                <thead className="sticky top-0 bg-ink-50 dark:bg-ink-850">
+                <thead className="sticky top-0 bg-canvas-2">
                   <tr>
-                    <th className="th sticky left-0 min-w-64 bg-ink-50 dark:bg-ink-850">İzin</th>
+                    <th className="th sticky left-0 min-w-64 bg-canvas-2">İzin</th>
                     {list.map((r) => (
                       <th key={r.code} className="th text-center normal-case">
-                        <div className="text-[12px] font-semibold text-ink-900 dark:text-white">{r.name}</div>
+                        <div className="text-[12px] font-semibold text-fg">{r.name}</div>
                         <div className="text-[10px] font-normal muted">{r.userCount} kişi</div>
                         {draft[r.code] && editable && <button className="btn-primary btn-sm mt-1 h-6" disabled={save.isPending} onClick={() => save.mutate(r)}>{save.isPending ? <Spinner /> : <Save className="h-3 w-3" />} Kaydet</button>}
                       </th>
@@ -51,17 +51,17 @@ export default function Roles() {
                 <tbody>
                   {groups.map(([g, ps]) => (
                     <Fragment key={g}>
-                      <tr><td colSpan={list.length + 1} className="bg-ink-50/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider muted dark:bg-white/[0.02]">{g}</td></tr>
+                      <tr><td colSpan={list.length + 1} className="bg-primary/8 px-4 py-2 text-[11px] font-bold tracking-wider text-primary uppercase">{g}</td></tr>
                       {ps.map((p) => (
                         <tr key={p.code} className="tr">
-                          <td className="td sticky left-0 bg-white dark:bg-ink-900"><div className="font-medium text-ink-900 dark:text-white">{p.label}</div><div className="font-mono text-[10px] muted">{p.code}</div></td>
+                          <td className="td sticky left-0 bg-surface"><div className="font-medium text-fg">{p.label}</div><div className="font-mono text-[10px] muted">{p.code}</div></td>
                           {list.map((r) => {
                             const locked = !editable || r.code === 'SUPER_ADMIN'
                             const on = get(r).includes(p.code)
                             return (
                               <td key={r.code} className="td text-center">
                                 <button disabled={locked} onClick={() => toggle(r, p.code)} aria-label={`${r.name}: ${p.label}`} aria-pressed={on}
-                                  className={cn('mx-auto grid h-6 w-6 place-items-center rounded-md border transition', on ? 'border-brand-500 bg-brand-600 text-white' : 'border-ink-200 dark:border-white/15', locked ? 'cursor-not-allowed opacity-70' : 'hover:border-brand-400')}>
+                                  className={cn('mx-auto grid h-7 w-7 place-items-center rounded-full border-2 transition', on ? 'border-teal bg-teal text-[#062b24]' : 'border-line', locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer hover:border-teal')}>
                                   {on && <svg viewBox="0 0 12 12" className="h-3 w-3"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
                                 </button>
                               </td>
@@ -74,7 +74,7 @@ export default function Roles() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap gap-3 border-t border-ink-100 px-5 py-3 text-xs muted dark:border-white/[0.06]"><span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" /> Super Admin tüm izinlere sahiptir ve değiştirilemez.</span>{!editable && <Badge tone="amber">Görüntüleme modu (roles.manage gerekli)</Badge>}</div>
+            <div className="flex flex-wrap gap-3 border-t border-line px-5 py-3 text-xs muted"><span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" /> Super Admin tüm izinlere sahiptir ve değiştirilemez.</span>{!editable && <Badge tone="amber">Görüntüleme modu (roles.manage gerekli)</Badge>}</div>
           </div>
         )}
       </QueryState>

@@ -11,7 +11,7 @@ export const tint = (hex: string, alpha: number) => {
 
 /** Kişi adından tutarlı avatar rengi */
 export const avatarColor = (seed: string) => {
-  const palette = ['#e11d48', '#7c3aed', '#2563eb', '#0891b2', '#059669', '#d97706', '#db2777', '#4f46e5', '#0f766e', '#ea580c']
+  const palette = ['#5b5ce2', '#7c4fd0', '#2563a8', '#0d7f99', '#0f7a63', '#a86410', '#a8477f', '#3f46a8', '#3d5a80', '#8a5a2b']
   let h = 0
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return palette[h % palette.length]

@@ -95,22 +95,22 @@ export default function Messages() {
     : e2ee.isError ? `Şifreleme başlatılamadı: ${errorMessage(e2ee.error)}` : null
 
   return (
-    <div className="card grid h-[calc(100dvh-9.5rem)] min-h-[520px] overflow-hidden md:grid-cols-[320px_1fr]">
-      <aside className={cn('flex flex-col border-r border-ink-100 dark:border-white/[0.06]', other && 'hidden md:flex')}>
-        <div className="border-b border-ink-100 p-4 dark:border-white/[0.06]">
+    <div className="card grid h-[calc(100dvh-11rem)] min-h-[520px] !rounded-[28px] overflow-hidden md:h-[calc(100dvh-9.5rem)] md:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className={cn('flex min-h-0 flex-col bg-canvas-2', other && 'hidden md:flex')}>
+        <div className="border-b border-line p-4">
           <div className="mb-3 flex items-center justify-between"><h1 className="text-lg font-bold">Mesajlar</h1>
             <span className="inline-flex items-center gap-1 text-[11px] muted"><Lock className="h-3 w-3" />Uçtan uca şifreli</span></div>
           <UserPicker value={null} onChange={(u) => u && setSp({ u: u.id })} placeholder="Yeni sohbet: çalışan ara…" />
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto scroll-thin">
+        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-2 scroll-thin">
           {convs.data?.length === 0 && <EmptyState icon={<MessagesSquare className="h-5 w-5" />} title="Henüz sohbetiniz yok" />}
           {convs.data?.map((c) => (
             <li key={c.user.id}>
-              <button onClick={() => setSp({ u: c.user.id })} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-ink-50 dark:hover:bg-white/[0.03]', other === c.user.id && 'bg-ink-50 dark:bg-white/[0.05]')}>
+              <button onClick={() => setSp({ u: c.user.id })} className={cn('flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-surface', other === c.user.id && 'bg-surface shadow-soft')}>
                 <Avatar name={c.user.fullName} size={38} userId={c.user.id} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-ink-900 dark:text-white">{c.user.fullName}</span><span className="shrink-0 text-[11px] muted">{fmt.smart(c.lastAt)}</span></span>
-                  <span className="flex items-center gap-2"><span className={cn('truncate text-xs', c.unread ? 'font-semibold text-ink-800 dark:text-ink-100' : 'muted')}>{c.lastFromMe && 'Siz: '}{c.lastMessage}</span>{c.unread > 0 && <span className="ml-auto rounded-full bg-brand-600 px-1.5 text-[10px] font-bold leading-[18px] text-white">{c.unread}</span>}</span>
+                  <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-fg">{c.user.fullName}</span><span className="shrink-0 text-[11px] muted">{fmt.smart(c.lastAt)}</span></span>
+                  <span className="flex items-center gap-2"><span className={cn('truncate text-xs', c.unread ? 'font-semibold text-fg' : 'muted')}>{c.lastFromMe && 'Siz: '}{c.lastMessage}</span>{c.unread > 0 && <span className="ml-auto rounded-full bg-primary px-1.5 text-[10px] font-bold leading-[18px] text-on-primary">{c.unread}</span>}</span>
                 </span>
               </button>
             </li>
@@ -120,21 +120,21 @@ export default function Messages() {
       <section className={cn('flex min-w-0 flex-col', !other && 'hidden md:flex')}>
         {!other ? <div className="grid flex-1 place-items-center"><EmptyState icon={<MessagesSquare className="h-5 w-5" />} title="Bir sohbet seçin" description="Soldan bir sohbet seçin veya yeni bir çalışan arayın." /></div> : (
           <>
-            <header className="flex items-center gap-3 border-b border-ink-100 px-4 py-3 dark:border-white/[0.06]">
+            <header className="flex items-center gap-3 border-b border-line px-4 py-3">
               <button className="btn-ghost btn-icon md:hidden" onClick={() => setSp({})} aria-label="Geri"><ArrowLeft className="h-4 w-4" /></button>
-              {name && <Avatar name={name} size={34} userId={other} />}<div className="min-w-0 flex-1"><div className="truncate font-semibold text-ink-900 dark:text-white">{name}</div><div className="truncate text-xs muted">{current?.jobTitle ?? otherInfo.data?.jobTitle}</div></div>
+              {name && <Avatar name={name} size={34} userId={other} />}<div className="min-w-0 flex-1"><div className="truncate font-semibold text-fg">{name}</div><div className="truncate text-xs muted">{current?.jobTitle ?? otherInfo.data?.jobTitle}</div></div>
               <button className="btn-ghost text-xs" onClick={() => setSecurity(true)} disabled={!client}><ShieldCheck className="h-4 w-4" /> Güvenlik</button>
             </header>
-            {notice && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">{notice}</div>}
-            <div ref={list} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-ink-50/50 p-4 scroll-thin dark:bg-transparent">
+            {notice && <div role="status" className="border-b border-amber/30 bg-amber/15 px-4 py-2 text-xs text-amber-fg">{notice}</div>}
+            <div ref={list} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4 scroll-thin">
               {(thread.isLoading || e2ee.isLoading) && <div className="grid place-items-center p-6"><Spinner /></div>}
               {thread.data?.map((m) => {
                 const mine = m.senderId === me.id
                 return (
-                  <div key={m.key} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-                    <div className={cn('max-w-[75%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-white text-ink-800 shadow-soft dark:bg-ink-800 dark:text-ink-100', m.failed && 'italic opacity-80')}>
+                  <div key={m.key} className={cn('flex animate-in', mine ? 'justify-end' : 'justify-start')}>
+                    <div className={cn('max-w-[78%] rounded-[20px] px-4 py-2.5 text-sm break-words', mine ? 'rounded-br-[4px] bg-primary text-on-primary' : 'rounded-bl-[4px] bg-canvas-2 text-fg', m.failed && 'italic opacity-80')}>
                       <p className="whitespace-pre-wrap">{m.body}</p>
-                      <div className={cn('mt-0.5 flex items-center justify-end gap-1 text-right text-[10px]', mine ? 'text-white/70' : 'muted')}>
+                      <div className={cn('mt-0.5 flex items-center justify-end gap-1 text-right text-[10px]', mine ? 'text-on-primary/70' : 'muted')}>
                         {m.legacy ? <span title="Bu mesaj uçtan uca şifrelemeden önce gönderildi ve sunucuda düz metin olarak durur">şifresiz (eski)</span> : <Lock className="h-2.5 w-2.5" aria-label="Uçtan uca şifreli" />}
                         {fmt.time(m.createdAt)}{mine && m.readAt && ' · okundu'}
                       </div>
@@ -143,9 +143,9 @@ export default function Messages() {
                 )
               })}
             </div>
-            <form className="flex gap-2 border-t border-ink-100 p-3 dark:border-white/[0.06]" onSubmit={(e) => { e.preventDefault(); if (body.trim() && !composerOff) send.mutate() }}>
-              <input className="input" value={body} onChange={(e) => setBody(e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
-              <button className="btn-primary" disabled={!body.trim() || composerOff} aria-label="Gönder">{send.isPending ? <Spinner /> : <Send className="h-4 w-4" />}</button>
+            <form className="flex gap-2 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (body.trim() && !composerOff) send.mutate() }}>
+              <input className="input !rounded-full" value={body} onChange={(e) => setBody(e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
+              <button className="btn-primary btn-icon shrink-0 !rounded-full" disabled={!body.trim() || composerOff} aria-label="Gönder">{send.isPending ? <Spinner /> : <Send className="h-4 w-4" />}</button>
             </form>
           </>
         )}
@@ -177,17 +177,17 @@ function SecurityPanel({ otherId, otherName, confirm, onWiped }: { otherId: stri
         <h3 className="mb-2 font-semibold">{otherName} — cihaz güvenlik kodları</h3>
         {theirs.isLoading ? <Spinner /> : theirs.data?.length === 0 ? <p className="muted">Henüz şifreli mesaj alabilen bir cihazı yok.</p> : (
           <ul className="space-y-2">{theirs.data?.map((d) => (
-            <li key={d.id} className="rounded-lg border border-ink-100 p-3 dark:border-white/10"><div className="text-xs font-medium">{d.name}</div><code className="mt-1 block break-words font-mono text-xs">{E2eeEngine.fingerprint(d.identityKey)}</code></li>
+            <li key={d.id} className="rounded-lg border border-line p-3"><div className="text-xs font-medium">{d.name}</div><code className="mt-1 block break-words font-mono text-xs">{E2eeEngine.fingerprint(d.identityKey)}</code></li>
           ))}</ul>
         )}
       </section>
       <section>
         <h3 className="mb-2 font-semibold">Cihazlarınız</h3>
         <ul className="space-y-2">{mine.data?.map((d) => (
-          <li key={d.id} className="flex items-start justify-between gap-2 rounded-lg border border-ink-100 p-3 dark:border-white/10">
-            <div className="min-w-0"><div className="text-xs font-medium">{d.name}{d.id === client.deviceId && <span className="ml-1.5 rounded bg-brand-50 px-1 text-[10px] text-brand-700 dark:bg-brand-400/10 dark:text-brand-300">bu cihaz</span>}</div>
+          <li key={d.id} className="flex items-start justify-between gap-2 rounded-lg border border-line p-3">
+            <div className="min-w-0"><div className="text-xs font-medium">{d.name}{d.id === client.deviceId && <span className="ml-1.5 rounded-md bg-primary/12 px-1 text-[10px] text-primary">bu cihaz</span>}</div>
               <code className="mt-1 block break-words font-mono text-xs">{E2eeEngine.fingerprint(d.identityKey)}</code></div>
-            <button className="p-1 text-ink-400 hover:text-red-600" aria-label={`${d.name} cihazını kaldır`} disabled={revoke.isPending}
+            <button className="p-1 text-muted hover:text-danger-fg" aria-label={`${d.name} cihazını kaldır`} disabled={revoke.isPending}
               onClick={async () => { if (await confirm({ title: 'Cihaz kaldırılsın mı?', message: d.id === client.deviceId ? 'Bu cihazdaki şifreleme anahtarları ve çözülmüş mesajlar silinir; eski şifreli mesajları bir daha okuyamazsınız.' : 'Bu cihaz yeni şifreli mesajları artık alamaz.', confirmText: 'Kaldır', danger: true })) revoke.mutate(d.id) }}>
               <Trash2 className="h-4 w-4" /></button>
           </li>

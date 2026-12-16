@@ -54,21 +54,21 @@ export default function Organization() {
 
   return (
     <div>
-      <PageHeader title="Organizasyon" description="Departman, mağaza ve unvan yönetimi. Organizasyonel unvan, sistem rolünden ayrıdır." actions={manage && tab === 'departments' && <button className="btn-primary" onClick={() => setEdit(null)}><Plus className="h-4 w-4" /> Departman</button>} />
+      <PageHeader eyebrow="Yapı" title="Organizasyon" description="Departman, mağaza ve unvan yönetimi. Organizasyonel unvan, sistem rolünden ayrıdır." actions={manage && tab === 'departments' && <button className="btn-primary" onClick={() => setEdit(null)}><Plus className="h-4 w-4" /> Departman</button>} />
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[{ value: 'departments', label: 'Departmanlar', count: departments.data?.length }, { value: 'titles', label: 'Unvanlar', count: titles.data?.length }]} />
       {tab === 'departments' ? (
         <>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+          <div className="card-flat mb-4 flex flex-col gap-2 p-3 sm:flex-row">
             <SearchInput className="sm:w-80" value={search} onChange={setSearch} placeholder="Departman ara…" />
             <select className="input sm:w-52" value={type} onChange={(e) => setType(e.target.value as DepartmentType)} aria-label="Tür"><option value="">Tüm türler</option>{Object.entries(typeLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           </div>
           <QueryState query={departments}>
             {() => (
-              <div className="card overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
-                <thead className="bg-ink-50/70 dark:bg-white/[0.02]"><tr><th className="th">Kod</th><th className="th">Ad</th><th className="th">Tür</th><th className="th">Yönetici</th><th className="th">Çalışan</th><th className="th">Durum</th></tr></thead>
+              <div className="card table-panel overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
+                <thead className="bg-canvas-2"><tr><th className="th">Kod</th><th className="th">Ad</th><th className="th">Tür</th><th className="th">Yönetici</th><th className="th">Çalışan</th><th className="th">Durum</th></tr></thead>
                 <tbody>{filtered.slice(0, 300).map((d) => (
                   <tr key={d.id} className={manage ? 'tr cursor-pointer' : 'tr'} {...(manage ? rowProps(() => setEdit(d)) : {})}>
-                    <td className="td text-xs font-semibold muted">{d.code}</td><td className="td font-medium text-ink-900 dark:text-white">{d.name}</td><td className="td"><Badge>{typeLabel[d.type]}</Badge></td>
+                    <td className="td text-xs font-semibold muted">{d.code}</td><td className="td font-medium text-fg">{d.name}</td><td className="td"><Badge>{typeLabel[d.type]}</Badge></td>
                     <td className="td">{d.manager ? <PersonCell name={d.manager.fullName} /> : <span className="muted">—</span>}</td><td className="td">{d.userCount}</td><td className="td">{d.isActive ? <Badge tone="green">Aktif</Badge> : <Badge>Pasif</Badge>}</td>
                   </tr>
                 ))}</tbody>
@@ -81,9 +81,9 @@ export default function Organization() {
           {manage && <div className="mb-4 flex gap-2"><input className="input" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Yeni unvan" /><button className="btn-primary" disabled={!newTitle.trim() || addTitle.isPending} onClick={() => addTitle.mutate()}><Plus className="h-4 w-4" /> Ekle</button></div>}
           <QueryState query={titles}>
             {(list) => (
-              <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
+              <div className="stagger grid gap-2 sm:grid-cols-2">
                 {list.map((t) => (
-                  <div key={t.id} className="flex items-center justify-between px-5 py-2.5 text-sm"><span>{t.name}</span><span className="flex items-center gap-3"><span className="text-xs muted">{t.userCount} çalışan</span>{manage && t.userCount === 0 && <button className="btn-ghost btn-icon text-red-600" aria-label="Sil" onClick={async () => (await confirm({ title: 'Unvanı sil', message: t.name, danger: true, confirmText: 'Sil' })) && delTitle.mutate(t.id)}><Trash2 className="h-4 w-4" /></button>}</span></div>
+                  <div key={t.id} className="card flex items-center justify-between gap-2 !rounded-2xl px-4 py-2.5 text-sm"><span>{t.name}</span><span className="flex items-center gap-3"><span className="text-xs muted">{t.userCount} çalışan</span>{manage && t.userCount === 0 && <button className="btn-ghost btn-icon text-danger-fg" aria-label="Sil" onClick={async () => (await confirm({ title: 'Unvanı sil', message: t.name, danger: true, confirmText: 'Sil' })) && delTitle.mutate(t.id)}><Trash2 className="h-4 w-4" /></button>}</span></div>
                 ))}
               </div>
             )}

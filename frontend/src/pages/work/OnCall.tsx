@@ -26,31 +26,33 @@ export default function OnCall() {
   const del = useMutation({ mutationFn: (id: number) => api.del(`/on-call/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ['on-call'] }) })
   const teams = [...new Set(q.data?.map((x) => x.team) ?? [])]
   return (
-    <div className="max-w-5xl">
-      <PageHeader title="Nöbetçi Kişi" description="Mesai dışı acil durumlarda ulaşabileceğiniz nöbetçi personel." actions={can('oncall.manage') && <button className="btn-primary" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Nöbet ekle</button>} />
+    <div className="max-w-6xl">
+      <PageHeader eyebrow="Vardiya" title="Nöbetçi Kişi" description="Mesai dışı acil durumlarda ulaşabileceğiniz nöbetçi personel." actions={can('oncall.manage') && <button className="btn-primary" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Nöbet ekle</button>} />
       <QueryState query={q} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Tanımlı nöbet yok" /></div>}>
         {(list) => (
           <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-3">
               {list.filter((x) => x.isCurrent).map((o) => (
-                <div key={o.id} className="card border-emerald-300/60 p-5 dark:border-emerald-400/20">
-                  <Badge tone="green" dot>Şu an nöbette · {o.team}</Badge>
-                  <div className="mt-3 flex items-center gap-3"><Avatar name={o.user.fullName} size={44} /><div><div className="font-semibold text-ink-900 dark:text-white">{o.user.fullName}</div><div className="text-xs muted">{o.jobTitle}</div></div></div>
+                <div key={o.id} data-reveal="scale" className="card-ink !rounded-[32px] p-6">
+                  <div className="relative z-10">
+                  <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-[#53d9bd] uppercase"><span className="h-2 w-2 rounded-full bg-[#53d9bd]" />Şu an nöbette · {o.team}</span>
+                  <div className="mt-3 flex items-center gap-3"><Avatar name={o.user.fullName} size={44} /><div><div className="font-display text-lg font-semibold text-white">{o.user.fullName}</div><div className="text-xs text-white/60">{o.jobTitle}</div></div></div>
                   {o.phone && <a href={`tel:${o.phone.replace(/\s/g, '')}`} className="btn-success mt-4 w-full"><Phone className="h-4 w-4" /> {o.phone}</a>}
-                  <div className="mt-2 text-center text-xs muted">{fmt.dateTime(o.startsAt)} – {fmt.dateTime(o.endsAt)}</div>
+                  <div className="mt-2 text-center text-xs text-white/60">{fmt.dateTime(o.startsAt)} – {fmt.dateTime(o.endsAt)}</div>
+                  </div>
                 </div>
               ))}
             </div>
             {teams.map((t) => (
-              <section key={t}>
+              <section key={t} data-reveal>
                 <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider muted">{t}</h2>
-                <div className="card divide-y divide-ink-100 dark:divide-white/[0.05]">
+                <div className="space-y-2 border-l-2 border-line pl-4">
                   {list.filter((x) => x.team === t).map((o) => (
-                    <div key={o.id} className={cn('flex items-center gap-3 px-5 py-3', o.isCurrent && 'bg-emerald-50/50 dark:bg-emerald-400/[0.04]')}>
+                    <div key={o.id} className={cn('card flex items-center gap-3 !rounded-2xl px-4 py-3', o.isCurrent && 'border-l-4 !border-l-teal')}>
                       <Avatar name={o.user.fullName} size={30} />
-                      <div className="min-w-0 flex-1"><div className="text-sm font-medium text-ink-900 dark:text-white">{o.user.fullName}</div><div className="text-xs muted">{fmt.dateTime(o.startsAt)} – {fmt.dateTime(o.endsAt)}{o.note && ` · ${o.note}`}</div></div>
+                      <div className="min-w-0 flex-1"><div className="text-sm font-medium text-fg">{o.user.fullName}</div><div className="text-xs muted">{fmt.dateTime(o.startsAt)} – {fmt.dateTime(o.endsAt)}{o.note && ` · ${o.note}`}</div></div>
                       {o.isCurrent && <Badge tone="green">Aktif</Badge>}
-                      {can('oncall.manage') && <button className="btn-ghost btn-icon text-red-600" aria-label="Sil" onClick={async () => (await confirm({ title: 'Nöbeti sil', message: `${o.user.fullName} · ${t}`, danger: true, confirmText: 'Sil' })) && del.mutate(o.id)}><Trash2 className="h-4 w-4" /></button>}
+                      {can('oncall.manage') && <button className="btn-ghost btn-icon text-danger-fg" aria-label="Sil" onClick={async () => (await confirm({ title: 'Nöbeti sil', message: `${o.user.fullName} · ${t}`, danger: true, confirmText: 'Sil' })) && del.mutate(o.id)}><Trash2 className="h-4 w-4" /></button>}
                     </div>
                   ))}
                 </div>

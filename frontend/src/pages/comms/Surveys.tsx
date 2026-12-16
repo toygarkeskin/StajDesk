@@ -8,6 +8,7 @@ import { api, errorMessage } from '@/lib/api'
 import { fmt } from '@/lib/format'
 import type { SurveyListItem, SurveyQuestion } from '@/lib/types'
 import { useCan } from '@/store/auth'
+import { cn } from '@/lib/utils'
 
 function SurveyBuilder({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
@@ -26,7 +27,7 @@ function SurveyBuilder({ open, onClose }: { open: boolean; onClose: () => void }
         <Field label="Açıklama"><textarea className="input" rows={2} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
         <div className="flex flex-wrap gap-6"><Toggle checked={v.isAnonymous} onChange={(x) => setV({ ...v, isAnonymous: x })} label="Anonim" /><Field label="Bitiş tarihi"><input type="date" className="input" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} /></Field></div>
         {qs.map((q, i) => (
-          <div key={i} className="rounded-xl border border-ink-200 p-4 dark:border-white/10">
+          <div key={i} className="card-flat animate-in p-4">
             <div className="flex gap-2">
               <input className="input" placeholder={`${i + 1}. soru`} value={q.text} onChange={(e) => upd(i, { text: e.target.value })} />
               <select className="input w-40" value={q.type} onChange={(e) => upd(i, { type: e.target.value as SurveyQuestion['type'] })}><option value="single">Tek seçim</option><option value="multi">Çoklu seçim</option><option value="rating">1-5 puan</option><option value="text">Metin</option></select>
@@ -51,16 +52,16 @@ export default function Surveys() {
   const [builder, setBuilder] = useState(false)
   const q = useQuery({ queryKey: ['surveys'], queryFn: () => api.get<SurveyListItem[]>('/surveys') })
   return (
-    <div className="max-w-4xl">
-      <PageHeader title="Anketler" description="Görüşleriniz şirket kararlarına yön verir." actions={can('surveys.manage') && <button className="btn-primary" onClick={() => setBuilder(true)}><Plus className="h-4 w-4" /> Anket oluştur</button>} />
+    <div className="max-w-6xl">
+      <PageHeader eyebrow="Sesiniz" title="Anketler" description="Görüşleriniz şirket kararlarına yön verir." actions={can('surveys.manage') && <button className="btn-primary" onClick={() => setBuilder(true)}><Plus className="h-4 w-4" /> Anket oluştur</button>} />
       <QueryState query={q} empty={(d) => d.length === 0 && <div className="card"><EmptyState icon={<ClipboardList className="h-5 w-5" />} title="Aktif anket yok" /></div>}>
         {(list) => (
-          <div className="space-y-3">
+          <div className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {list.map((s) => (
-              <Link key={s.id} to={`/surveys/${s.id}`} className="card flex items-center gap-4 p-5 transition hover:shadow-pop">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300"><ClipboardList className="h-5 w-5" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink-900 dark:text-white">{s.title}</span>{s.isAnonymous && <Badge><EyeOff className="h-3 w-3" /> Anonim</Badge>}{!s.isActive && <Badge>Kapandı</Badge>}</span>
+              <Link key={s.id} to={`/surveys/${s.id}`} data-reveal className={cn('flex flex-col items-start gap-3 p-6', s.isActive && !s.hasResponded ? 'card-tint card-hover !rounded-[28px_28px_28px_8px]' : 'card card-hover')}>
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary text-on-primary"><ClipboardList className="h-5 w-5" /></span>
+                <span className="w-full min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2"><span className="font-display text-lg font-semibold text-fg">{s.title}</span>{s.isAnonymous && <Badge><EyeOff className="h-3 w-3" /> Anonim</Badge>}{!s.isActive && <Badge>Kapandı</Badge>}</span>
                   <span className="block text-sm muted">{s.description}</span>
                   <span className="mt-1 block text-xs muted">{s.questionCount} soru · {s.responseCount} yanıt{s.endsAt && ` · Son gün ${fmt.date(s.endsAt)}`}</span>
                 </span>
