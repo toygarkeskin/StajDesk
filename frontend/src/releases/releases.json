@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "1.4.0",
+      "date": "2026-12-16",
+      "features": [
+        "Kendi kurumsal e-postanızla kayıt olabilirsiniz (yönetici açtıysa).",
+        "Yeni hesapta ve parola sıfırlamada geçici parola kurumsal e-postaya da gönderiliyor.",
+        "Departman seçince o departmanın unvanları ve yöneticisi hazır geliyor; lokasyon alanları kayıtlı yerleri öneriyor."
+      ],
+      "improvements": [
+        "Arayüz yenilendi: yeni görünüm ve yumuşak geçiş hareketleri.",
+        "Telefon alanları harf kabul etmiyor.",
+        "Sayfalar daha hızlı açılıyor."
+      ],
+      "fixes": [
+        "Onay beklerken formun adımları değişirse onay ve ret artık hata vermiyor.",
+        "Aynı anda gelen istekler çakışan izin ya da çift ciro oluşturmuyor."
+      ]
+    },
+    {
       "version": "1.3.1",
       "date": "2026-12-14",
       "features": [],

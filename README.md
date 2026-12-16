@@ -146,7 +146,7 @@ the account's address; read it in Mailpit.
 | [Forms and approvals](docs/features/workflows.md) | Form designer, approval chains, leave, expense, store revenue, shifts | Own logic for 38 of the 43 department apps |
 | [Inventory](docs/features/inventory.md) | Hardware, licences, assignment history, warranty | — |
 | [Communication](docs/features/communication.md) | Announcements, events, surveys, end-to-end encrypted messages | Group conversations |
-| Accounts | HR request → IT approval, e-mail code, passkeys | LDAP / Entra ID |
+| Accounts | HR request → IT approval, temporary password by e-mail, e-mail code, passkeys | LDAP / Entra ID |
 | Storage | Files in a Docker volume, three encrypted personal fields | Object storage, encryption of files at rest |
 | Operations | Health checks, structured logs, outbox | Multiple API instances (the outbox has no row locking) |
 

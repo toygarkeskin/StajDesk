@@ -23,7 +23,7 @@ async function open(browser: Browser, email: string, theme: 'dark' | 'light', vi
 async function shot(page: Page, name: string, path?: string) {
   if (path) await page.goto(path)
   await settle(page)
-  await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 30_000 }) // yükleme iskeleti kalmasın
+  await expect(page.locator('.shimmer')).toHaveCount(0, { timeout: 30_000 }) // yükleme iskeleti kalmasın
   await page.mouse.move(0, 0)
   await page.waitForTimeout(600) // grafik ve geçiş animasyonları otursun
   await page.screenshot({ path: join(OUT, `${name}.png`) })
@@ -63,7 +63,7 @@ test('yönetici: form tasarımcısı, raporlar, sistem sağlığı', async ({ br
   const page = await open(browser, users.admin, 'dark')
   await page.goto('/admin/forms')
   await settle(page)
-  await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 30_000 }) // yükleme iskeleti kalmasın
+  await expect(page.locator('.shimmer')).toHaveCount(0, { timeout: 30_000 }) // yükleme iskeleti kalmasın
   await page.getByRole('button', { name: 'Yeni form' }).click()
   await page.getByRole('dialog').getByRole('tab', { name: /Onay adımları/ }).click()
   await shot(page, 'form-builder')

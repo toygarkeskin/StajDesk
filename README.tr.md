@@ -154,7 +154,7 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **Şifreli mesajlaşma** | Birebir mesajlar uçtan uca şifreli (Olm); sunucu içeriği okuyamaz. [Ayrıntı ve sınırlar](docs/guides/e2ee.md) |
 | **Kişisel veri şifreleme** | Telefon, doğum tarihi ve "hakkımda" veritabanında AES-256-GCM ile şifreli. [Alan şifreleme](docs/guides/encryption.md) |
 | **Hesap yaşam döngüsü** | Departman değişince departmana bağlı roller kalkar; ayrılan çalışanın açık işleri devredilir, oturumları ve cihazları kapatılır |
-| **Giriş ve hesap** | Dışarıdan kayıt yok: İK talep eder → IT onaylar → geçici parola → ilk girişte zorunlu değişiklik. E-posta doğrulama kodlu iki adımlı giriş, 5 dk'da 5 hatalı denemede `429` |
+| **Giriş ve hesap** | Hesabı İK talep eder, IT onaylar; geçici parola ekranda gösterilir ve çalışanın e-postasına gider, ilk girişte değiştirmek zorunlu. İstenirse yalnız izinli e-posta alanından kendi kendine kayıt açılır (canlıda kapalı). E-posta doğrulama kodlu iki adımlı giriş, 5 dk'da 5 hatalı denemede `429` |
 | **Yetki** | 10 sistem rolü, izin matrisi; görünürlük veri sorgusunda uygulanır (talep, başvuru, dosya, doküman, zimmet) |
 | **Bildirim** | Uygulama içi kayıt + SignalR ile anlık sayaç ve bildirim + SMTP e-posta. Anlık bağlantı koparsa arayüz periyodik sorguya döner |
 | **İletişim** | Duyuru, etkinlik ve katılım, doğum günleri, çalışan başarıları, anonim anket, mesajlaşma, doküman, iş ilanı, nöbetçi, mağazalar, proje ve görev panosu |

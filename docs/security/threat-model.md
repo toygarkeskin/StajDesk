@@ -81,6 +81,7 @@ flowchart LR
 | I4 | Mesaj üstverisi | — | Kim kime ne zaman yazdı sunucuda açıktır (tasarım gereği) | O |
 | I5 | Sunucuda yetkisiz konteyner erişimi | Salt okunur kök dosya sistemi, `cap_drop: ALL`, ağ ayrımı, yönetim portları yalnızca `127.0.0.1` | Sunucu kabuğu ele geçerse `.env` okunabilir | O |
 | I6 | Hata/günlükte sızıntı | Parola, jeton, e-posta loglanmaz; kullanıcı GUID ile anılır; günlük satırları temizlenir (`LogText.Clean`) | Seq canlıda SSH tüneliyle erişilir; erişim yetkisi sunucu erişimine eşittir | D |
+| I7 | E-postadaki geçici parola | Parola ilk girişte değiştirilmek zorunda; günlüğe ve kuyruğa yazılmaz | Posta kutusuna erişen, parola değişene kadar okuyabilir |
 
 ### Hizmet reddi (Denial of service)
 
