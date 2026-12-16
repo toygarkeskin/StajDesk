@@ -6,7 +6,7 @@ import { Logo } from '@/components/layout'
 import { Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
 import { employmentLabel, fmt } from '@/lib/format'
-import { CountUp } from '@/lib/motion'
+import { CountUp } from '@/components/CountUp'
 import type { Banner, MarketData, PublicHome, Weather } from '@/lib/types'
 import { cn } from '@/lib/utils'
 

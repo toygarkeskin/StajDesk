@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, KeyRound, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Badge, Drawer, EmptyState, Field, Modal, PageHeader, Pagination, PersonCell, QueryState, SearchInput, Spinner, Tabs, UserPicker, PhoneInput } from '@/components/ui'
@@ -65,13 +65,14 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
   const [roleSel, setRoleSel] = useState<string[] | null>(null)
   const [temp, setTemp] = useState<TempPassword | null>(null)
   const d = detail.data
-  const { register, handleSubmit, setError, setValue, getValues, watch, formState: { errors } } = useForm<V>({
+  const { register, handleSubmit, setError, setValue, getValues, control, formState: { errors } } = useForm<V>({
     resolver: zodResolver(schema), mode: 'onTouched',
     values: d ? { firstName: d.firstName, lastName: d.lastName, email: d.email, employeeNo: d.employeeNo ?? '', departmentId: d.departmentId?.toString() ?? '', jobTitleId: d.jobTitleId?.toString() ?? '', phone: d.phone ?? '', birthDate: toInputDate(d.birthDate), hireDate: toInputDate(d.hireDate), employmentType: d.employmentType, location: d.location ?? '' }
       : { firstName: '', lastName: '', email: '', departmentId: '', employmentType: 'FullTime' },
   })
   const currentRoles = roleSel ?? d?.roles.map((r) => r.code) ?? ['EMPLOYEE']
-  const departmentId = Number(watch('departmentId')) || undefined
+  const departmentId = Number(useWatch({ control, name: 'departmentId' })) || undefined
+  const jobTitleId = useWatch({ control, name: 'jobTitleId' })
   const deptManager = departments.data?.find((x) => x.id === departmentId)?.manager
   const managerValue = manager !== undefined ? manager
     : d?.manager ? { id: d.manager.id, fullName: d.manager.fullName }
@@ -140,7 +141,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
           <Field label="Kurumsal e-posta" required error={errors.email?.message}><input type="email" className={cn('input', errors.email && 'input-error')} {...register('email')} /></Field>
           <Field label="Personel no"><input className="input" {...register('employeeNo')} /></Field>
           <Field label="Departman / mağaza" required error={errors.departmentId?.message}><select className={cn('input', errors.departmentId && 'input-error')} {...register('departmentId')}><option value="">Seçiniz…</option><DepartmentOptions departments={departments.data} /></select></Field>
-          <Field label="Unvan" help="Organizasyonel unvan, sistem rolünden bağımsızdır."><select className="input" {...register('jobTitleId')} value={watch('jobTitleId') ?? ''}><option value="">Seçilmedi</option><TitleOptions titles={titles.data} departmentId={departmentId} /></select></Field>
+          <Field label="Unvan" help="Organizasyonel unvan, sistem rolünden bağımsızdır."><select className="input" {...register('jobTitleId')} value={jobTitleId ?? ''}><option value="">Seçilmedi</option><TitleOptions titles={titles.data} departmentId={departmentId} /></select></Field>
           <Field label="Yönetici" help="Onay akışlarında 'Yönetici Onayı' adımı bu kişiye gider."><UserPicker value={managerValue} onChange={setManager} /></Field>
           <Field label="Çalışma türü"><select className="input" {...register('employmentType')}>{Object.entries(employmentLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label="Telefon"><PhoneInput {...register('phone')} /></Field>

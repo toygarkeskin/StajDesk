@@ -6,12 +6,13 @@ import { api, errorMessage } from '@/lib/api'
 import { ConfirmCtx, type ConfirmOpts } from './confirm'
 import { useEscape } from './useEscape'
 import { useDialogFocus } from './useDialogFocus'
-import { fmt } from '@/lib/format'
+import { fmt, toneColor } from '@/lib/format'
 import { useDebounced } from '@/lib/useDebounced'
 import { usePhotoUrl } from '@/lib/photo'
 import type { DirectoryEntry, FileDto, Paged } from '@/lib/types'
 import { avatarColor, cn } from '@/lib/utils'
-import { CountUp, useExitGhost, useSlidingPill } from '@/lib/motion'
+import { useExitGhost, useSlidingPill } from '@/lib/motion'
+import { CountUp } from './CountUp'
 
 // ---------------------------------------------------------------- Rozet
 type Tone = 'gray' | 'blue' | 'amber' | 'green' | 'red' | 'violet' | 'brand' | 'cyan'
@@ -26,8 +27,6 @@ const tones: Record<Tone, string> = {
   cyan: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-400/14 dark:text-cyan-300',
 }
 const dots: Record<Tone, string> = { gray: 'bg-muted', blue: 'bg-sky-500', amber: 'bg-amber', green: 'bg-teal', red: 'bg-danger', violet: 'bg-violet-500', brand: 'bg-primary', cyan: 'bg-cyan-500' }
-/** Liste şeritleri ve vurgu çizgileri için tonun CSS rengi */
-export const toneColor: Record<Tone, string> = { gray: 'var(--fg-muted)', blue: '#2f8fd8', amber: 'var(--amber)', green: 'var(--teal)', red: 'var(--danger)', violet: '#8b6cf0', brand: 'var(--primary)', cyan: '#1fa9c4' }
 
 export function Badge({ tone = 'gray', dot, children, className }: { tone?: Tone; dot?: boolean; children: ReactNode; className?: string }) {
   return (

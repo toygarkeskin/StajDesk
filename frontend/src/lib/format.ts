@@ -79,3 +79,6 @@ export const roleLabel: Record<string, string> = {
 export const historyFieldLabel: Record<string, string> = {
   created: 'Talep oluşturuldu', status: 'Durum', assignee: 'Atanan', group: 'Grup', priority: 'Öncelik', category: 'Kategori', title: 'Başlık', rule: 'Yönlendirme kuralı', attachment: 'Dosya eklendi',
 }
+
+/** Liste şeritleri ve vurgu çizgileri için tonun CSS rengi */
+export const toneColor: Record<Tone, string> = { gray: 'var(--fg-muted)', blue: '#2f8fd8', amber: 'var(--amber)', green: 'var(--teal)', red: 'var(--danger)', violet: '#8b6cf0', brand: 'var(--primary)', cyan: '#1fa9c4' }
