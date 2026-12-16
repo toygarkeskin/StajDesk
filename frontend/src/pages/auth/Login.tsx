@@ -36,8 +36,11 @@ export default function Login() {
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [canRegister, setCanRegister] = useState(false)
+  const [showDemo, setShowDemo] = useState(false)
   useEffect(() => {
-    api.get<{ enabled: boolean }>('/auth/register').then((r) => setCanRegister(r.enabled)).catch(() => setCanRegister(false))
+    api.get<{ enabled: boolean; demoAccounts: boolean }>('/auth/register')
+      .then((r) => { setCanRegister(r.enabled); setShowDemo(r.demoAccounts) })
+      .catch(() => { setCanRegister(false); setShowDemo(false) })
   }, [])
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched' })
 
@@ -121,17 +124,19 @@ export default function Login() {
               : <p className="text-center text-xs muted">Hesabınız yoksa İnsan Kaynakları ile iletişime geçiniz. Dışarıdan kayıt yapılamaz.</p>}
           </form>
 
-          <details className="mt-8 rounded-xl border border-dashed border-ink-300 p-4 text-xs dark:border-white/15">
-            <summary className="cursor-pointer font-semibold text-ink-700 dark:text-ink-200">Demo hesapları</summary>
-            <p className="mt-2 muted">Tüm demo hesaplarının parolası <code className="kbd">.env</code> dosyasındaki <code className="kbd">SEED_DEFAULT_PASSWORD</code> değeridir.</p>
-            <div className="mt-3 grid gap-1.5">
-              {demo.map(([label, email]) => (
-                <button key={email} type="button" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-ink-100 dark:hover:bg-white/5" onClick={() => setValue('email', email, { shouldValidate: true })}>
-                  <span className="font-medium text-ink-800 dark:text-ink-100">{label}</span><span className="muted">{email}</span>
-                </button>
-              ))}
-            </div>
-          </details>
+          {showDemo && (
+            <details className="mt-8 rounded-xl border border-dashed border-ink-300 p-4 text-xs dark:border-white/15">
+              <summary className="cursor-pointer font-semibold text-ink-700 dark:text-ink-200">Demo hesapları</summary>
+              <p className="mt-2 muted">Tüm demo hesaplarının parolası <code className="kbd">.env</code> dosyasındaki <code className="kbd">SEED_DEFAULT_PASSWORD</code> değeridir.</p>
+              <div className="mt-3 grid gap-1.5">
+                {demo.map(([label, email]) => (
+                  <button key={email} type="button" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-ink-100 dark:hover:bg-white/5" onClick={() => setValue('email', email, { shouldValidate: true })}>
+                    <span className="font-medium text-ink-800 dark:text-ink-100">{label}</span><span className="muted">{email}</span>
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
           </>}
         </div>
       </main>

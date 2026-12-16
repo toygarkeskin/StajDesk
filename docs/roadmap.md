@@ -17,7 +17,6 @@ Ayrıntı: [CHANGELOG](../CHANGELOG.md).
 
 | İş | Bitti sayılması için |
 |---|---|
-| Demo hesapları yerine ilk yönetici kurulumu | Boş canlı veritabanı demo kullanıcısı üretmeden açılır ve yönetici güvenli biçimde oluşturulur |
 | Yedekten geri yükleme denemesi | Veritabanı ve anahtarlar temiz bir sunucuda geri yüklenip giriş yapılır |
 | Lisans | Depoda `LICENSE` |
 

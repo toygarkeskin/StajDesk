@@ -53,6 +53,9 @@ services:
     ports: !reset []
     environment:
       Swagger__Enabled: "false"
+      # Canlıda demo hesap yok: boş veritabanında yalnızca bu adresle ilk yönetici açılır
+      Seed__DemoData: "false"
+      Seed__AdminEmail: ${ADMIN_EMAIL:-}
       # Yalnızca portal alan adı ve konteyner içi sağlık denetimi (localhost) kabul edilir; başka Host başlıklı istekler 400 alır
       AllowedHosts: ${DOMAIN:?DOMAIN tanımlı değil};localhost
       Auth__SecureCookie: "true"

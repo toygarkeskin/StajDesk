@@ -34,9 +34,13 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
 
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
 
-    /// <summary>Kendi kendine kayıt açık mı (giriş ekranı bağlantıyı buna göre gösterir).</summary>
+    /// <summary>Giriş ekranı için: kendi kendine kayıt açık mı, demo hesap listesi gösterilsin mi.</summary>
     [AllowAnonymous, HttpGet("register")]
-    public IActionResult RegistrationStatus([FromServices] RegistrationService registration) => Ok(registration.Info());
+    public IActionResult RegistrationStatus([FromServices] RegistrationService registration)
+    {
+        var info = registration.Info();
+        return Ok(new { info.Enabled, info.EmailDomain, DemoAccounts = config.GetValue("Seed:DemoData", true) });
+    }
 
     [AllowAnonymous, EnableRateLimiting("register"), HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest req, [FromServices] RegistrationService registration, CancellationToken ct)
