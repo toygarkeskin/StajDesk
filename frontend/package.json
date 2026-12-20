@@ -17,7 +17,7 @@
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
-    "@hookform/resolvers": "^7.0.13",
+    "@hookform/resolvers": "^7.0.22",
     "@matrix-org/olm": "^3.2.15",
     "@microsoft/signalr": "^10.0.11",
     "@tailwindcss/vite": "^4.3.5",
@@ -25,12 +25,12 @@
     "axios": "^1.22.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
@@ -38,18 +38,18 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
-    "@types/node": "^24.19.4",
-    "@types/react": "^19.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^26.1.0",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
