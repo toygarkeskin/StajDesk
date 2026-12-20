@@ -1,9 +1,11 @@
 # Bağımlılık güncellemeleri: haftalık, gruplanmış, yalnızca küçük ve yama sürümleri.
 # Büyük sürümler (ör. .NET 10 LTS → 11) bilinçli karar gerektirir; elle ve bir karar kaydıyla yapılır.
+# PR'lar test dalına açılır; oradan uat ve main'e geçer. Güvenlik güncellemeleri GitHub kuralı gereği main'e açılır.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /backend
+    target-branch: test
     schedule: { interval: weekly }
     groups:
       nuget:
@@ -15,6 +17,7 @@ updates:
 
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: test
     schedule: { interval: weekly }
     groups:
       npm:
@@ -26,6 +29,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: test
     schedule: { interval: monthly }
     groups:
       actions:
@@ -34,6 +38,7 @@ updates:
   # Taban imajlar (dotnet sdk/aspnet, node, nginx): imaj taraması bulduğu açığın düzeltmesi çıkınca PR gelir.
   - package-ecosystem: docker
     directory: /backend
+    target-branch: test
     schedule: { interval: weekly }
     ignore:
       - dependency-name: "*"
@@ -41,6 +46,7 @@ updates:
 
   - package-ecosystem: docker
     directory: /frontend
+    target-branch: test
     schedule: { interval: weekly }
     ignore:
       - dependency-name: "*"
