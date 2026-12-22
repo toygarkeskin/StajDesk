@@ -42,6 +42,11 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
             logger.LogInformation("İlişki ihlali {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
             await Write(ctx, HttpStatusCode.BadRequest, "Seçilen ya da bağlı bir kayıt bulunamadı veya hâlâ kullanımda.", "INVALID_REFERENCE");
         }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.StringDataRightTruncation or PostgresErrorCodes.NumericValueOutOfRange })
+        {
+            logger.LogInformation("Alan sınırı aşıldı {Method} {Path}", LogText.Clean(ctx.Request.Method), LogText.Clean(ctx.Request.Path.Value));
+            await Write(ctx, HttpStatusCode.BadRequest, "Girdiğiniz bir metin çok uzun ya da bir sayı çok büyük. Kısaltıp tekrar deneyiniz.", "VALUE_TOO_LONG");
+        }
         catch (DomainException ex)
         {
             await Write(ctx, HttpStatusCode.BadRequest, ex.Message, null);

@@ -5,6 +5,23 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- Onaylanmış izin iptal edilebiliyor: çalışan izin başlamadan, İK sonrasında da. Neden yazmak zorunlu; yıllık izin günleri bakiyeye döner, onaylayanlara bildirim gider.
+
+### Düzeltildi
+
+- Uzun ret gerekçesi ya da açıklama yazılınca bildirim kaybolmuyor; bildirimde kısaltılır, tam metin başvuruda kalır.
+- Alana sığmayan metin ya da sayı "beklenmeyen hata" yerine anlaşılır bir uyarı veriyor.
+- Oturum yenilenirken kısa bir ağ ya da sunucu kesintisi olursa kullanıcı çıkışa atılmıyor.
+
+### Güvenlik
+
+- Parola sıfırlanınca kişinin kayıtlı passkey'leri de siliniyor.
+- Parola değiştirirken mevcut parola 5 kez yanlış girilirse 5 dakika bekletiliyor.
+- Kişinin rolü ya da rolün yetkileri değişince eski yetkiler 15 dakika daha çalışmıyor; açık oturum hemen yenileniyor.
+- IT personeli kendi yöneticisini, departmanını ve işe giriş tarihini değiştiremiyor.
+
 ## [1.4.1] - 2026-12-22
 
 ### Düzeltildi

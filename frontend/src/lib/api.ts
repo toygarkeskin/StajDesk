@@ -30,6 +30,12 @@ let refreshing: Promise<string | null> | null = null
 
 const postRefresh = () => axios.post<Envelope<AuthResponse>>(`${http.defaults.baseURL}/auth/refresh`, null, { withCredentials: true })
 
+function refreshRejected(e: unknown) {
+  if (!axios.isAxiosError<Envelope<unknown>>(e)) return false
+  const status = e.response?.status ?? 0
+  return (status === 401 || status === 403) && e.response?.data?.code !== 'REFRESH_IN_PROGRESS'
+}
+
 export async function refreshSession(): Promise<string | null> {
   refreshing ??= postRefresh()
     .catch(async (e: unknown) => {
@@ -49,8 +55,9 @@ export async function refreshSession(): Promise<string | null> {
       useAuth.getState().setSession(r.data.data)
       return r.data.data.accessToken
     })
-    .catch(() => {
-      useAuth.getState().clear()
+    .catch((e: unknown) => {
+      // Oturum yalnızca sunucu reddedince kapanır. Ağ kesintisi, 5xx, 429 ya da başka sekmenin yenilemesi geçicidir: sonraki istek yeniden dener.
+      if (refreshRejected(e)) useAuth.getState().clear()
       return null
     })
     .finally(() => setTimeout(() => (refreshing = null), 0))
@@ -67,6 +74,7 @@ http.interceptors.response.use(
       original._retried = true
       const token = await refreshSession()
       if (token) return http(original)
+      if (useAuth.getState().user) return Promise.reject(new ApiError('Sunucuya şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyiniz.', 0))
     }
     const body = error.response?.data
     if (status === 403 && body?.code === 'PASSWORD_CHANGE_REQUIRED') useAuth.getState().requirePasswordChange()

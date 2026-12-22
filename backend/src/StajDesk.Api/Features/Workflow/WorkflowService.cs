@@ -212,16 +212,33 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         return await DetailAsync(id, me, ct);
     }
 
-    public async Task<SubmissionDetail> CancelAsync(int id, UserContext me, CancellationToken ct)
+    /// <summary>Onaylanmış başvurunun iptali: türün kuralı izin vermeli ve kişi başvuruyu görebilmelidir.</summary>
+    private async Task<bool> CanCancelApprovedAsync(FormSubmission s, UserContext me, CancellationToken ct) =>
+        s.Status is SubmissionStatus.Approved or SubmissionStatus.Completed && kinds.For(s.FormDefinition.Kind).CanCancelApproved(s, me) && await CanViewAsync(s, me, ct);
+
+    public async Task<SubmissionDetail> CancelAsync(int id, DecisionRequest? req, UserContext me, CancellationToken ct)
     {
         var s = await db.FormSubmissions.Include(x => x.FormDefinition).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Başvuru");
-        if (s.SubmitterId != me.Id) throw AppException.Forbidden("Yalnızca kendi başvurunuzu iptal edebilirsiniz.");
-        if (s.Status != SubmissionStatus.Pending) throw AppException.BadRequest("Yalnızca onay bekleyen başvurular iptal edilebilir.");
-        var approvers = s.PendingApproverIds.ToList();
+        var recipients = s.PendingApproverIds.ToList();
+        var reason = req?.Comment?.Trim();
+        if (await CanCancelApprovedAsync(s, me, ct))
+        {
+            if (string.IsNullOrEmpty(reason)) throw AppException.BadRequest("Onaylanmış başvuruyu iptal etmek için neden yazmanız gerekmektedir.");
+            await kinds.For(s.FormDefinition.Kind).OnApprovedCancelledAsync(s, WorkflowData.Parse(s.Data), ct);
+            // Onaylayanlar ve sorumlu kişi izni geçerli sanmasın; İK iptal ettiyse çalışan da öğrensin
+            recipients = await db.SubmissionActions.Where(a => a.SubmissionId == id && a.Action == SubmissionActionType.Approved && a.ActorId != null).Select(a => a.ActorId!.Value).ToListAsync(ct);
+            recipients.Add(s.SubmitterId);
+            if (s.AssigneeId is { } assignee) recipients.Add(assignee);
+        }
+        else
+        {
+            if (s.SubmitterId != me.Id) throw AppException.Forbidden("Yalnızca kendi başvurunuzu iptal edebilirsiniz.");
+            if (s.Status != SubmissionStatus.Pending) throw AppException.BadRequest("Yalnızca onay bekleyen başvurular iptal edilebilir.");
+        }
         s.Status = SubmissionStatus.Cancelled;
         s.PendingApproverIds = [];
-        s.Actions.Add(new SubmissionAction { Action = SubmissionActionType.Cancelled, ActorId = me.Id, Comment = "Başvuru sahibi tarafından iptal edildi.", CreatedAt = Now });
-        events.Enqueue(new WorkflowEvent("cancelled", s.Id, s.Number, s.FormDefinition.Name, s.SubmitterId, approvers) { ActorId = me.Id, ActorName = me.Name });
+        s.Actions.Add(new SubmissionAction { Action = SubmissionActionType.Cancelled, ActorId = me.Id, Comment = string.IsNullOrEmpty(reason) ? "Başvuru sahibi tarafından iptal edildi." : reason, CreatedAt = Now });
+        events.Enqueue(new WorkflowEvent("cancelled", s.Id, s.Number, s.FormDefinition.Name, s.SubmitterId, recipients.Distinct().ToList()) { ActorId = me.Id, ActorName = me.Name });
         await db.SaveChangesAsync(ct);
         return await DetailAsync(id, me, ct);
     }
@@ -310,7 +327,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
             s.Assignee is null ? null : new UserRef(s.Assignee.Id, s.Assignee.FullName, s.Assignee.Email),
             s.Status == SubmissionStatus.Pending && s.PendingApproverIds.Contains(me.Id),
             s.Status == SubmissionStatus.Approved && await CanCompleteAsync(s, me, ct),
-            s.Status == SubmissionStatus.Pending && s.SubmitterId == me.Id,
+            (s.Status == SubmissionStatus.Pending && s.SubmitterId == me.Id) || await CanCancelApprovedAsync(s, me, ct),
             s.CreatedAt, s.UpdatedAt, s.CompletedAt);
     }
 

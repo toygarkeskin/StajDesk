@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using StajDesk.Api.Common;
 using StajDesk.Domain;
@@ -147,6 +148,38 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         return $"{LeaveRules.Label(type)} · {start:dd.MM.yyyy} - {end:dd.MM.yyyy} · {days} iş günü";
     }
 
+    private const string ChargedYear = "chargedYear";
+
+    /// <remarks>Çalışan izni başlamadan geri alabilir. Başladıktan sonra (ör. izinden erken çağrıldı) yalnızca İK iptal eder; İK kendi başlamış iznini iptal edemez.</remarks>
+    public override bool CanCancelApproved(FormSubmission s, UserContext me) =>
+        s.SubmitterId == me.Id
+            ? WorkflowData.DateOf(WorkflowData.Parse(s.Data), "startDate") is { } start && start > BusinessTime.DateOf(Now)
+            : me.Has(Permissions.LeaveManage);
+
+    /// <summary>Onaylı yıllık izin iptal edilince günler bakiyeye geri eklenir.</summary>
+    public override async Task OnApprovedCancelledAsync(FormSubmission s, Dictionary<string, JsonElement> data, CancellationToken ct)
+    {
+        if (LeaveRules.Parse(data.GetValueOrDefault("leaveType").ToString()) != LeaveType.Annual || !data.TryGetValue("days", out var d)) return;
+        var days = d.GetDecimal();
+        var balances = await db.LeaveBalances.Where(b => b.UserId == s.SubmitterId).ToListAsync(ct);
+        int year;
+        if (data.TryGetValue(ChargedYear, out var y)) year = y.GetInt32();
+        else
+        {
+            // Bu bilgi saklanmadan önce onaylanmış izin: ChargeYear kuralıyla, ileri bir yılın bakiyesi varsa ondan, yoksa onay yılından düşülmüştür
+            var approvedAt = await db.SubmissionActions.Where(a => a.SubmissionId == s.Id && a.Action == SubmissionActionType.Approved).MaxAsync(a => (DateTime?)a.CreatedAt, ct) ?? s.CreatedAt;
+            var approvedYear = BusinessTime.DateOf(approvedAt).Year;
+            var startYear = WorkflowData.DateOf(data, "startDate")?.Year ?? approvedYear;
+            year = startYear > CurrentYear && balances.Any(b => b.Year == startYear) ? startYear : approvedYear;
+        }
+        if (balances.FirstOrDefault(b => b.Year == year) is not { } balance) return;
+        var before = Math.Max(0, balance.Remaining);
+        balance.Used = Math.Max(0, balance.Used - days);
+        // O yıl kapanıp kalanı devredildiyse (OpenYearAsync) iadeyle artan kalan da bu yıla eklenir
+        if (year < CurrentYear && balances.FirstOrDefault(b => b.Year == CurrentYear) is { } current) current.CarriedOver += Math.Max(0, balance.Remaining) - before;
+        logger.LogInformation("İptal edilen izin bakiyeye döndü {UserId} {Days} gün", s.SubmitterId, days);
+    }
+
     /// <summary>Yıllık izin onaylanınca bakiyeden düşülür.</summary>
     public override async Task OnApprovedAsync(FormSubmission s, Dictionary<string, JsonElement> data, CancellationToken ct)
     {
@@ -155,6 +188,10 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         var balance = await db.LeaveBalances.FirstOrDefaultAsync(b => b.UserId == s.SubmitterId && b.Year == year, ct);
         if (balance is null) db.LeaveBalances.Add(balance = new LeaveBalance { UserId = s.SubmitterId, Year = year });
         balance.Used += d.GetDecimal();
+        // Hangi yıldan düşüldüğü başvuruda saklanır: iptalde günler aynı bakiyeye döner.
+        var json = JsonNode.Parse(s.Data)!.AsObject();
+        json[ChargedYear] = year;
+        s.Data = json.ToJsonString();
         logger.LogInformation("İzin bakiyesinden düşüldü {UserId} {Days} gün", s.SubmitterId, d.GetDecimal());
     }
 

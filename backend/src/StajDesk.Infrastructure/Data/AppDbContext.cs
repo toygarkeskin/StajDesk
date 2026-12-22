@@ -647,8 +647,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Notification>(e =>
         {
             e.ToTable("notifications");
-            e.Property(x => x.Title).HasMaxLength(200);
-            e.Property(x => x.Message).HasMaxLength(1000);
+            e.Property(x => x.Title).HasMaxLength(Notification.MaxTitle);
+            e.Property(x => x.Message).HasMaxLength(Notification.MaxMessage);
             e.Property(x => x.Kind).HasMaxLength(30);
             e.Property(x => x.Link).HasMaxLength(300);
             e.HasIndex(x => new { x.UserId, x.IsRead, x.CreatedAt });

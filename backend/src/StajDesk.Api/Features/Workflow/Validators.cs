@@ -10,6 +10,12 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
+/// <summary>Onay, ret, tamamlama, iptal ve açıklama metni: sütun sınırı (2000) aşılmadan anlaşılır uyarı verilir.</summary>
+public class DecisionValidator : AbstractValidator<DecisionRequest>
+{
+    public DecisionValidator() => RuleFor(x => x.Comment).MaximumLength(2000).WithMessage("Açıklama en fazla 2000 karakter olabilir.");
+}
+
 public class SaveFormValidator : AbstractValidator<SaveFormRequest>
 {
     public SaveFormValidator()

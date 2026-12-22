@@ -128,8 +128,16 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     public async Task<(AuthResponse Response, string RefreshToken)> ChangePasswordAsync(UserContext me, ChangePasswordRequest req, string? ip, CancellationToken ct)
     {
         var user = await db.Users.FirstAsync(u => u.Id == me.Id, ct);
+        // Açık kalmış bir oturumdan mevcut parola denenerek bulunamasın. Sayaç girişinkinden ayrıdır: buradaki hatalar girişi kilitlemez.
+        var attemptKey = $"change-password:{user.Id:N}";
+        if (await limiter.GetLockSecondsAsync(attemptKey, ip) is { } wait)
+            throw new AppException(HttpStatusCode.TooManyRequests, "Çok fazla deneme yaptınız, lütfen birkaç dakika sonra tekrar deneyiniz.", "TOO_MANY_ATTEMPTS") { RetryAfterSeconds = wait };
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, req.CurrentPassword) == PasswordVerificationResult.Failed)
+        {
+            await limiter.RegisterFailureAsync(attemptKey, ip);
             throw AppException.BadRequest("Mevcut parolanız hatalıdır.");
+        }
+        await limiter.ResetAsync(attemptKey, ip);
         user.PasswordHash = hasher.HashPassword(user, req.NewPassword);
         user.MustChangePassword = false;
         await RevokeAllAsync(user.Id, ct);

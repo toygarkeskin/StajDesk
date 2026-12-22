@@ -84,6 +84,9 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email && u.Id != id, ct)) throw AppException.Conflict("Bu e-posta adresi başka bir hesapta kullanılıyor.");
         if (req.ManagerId == id) throw AppException.BadRequest("Kullanıcı kendi yöneticisi olamaz.");
+        // Onaylayıcı yöneticiden ve departmandan, izin hakkı işe giriş tarihinden bulunur: kişi bunları kendisi için değiştirip kendi onaycısını seçemez.
+        if (id == actor.Id && !CanManageRoles(actor) && (req.ManagerId != user.ManagerId || req.DepartmentId != user.DepartmentId || req.HireDate != user.HireDate))
+            throw AppException.Forbidden("Kendi yöneticinizi, departmanınızı ve işe giriş tarihinizi değiştiremezsiniz.");
 
         // Mover: departman değişince eski departmana bağlı yetkiler birikmesin (en az ayrıcalık). Hiçbir şey değişmeden önce denetlenir.
         var mover = await handover.MoverPreviewAsync(id, req.DepartmentId, ct);
@@ -124,8 +127,11 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
             throw AppException.Forbidden("Kendi rollerinizi değiştiremezsiniz.");
         if (id == actor.Id && user.Roles.Any(r => PrivilegedRoles.Contains(r.Role.Code)) && !req.RoleCodes.Any(PrivilegedRoles.Contains))
             throw AppException.BadRequest("Kendi yönetici rolünüzü kaldıramazsınız.");
+        var before = user.Roles.Select(r => r.Role.Code).ToHashSet();
         await SetRolesInternalAsync(user, req.RoleCodes, actor, ct);
         await db.SaveChangesAsync(ct);
+        // Erişim belirteci eski yetkileri taşır: düşürülür, arayüz sessizce yenisini alır. Bir saniye geriye yazılır ki yenilenen belirteç etkilenmesin.
+        if (!before.SetEquals(user.Roles.Select(r => r.Role.Code))) await sessions.RevokeAsync(id, clock.GetUtcNow().UtcDateTime.AddSeconds(-1));
         logger.LogWarning("Rol değişikliği {UserId}: {Roles} (işlemi yapan {ActorId})", id, LogText.Clean(string.Join(",", req.RoleCodes)), actor.Id);
         return await GetAsync(id, ct);
     }
@@ -203,7 +209,14 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         var now = clock.GetUtcNow().UtcDateTime;
         // Parola değişikliğiyle aynı kayıt işleminde iptal edilir (DeactivateAsync ile aynı kalıp).
         foreach (var t in await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ToListAsync(ct)) t.RevokedAt = now;
-        db.AuditLogs.Add(new AuditLog { UserId = actor.Id, UserName = actor.Name, Action = "PasswordReset", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = DateTime.UtcNow });
+        // Hesabı ele geçiren biri passkey eklemiş olabilir: kalsaydı sıfırlamadan sonra da parolasız girerdi. Kişi yeniden ekleyebilir.
+        var passkeys = await db.PasskeyCredentials.Where(p => p.UserId == id).ToListAsync(ct);
+        db.PasskeyCredentials.RemoveRange(passkeys);
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = actor.Id, UserName = actor.Name, Action = "PasswordReset", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
+            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count }), // sütun jsonb
+        });
         await db.SaveChangesAsync(ct);
         // Veritabanı değişikliği kalıcı olduktan sonra: açık erişim belirteçleri de hemen düşer (refresh token iptali tek başına 15 dk boşluk bırakırdı).
         await sessions.RevokeAsync(id, now);

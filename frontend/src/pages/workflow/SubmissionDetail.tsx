@@ -35,7 +35,7 @@ export default function SubmissionDetail() {
   const q = useQuery({ queryKey: ['submission', id], queryFn: () => api.get<S>(`/submissions/${id}`) })
   const [comment, setComment] = useState('')
   const act = useMutation({
-    mutationFn: ({ action, comment }: { action: 'approve' | 'reject' | 'complete' | 'cancel' | 'comments'; comment?: string }) => api.send<S>('post', `/submissions/${id}/${action}`, action === 'cancel' ? undefined : { comment }),
+    mutationFn: ({ action, comment }: { action: 'approve' | 'reject' | 'complete' | 'cancel' | 'comments'; comment?: string }) => api.send<S>('post', `/submissions/${id}/${action}`, { comment }),
     onSuccess: ({ data, message }) => {
       qc.setQueryData(['submission', id], data)
       qc.invalidateQueries({ queryKey: ['submissions'] })
@@ -60,6 +60,14 @@ export default function SubmissionDetail() {
     if (c) act.mutate({ action: 'reject', comment: c })
   }
 
+  const cancel = async () => {
+    const approved = s.status !== 'Pending'
+    const c = await confirm(approved
+      ? { title: 'Onaylanmış izni iptal et', message: 'İzin iptal edilecek, yıllık izinse günler bakiyeye geri eklenecek. İlgililere bildirim gider.', confirmText: 'İptal et', danger: true, input: { label: 'İptal nedeni', required: true } }
+      : { title: 'Başvuruyu iptal et', message: 'Başvurunuz iptal edilecek ve onaylayıcılara bildirilecek.', confirmText: 'İptal et', danger: true })
+    if (c) act.mutate({ action: 'cancel', comment: approved ? String(c) : undefined })
+  }
+
   return (
     <div>
       <button onClick={() => (window.history.length > 1 ? nav(-1) : nav('/requests'))} className="mb-4 inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold muted hover:text-primary"><ArrowLeft className="h-3.5 w-3.5" /> Geri</button>
@@ -75,7 +83,7 @@ export default function SubmissionDetail() {
         <div className="flex flex-wrap gap-2">
           {s.canApprove && <><button className="btn-success" disabled={act.isPending} onClick={approve}><Check className="h-4 w-4" /> Onayla</button><button className="btn-danger" disabled={act.isPending} onClick={reject}><X className="h-4 w-4" /> Reddet</button></>}
           {s.canComplete && <button className="btn-primary" disabled={act.isPending} onClick={async () => { const c = await confirm({ title: 'Başvuruyu tamamla', message: 'İşlemin yapıldığını onaylıyor musunuz? Başvuru sahibine bildirim gönderilir.', confirmText: 'Tamamlandı', input: { label: 'Açıklama (isteğe bağlı)' } }); if (c) act.mutate({ action: 'complete', comment: c === 'ok' ? undefined : c }) }}><CheckCheck className="h-4 w-4" /> Tamamlandı olarak işaretle</button>}
-          {s.canCancel && <button className="btn-secondary" disabled={act.isPending} onClick={async () => (await confirm({ title: 'Başvuruyu iptal et', message: 'Başvurunuz iptal edilecek ve onaylayıcılara bildirilecek.', confirmText: 'İptal et', danger: true })) && act.mutate({ action: 'cancel' })}><Ban className="h-4 w-4" /> İptal et</button>}
+          {s.canCancel && <button className="btn-secondary" disabled={act.isPending} onClick={cancel}><Ban className="h-4 w-4" /> İptal et</button>}
         </div>
       </div>
 

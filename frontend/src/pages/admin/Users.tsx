@@ -117,7 +117,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
       {!isNew && <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[{ value: 'info', label: 'Bilgiler' }, { value: 'roles', label: 'Roller ve yetki' }]} />}
       {!isNew && d && tab === 'info' && (
         <div className="mb-5 flex flex-wrap gap-2 rounded-2xl bg-canvas-2 p-3">
-          <button className="btn-secondary btn-sm" onClick={async () => (await confirm({ title: 'Parolayı sıfırla', message: 'Yeni geçici parola oluşturulacak ve kullanıcının tüm oturumları kapatılacak.', confirmText: 'Sıfırla' })) && reset.mutate()}><KeyRound className="h-3.5 w-3.5" /> Parola sıfırla</button>
+          <button className="btn-secondary btn-sm" onClick={async () => (await confirm({ title: 'Parolayı sıfırla', message: 'Yeni geçici parola oluşturulacak ve kullanıcının tüm oturumları kapatılacak, kayıtlı passkey\'leri silinecek.', confirmText: 'Sıfırla' })) && reset.mutate()}><KeyRound className="h-3.5 w-3.5" /> Parola sıfırla</button>
           {d.isActive
             ? <button className="btn-secondary btn-sm text-danger-fg" disabled={d.id === me?.id} onClick={() => setDeactivating(true)}><UserX className="h-3.5 w-3.5" /> Devre dışı bırak</button>
             : <button className="btn-secondary btn-sm text-teal-fg" onClick={() => activate.mutate()}><UserCheck className="h-3.5 w-3.5" /> Etkinleştir</button>}

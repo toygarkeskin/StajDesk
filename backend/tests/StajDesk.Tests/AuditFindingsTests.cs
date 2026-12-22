@@ -140,6 +140,8 @@ public class DbConstraintMappingTests
     [Theory]
     [InlineData("23505", 409)]
     [InlineData("23503", 400)]
+    [InlineData("22001", 400)] // metin sütuna sığmıyor
+    [InlineData("22003", 400)] // sayı sütuna sığmıyor
     [InlineData("42601", 500)]
     public async Task Kisit_ihlali_uygun_durum_koduna_cevrilir(string sqlState, int expected)
     {

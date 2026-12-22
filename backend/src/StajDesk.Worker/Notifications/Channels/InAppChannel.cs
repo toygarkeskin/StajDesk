@@ -21,7 +21,7 @@ public sealed class InAppChannel(AppDbContext db) : INotificationChannel
         var eventId = list[0].EventId;
         var existing = await db.Notifications.Where(n => n.SourceEventId == eventId).Select(n => n.UserId).ToListAsync(ct);
         foreach (var n in list.Where(n => !existing.Contains(n.UserId)))
-            db.Notifications.Add(new Notification { UserId = n.UserId, Title = n.Title, Message = n.Message, Kind = n.Kind, Link = n.Link, SourceEventId = n.EventId });
+            db.Notifications.Add(new Notification { UserId = n.UserId, Title = Notification.Fit(n.Title, Notification.MaxTitle), Message = Notification.Fit(n.Message, Notification.MaxMessage), Kind = n.Kind, Link = n.Link, SourceEventId = n.EventId });
         await db.SaveChangesAsync(ct);
     }
 }

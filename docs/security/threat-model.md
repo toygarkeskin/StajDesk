@@ -49,7 +49,7 @@ flowchart LR
 
 | # | Tehdit | Mevcut kontrol | Artık risk | Önem |
 |---|---|---|---|---|
-| S1 | Parola tahmini / kaba kuvvet | 5 dk'da 5 hatalı giriş → `429`; e-posta+IP, yalnızca IP ve yalnızca e-posta sayaçları; ikinci adım e-posta kodu (5 hatada kilit, tek kullanımlık) | Redis kapalıyken sayaçlar **süreç belleğine** düşer; birden fazla API örneğinde sınır örnek başınadır ve yeniden başlatmada sıfırlanır | O |
+| S1 | Parola tahmini / kaba kuvvet | 5 dk'da 5 hatalı giriş → `429` (parola değiştirirken mevcut parola için de ayrı sayaçla); e-posta+IP, yalnızca IP ve yalnızca e-posta sayaçları; ikinci adım e-posta kodu (5 hatada kilit, tek kullanımlık) | Redis kapalıyken sayaçlar **süreç belleğine** düşer; birden fazla API örneğinde sınır örnek başınadır ve yeniden başlatmada sıfırlanır | O |
 | S2 | Çalınan oturum | 15 dk JWT yalnızca bellekte; yenileme jetonu httpOnly, `SameSite=Strict`, veritabanında özet, her kullanımda döner; **eski jeton yeniden kullanılırsa tüm oturumlar kapanır** | Hesap devre dışı bırakılınca ve (1.2.7'den itibaren) parola değiştirilince/sıfırlanınca erişim jetonu anında düşer. Redis kapalıyken iptal işareti okunamaz ve istek **engellenmez** (kasıtlı; yalnızca yenileme jetonu iptali geçerli kalır, açık jeton süresi dolana kadar, en çok 15 dk + 30 sn çalışır). **1.2.6 ve öncesinde** parola değişimi erişim jetonunu kesmiyordu | O |
 | S3 | E-posta kutusunun ele geçirilmesi | İkinci adım kodu yalnızca e-postayla gider; passkey kullanıcıya özeldir | İki adımlı girişin gücü e-posta kutusunun gücüne eşittir; kurtarma kodu yoktur | O |
 | S4 | Kimlik sahteciliği ile E2EE anahtar değişimi | Parmak izi karşılaştırma paneli | Kötü niyetli sunucu sahte anahtar dağıtabilir; **anahtar değişimi uyarısı ve otomatik çapraz imzalama yok** ([e2ee.md](../guides/e2ee.md)) | O |
@@ -95,7 +95,7 @@ flowchart LR
 
 | # | Tehdit | Mevcut kontrol | Artık risk | Önem |
 |---|---|---|---|---|
-| E1 | Çalışan yönetici yetkisi alır | İzin kodları sunucuda; rol atama kısıtı; denetim kaydı | Yönetici hesabı için **zorunlu passkey/ek doğrulama yok** | O |
+| E1 | Çalışan yönetici yetkisi alır | İzin kodları sunucuda; rol atama kısıtı; rol değişince eski jeton düşer; IT kendi yönetici/departmanını değiştiremez; denetim kaydı | Yönetici hesabı için **zorunlu passkey/ek doğrulama yok** | O |
 | E2 | Yüklenen dosya ile kod çalıştırma | Dosya imzası + MIME + uzantı beyaz listesi, rastgele ad, kök dizin kontrolü; indirmede erişim kontrolü | **Zararlı yazılım (virüs) taraması yok**; zararsız uzantılı ama içinde zararlı belge (ör. makrolu ofis dosyası) indiren kullanıcıya ulaşabilir | O |
 | E3 | Konteynerden kaçış | `no-new-privileges`, `cap_drop: ALL`, salt okunur dosya sistemi; API ve Worker root olmayan kullanıcıyla çalışır | Docker çekirdek açığı bu katmanın dışındadır | D |
 

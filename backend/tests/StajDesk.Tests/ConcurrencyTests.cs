@@ -32,7 +32,7 @@ public class ConcurrencyTests
         var id = await PendingSubmissionAsync(w);
         var before = (await w.Db.FormSubmissions.AsNoTracking().FirstAsync(s => s.Id == id)).Version;
 
-        await w.Workflow().CancelAsync(id, w.EmployeeCtx, default);
+        await w.Workflow().CancelAsync(id, null, w.EmployeeCtx, default);
 
         var after = (await w.Db.FormSubmissions.AsNoTracking().FirstAsync(s => s.Id == id)).Version;
         Assert.NotEqual(before, after);
@@ -49,7 +49,7 @@ public class ConcurrencyTests
         var stale = await other.FormSubmissions.FirstAsync(s => s.Id == id);
 
         // bu arada başvuru sahibi iptal ediyor
-        await w.Workflow().CancelAsync(id, w.EmployeeCtx, default);
+        await w.Workflow().CancelAsync(id, null, w.EmployeeCtx, default);
 
         // ikinci işlem eski hâline göre karar vermeye çalışıyor
         stale.Status = SubmissionStatus.Approved;
