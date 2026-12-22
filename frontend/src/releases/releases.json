@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "1.4.1",
+      "date": "2026-12-22",
+      "features": [],
+      "improvements": [
+        "Yeni yılın izin bakiyesi kendiliğinden açılıyor, kullanmadığınız günler devrediyor."
+      ],
+      "fixes": [
+        "Mesajlar iki sekmede açıkken yeni mesajlar artık çözülemedi diye kalmıyor.",
+        "Bağlantı kısa süre koptuğunda mesajlaşma kilitlenmiyor.",
+        "Sistemde kısa süreli bir kesinti olduğunda, kaydedilen talep hata vermiyor."
+      ]
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-16",
       "features": [
