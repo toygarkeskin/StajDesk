@@ -62,7 +62,7 @@ public sealed class NotificationRouter(AppDbContext db, IEnumerable<INotificatio
             "approved" => ("Başvurunuz onaylandı", $"{e.Number} · {e.FormName} tüm onay adımlarını tamamladı.", "success"),
             "rejected" => ("Başvurunuz reddedildi", $"{e.Number} · {e.FormName}: {e.Comment}", "warning"),
             "completed" => ("Başvurunuz tamamlandı", $"{e.Number} · {e.FormName} sorumlu birim tarafından tamamlandı.", "success"),
-            "cancelled" => ("Başvuru iptal edildi", $"{e.Number} · {e.FormName} başvuru sahibi tarafından iptal edildi.", "info"),
+            "cancelled" => ("Başvuru iptal edildi", $"{e.Number} · {e.FormName} {(e.ActorId == e.SubmitterId ? "başvuru sahibi" : e.ActorName)} tarafından iptal edildi.", "info"),
             "commented" => ("Başvuruya açıklama eklendi", $"{e.ActorName} · {e.Number}: {e.Comment}", "info"),
             _ => ("Başvuru güncellendi", $"{e.Number} · {e.FormName}", "info"),
         };

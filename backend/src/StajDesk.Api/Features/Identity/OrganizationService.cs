@@ -14,7 +14,7 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
-public class OrganizationService(AppDbContext db, ICacheService cache)
+public class OrganizationService(AppDbContext db, ICacheService cache, ISessionRevocation sessions, TimeProvider clock)
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(5);
 
@@ -108,8 +108,16 @@ public class OrganizationService(AppDbContext db, ICacheService cache)
             if (await db.Roles.AnyAsync(x => x.Code == req.Code, ct)) throw AppException.Conflict("Bu rol kodu zaten var.");
             db.Roles.Add(r = new Role { Code = req.Code, Name = req.Name });
         }
+        var (oldCode, oldPermissions) = (r.Code, r.Permissions.ToHashSet());
         r.Code = req.Code; r.Name = req.Name.Trim(); r.Description = req.Description?.Trim(); r.Permissions = req.Permissions.Distinct().ToList();
         await db.SaveChangesAsync(ct);
+        if (id is not null && (oldCode != r.Code || !oldPermissions.SetEquals(r.Permissions)))
+        {
+            // Bu rolü taşıyanların erişim belirteci eski yetkileri içerir; düşürülür ve arayüz sessizce yenisini alır.
+            var at = clock.GetUtcNow().UtcDateTime.AddSeconds(-1);
+            foreach (var userId in await db.Users.Where(u => u.IsActive && u.Roles.Any(x => x.RoleId == r.Id)).Select(u => u.Id).ToListAsync(ct))
+                await sessions.RevokeAsync(userId, at);
+        }
         return (await RolesAsync(ct)).First(x => x.Id == r.Id);
     }
 

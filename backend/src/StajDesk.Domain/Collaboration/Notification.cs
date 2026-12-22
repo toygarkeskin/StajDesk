@@ -2,6 +2,16 @@ namespace StajDesk.Domain;
 
 public class Notification
 {
+    public const int MaxTitle = 200, MaxMessage = 1000;
+
+    /// <summary>Metni sütun sınırına sığdırır: uzun ret gerekçesi bildirimi tümden kaybettirmesin (tam metin başvuruda durur).</summary>
+    public static string Fit(string text, int max)
+    {
+        if (text.Length <= max) return text;
+        var end = char.IsHighSurrogate(text[max - 2]) ? max - 2 : max - 1; // emoji ortadan bölünmesin
+        return text[..end] + "…";
+    }
+
     public long Id { get; set; }
     public Guid UserId { get; set; }
     public User User { get; set; } = null!;

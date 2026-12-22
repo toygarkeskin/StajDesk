@@ -7,6 +7,7 @@
 - **Onaylayıcı:** başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim ya da formda seçilen kişi.
 - **İzin:** kıdeme göre hak ediş, iş günü ve resmî tatil hesabı, bakiye ve çakışma kontrolü.
   Yeni yılın bakiyesi kendiliğinden açılır, kalan günler devreder. O gün bir yılını doldurmamış çalışanın hakkı 0 açılır; yıl içinde dolunca İK günceller.
+  Onaylanmış izni çalışan başlamadan önce, İK her zaman (kendi başlamış izni dışında) neden yazarak iptal edebilir; yıllık izin günleri düşüldüğü bakiyeye döner.
 - **Avans / masraf:** yönetilebilir limitler, sunucuda denetlenir.
 - **Ciro:** nakit + kart = toplam, aynı mağaza ve gün için mükerrer engeli, 30 günlük panel.
 - **Vardiya:** takas için önce diğer kişinin onayı.

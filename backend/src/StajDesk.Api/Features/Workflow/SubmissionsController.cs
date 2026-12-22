@@ -29,7 +29,7 @@ public class SubmissionsController(WorkflowService workflow) : ApiController
     public async Task<IActionResult> Complete(int id, DecisionRequest req, CancellationToken ct) => Ok(await workflow.CompleteAsync(id, req, Me, ct), "Başvuru tamamlandı.");
 
     [HttpPost("{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id, CancellationToken ct) => Ok(await workflow.CancelAsync(id, Me, ct), "Başvuru iptal edildi.");
+    public async Task<IActionResult> Cancel(int id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] DecisionRequest? req, CancellationToken ct) => Ok(await workflow.CancelAsync(id, req, Me, ct), "Başvuru iptal edildi.");
 
     [HttpPost("{id:int}/comments")]
     public async Task<IActionResult> Comment(int id, DecisionRequest req, CancellationToken ct) => Ok(await workflow.CommentAsync(id, req, Me, ct), "Açıklama eklendi.");

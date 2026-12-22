@@ -397,7 +397,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <div className="text-sm">{state?.message}</div>
         {state?.input && (
           <Field label={state.input.label} className="mt-4" required={state.input.required}>
-            <textarea className="input" rows={3} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={state.input.placeholder} />
+            <textarea className="input" rows={3} maxLength={2000} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={state.input.placeholder} />
           </Field>
         )}
       </Modal>
