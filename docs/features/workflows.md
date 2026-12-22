@@ -6,6 +6,7 @@
 - **Form tasarımcısı:** 12 alan tipi, kod yazmadan yeni uygulama ve onay zinciri.
 - **Onaylayıcı:** başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim ya da formda seçilen kişi.
 - **İzin:** kıdeme göre hak ediş, iş günü ve resmî tatil hesabı, bakiye ve çakışma kontrolü.
+  Yeni yılın bakiyesi kendiliğinden açılır, kalan günler devreder. O gün bir yılını doldurmamış çalışanın hakkı 0 açılır; yıl içinde dolunca İK günceller.
 - **Avans / masraf:** yönetilebilir limitler, sunucuda denetlenir.
 - **Ciro:** nakit + kart = toplam, aynı mağaza ve gün için mükerrer engeli, 30 günlük panel.
 - **Vardiya:** takas için önce diğer kişinin onayı.
