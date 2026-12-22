@@ -1,5 +1,6 @@
 import { api, ApiError } from '../api'
-import { E2eeEngine, E2eeError, idbKV, type KV, type Olm, type Target } from './engine'
+import { E2eeEngine, E2eeError, idbKV, type KV, type Olm, type PublishKey, type Target } from './engine'
+import { withTabLock } from './lock'
 
 export interface LocalMessage { id: number; senderId: string; body: string; createdAt: string; failed?: boolean }
 export interface Thread { cursor: number; messages: LocalMessage[] }
@@ -9,6 +10,8 @@ interface InboxItem { id: number; senderId: string; senderDeviceId: string; send
 
 const WANTED_KEYS = 50
 const LOW_KEYS = 25
+/** Sunucu cihaz başına en çok 100 verilmemiş anahtar tutar; stok LOW_KEYS altındayken bu kadarı her zaman sığar. */
+const MAX_UPLOAD = 100 - LOW_KEYS
 
 export const UNDECRYPTABLE_TEXT = 'Bu mesaj bu cihazda çözülemedi. (Şifreli mesajlar yalnızca kayıtlı olduğunuz cihazlarda okunur; sonradan eklenen cihaz eski mesajları göremez.)'
 
@@ -45,8 +48,16 @@ export class E2eeClient {
 
   static async create(userId: string, olm?: Olm, kv: KV = idbKV(userId)): Promise<E2eeClient> {
     const lib = olm ?? (await loadOlm())
+    const lockName = `stajdesk-e2ee-${userId}`
+    // Aynı anda açılan iki sekme iki ayrı cihaz kaydetmesin
+    const client = await withTabLock(lockName, () => E2eeClient.open(userId, lib, kv, lockName))
+    await client.topUpKeys()
+    return client
+  }
+
+  private static async open(userId: string, lib: Olm, kv: KV, lockName: string): Promise<E2eeClient> {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const engine = new E2eeEngine(lib, kv)
+      const engine = new E2eeEngine(lib, kv, lockName)
       await engine.init()
       const mine = await api.get<DeviceInfo[]>('/e2ee/devices')
       let deviceId = await kv.get<string>('deviceId')
@@ -62,22 +73,28 @@ export class E2eeClient {
         deviceId = d.id
         await kv.set('deviceId', deviceId)
       }
-      const client = new E2eeClient(userId, engine, kv, deviceId)
-      await client.topUpKeys()
-      return client
+      return new E2eeClient(userId, engine, kv, deviceId)
     }
     throw new Error('Uçtan uca şifreleme başlatılamadı.')
   }
 
   /** Sunucudaki tek kullanımlık anahtar stoğu azaldıysa yenisini üretip yayımlar. */
   async topUpKeys() {
-    const count = await api.get<number>(`/e2ee/devices/${this.deviceId}/key-count`)
-    if (count >= LOW_KEYS) return
     await this.engine.serial(async () => {
-      const keys = await this.engine.generateOneTimeKeys(WANTED_KEYS - count)
-      await api.post(`/e2ee/devices/${this.deviceId}/keys`, { keys: keys.map((k) => ({ keyId: k.keyId, key: k.key })) })
-      await this.engine.markPublished()
+      let count = await api.get<number>(`/e2ee/devices/${this.deviceId}/key-count`)
+      if (count >= LOW_KEYS) return
+      // Önceki yüklemenin yanıtı kaybolduysa aynı anahtarlar yeniden gönderilir; sunucu zaten aldıklarını atlar.
+      const pending = this.engine.unpublishedKeys()
+      if (pending.length > 0) count = await this.publish(pending.slice(0, MAX_UPLOAD))
+      if (count < WANTED_KEYS) await this.publish(await this.engine.generateOneTimeKeys(WANTED_KEYS - count))
     })
+  }
+
+  /** Anahtarları yükler ve yayımlandı diye işaretler; sunucudaki yeni stok sayısını döner. */
+  private async publish(keys: PublishKey[]): Promise<number> {
+    const count = await api.post<number>(`/e2ee/devices/${this.deviceId}/keys`, { keys: keys.map((k) => ({ keyId: k.keyId, key: k.key })) })
+    await this.engine.markPublished()
+    return count
   }
 
   // ------------------------------------------------------------ yerel sohbet kaydı

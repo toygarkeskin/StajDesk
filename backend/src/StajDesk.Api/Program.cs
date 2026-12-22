@@ -173,6 +173,7 @@ builder.Services.AddScoped<PublicSiteService>();
 builder.Services.AddScoped<SystemService>();
 builder.Services.AddScoped<AppCatalogService>();
 builder.Services.AddHostedService<OutboxPublisherService>();
+builder.Services.AddHostedService<LeaveYearService>();
 
 // ---------- Gerçek zamanlı bildirim (SignalR + Redis pub/sub) ----------
 builder.Services.AddSignalR();

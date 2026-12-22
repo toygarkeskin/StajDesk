@@ -11,6 +11,7 @@ Kendi protokolümüzü yazmadık. **Olm** kullanılır (Double Ratchet; Matrix'i
 - Mesaj, alıcının **her cihazı** ve gönderenin **diğer cihazları** için ayrı şifrelenir (cihaz başına bir "zarf"). Gönderen bu cihaza zarf yazmaz; kendi gönderdiğini yerel kayıttan okur.
 - Sunucu, bir mesajın alıcının ve gönderenin **tüm** aktif cihazlarını kapsamasını zorunlu kılar; eksik cihaz mesajı hiç alamayacağı için istek `E2EE_DEVICES_CHANGED` ile reddedilir ve istemci anahtarları yenileyip bir kez daha dener.
 - Mesaj gövdesi `{v, from, to, body, ts}` JSON'udur; alıcı `from/to` değerlerini sunucunun bildirdiğiyle karşılaştırır (mesaj başka sohbete kaydırılamaz).
+- Aynı tarayıcının sekmeleri aynı anahtarları kullanır; şifreleme işlemleri tarayıcının sekmeler arası kilidiyle (Web Locks) sıraya girer.
 - Düz metin gönderim yolu **kapatıldı** (`POST /api/messages` → 410 `PLAINTEXT_DISABLED`); hiçbir istemci sessizce şifresiz yola düşemez.
 
 ## Cihazda saklanan

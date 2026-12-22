@@ -57,9 +57,14 @@ public class RedisCacheService(IConnectionMultiplexer redis, ILogger<RedisCacheS
         long removed = 0;
         foreach (var ep in redis.GetEndPoints())
         {
-            var server = redis.GetServer(ep);
-            var keys = server.Keys(pattern: prefix + "*", pageSize: 500).ToArray();
-            if (keys.Length > 0) removed += await redis.GetDatabase().KeyDeleteAsync(keys);
+            // Çağıranlar kaydı veritabanına yazdıktan sonra temizler: buradaki hata isteği başarısız gösterip aynı kaydı iki kez açtırırdı.
+            // Temizlenemeyen özetler kısa süreleri dolunca kendiliğinden yenilenir.
+            try
+            {
+                var keys = redis.GetServer(ep).Keys(pattern: prefix + "*", pageSize: 500).ToArray();
+                if (keys.Length > 0) removed += await redis.GetDatabase().KeyDeleteAsync(keys);
+            }
+            catch (Exception ex) when (ex is RedisException or TimeoutException) { logger.LogWarning("Önbellek temizlenemedi: {Error}", ex.Message); }
         }
         return removed;
     }

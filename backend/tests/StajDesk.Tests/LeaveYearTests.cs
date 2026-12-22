@@ -43,10 +43,69 @@ public class LeaveYearTests
     [InlineData(2026, 2026, false, 2026)]
     [InlineData(2027, 2026, false, 2026)] // 2027 bakiyesi tanımlı değil: bu yılın hakkından
     [InlineData(2027, 2026, true, 2027)]
-    [InlineData(2025, 2026, true, 2025)]
+    [InlineData(2025, 2026, true, 2026)] // geçmiş yıldan kalan günler bu yıla devretti
     [InlineData(2025, 2026, false, 2026)]
-    public void ChargeYear_baslangic_yilinin_bakiyesi_varsa_onu_yoksa_bu_yili_secer(int start, int current, bool has, int expected) =>
+    public void ChargeYear_ileri_yilin_bakiyesi_varsa_onu_yoksa_bu_yili_secer(int start, int current, bool has, int expected) =>
         Assert.Equal(expected, LeaveRules.ChargeYear(start, current, has));
+
+    private static readonly TimeProvider In2027 = new FixedClock(new DateTime(2027, 1, 4, 9, 0, 0, DateTimeKind.Utc));
+
+    [Fact]
+    public async Task Yeni_yilda_bakiyeler_acilir_kalan_gunler_devreder_ve_izin_istenebilir()
+    {
+        var (w, _) = await Setup(entitled2026: 14, entitled2027: null);
+        (await w.Db.LeaveBalances.SingleAsync()).Used = 4;
+        await w.Db.SaveChangesAsync();
+        w.Clock = In2027;
+
+        Assert.True(await w.Leave().OpenYearAsync(default) > 0);
+
+        var b = await Balance(w, 2027);
+        Assert.Equal((20m, 10m, 0m), (b.Entitled, b.CarriedOver, b.Used)); // 01.01.2020 girişli: 7 yıl kıdem
+        Assert.Contains(await w.Leave().LeaveBalancesAsync(null, null, default), x => x.UserId == w.Employee.Id && x.Remaining == 30);
+        await w.Workflow().SubmitAsync("leave", new SubmitRequest(Data(new { leaveType = "Yıllık İzin", startDate = "2027-01-11", endDate = "2027-01-12" })), w.EmployeeCtx);
+    }
+
+    [Fact]
+    public async Task Var_olan_bakiyeye_dokunulmaz_ve_ikinci_cagri_bir_sey_acmaz()
+    {
+        var (w, _) = await Setup(entitled2026: 14, entitled2027: 5);
+        w.OtherEmployee.IsActive = false;
+        await w.Db.SaveChangesAsync();
+        w.Clock = In2027;
+
+        await w.Leave().OpenYearAsync(default);
+
+        Assert.Equal((5m, 0m), ((await Balance(w, 2027)).Entitled, (await Balance(w, 2027)).CarriedOver));
+        Assert.False(await w.Db.LeaveBalances.AnyAsync(b => b.UserId == w.OtherEmployee.Id)); // ayrılan çalışan
+        Assert.Equal(0, await w.Leave().OpenYearAsync(default));
+    }
+
+    [Fact]
+    public async Task Eski_yildan_bekleyen_izin_yeni_yilda_onaylaninca_devreden_gunlerden_duser()
+    {
+        var (w, svc) = await Setup(entitled2026: 14, entitled2027: null);
+        var s = await svc.SubmitAsync("leave", new SubmitRequest(Data(new { leaveType = "Yıllık İzin", startDate = "2026-12-21", endDate = "2026-12-22" })), w.EmployeeCtx);
+        w.Clock = In2027;
+        await w.Leave().OpenYearAsync(default);
+        Assert.Equal(2, (await w.Leave().MyLeaveAsync(w.Employee.Id, default)).Pending);
+
+        await w.Workflow().DecideAsync(s.Id, true, new DecisionRequest("ok"), TestWorld.Ctx(w.Manager));
+
+        Assert.Equal(0, (await Balance(w, 2026)).Used);
+        Assert.Equal((14m, 2m), ((await Balance(w, 2027)).CarriedOver, (await Balance(w, 2027)).Used)); // aynı gün iki kez kullanılamaz
+    }
+
+    [Fact]
+    public async Task Yilbasi_gecesi_yil_Turkiye_saatine_gore_degisir()
+    {
+        var (w, _) = await Setup(entitled2026: 14, entitled2027: null);
+        w.Clock = new FixedClock(new DateTime(2026, 12, 31, 21, 5, 0, DateTimeKind.Utc)); // Türkiye'de 1 Ocak 00:05
+
+        await w.Leave().OpenYearAsync(default);
+
+        Assert.Equal(2027, (await w.Leave().MyLeaveAsync(w.Employee.Id, default)).Year);
+    }
 
     [Fact]
     public async Task Tanimsiz_yilin_izni_bu_yilin_bakiyesinden_duser_ve_negatif_bakiye_acmaz()

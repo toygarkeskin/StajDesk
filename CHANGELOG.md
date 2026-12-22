@@ -5,6 +5,14 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- Yeni yılda izin bakiyeleri kendiliğinden açılıyor: hak ediş kıdemden hesaplanır, kullanılmayan günler devreder. Önceden 1 Ocak'ta herkesin bakiyesi 0 görünüyor ve İK listesi boşalıyordu.
+- Geçmiş yıla ait bekleyen izin, yeni yılda onaylanınca devreden günlerden düşüyor.
+- Mesajlar iki sekmede açıkken gelen mesaj "çözülemedi" olarak kalmıyor; aynı anda açılan sekmeler tek cihaz kaydediyor.
+- Şifreli mesaj anahtarları yüklenirken bağlantı koparsa mesajlaşma o tarayıcıda kilitlenmiyor.
+- Redis kapalıyken talep açmak ya da kullanıcı güncellemek, kayıt yapıldığı hâlde hata döndürmüyor.
+
 ## [1.4.0] - 2026-12-16
 
 ### Eklendi

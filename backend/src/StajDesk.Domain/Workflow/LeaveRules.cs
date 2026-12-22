@@ -63,11 +63,12 @@ public static class LeaveRules
     }
 
     /// <summary>
-    /// Yıllık iznin hangi yılın bakiyesinden kullanılacağı: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl.
+    /// Yıllık iznin hangi yılın bakiyesinden kullanılacağı: ileri bir yılın bakiyesi tanımlıysa o yıl, değilse bu yıl.
     /// (Henüz tanımlanmamış bir yılın izni, hakkı 0 olan yeni bir bakiye açıp negatife düşürmez; bu yılın hakkından kullanılır.)
+    /// Geçmiş yılın izni de bu yıldan düşer: geçmiş yıldan kalan günler bu yıla devretmiştir, eski bakiyeden düşmek aynı günü iki kez kullandırırdı.
     /// </summary>
     public static int ChargeYear(int startYear, int currentYear, bool startYearHasBalance) =>
-        startYear == currentYear || !startYearHasBalance ? currentYear : startYear;
+        startYear > currentYear && startYearHasBalance ? startYear : currentYear;
 
     /// <summary>4857 sayılı İş Kanunu md. 53'e göre kıdeme bağlı yıllık izin hakkı.</summary>
     public static int AnnualEntitlement(DateOnly? hireDate, DateOnly asOf)

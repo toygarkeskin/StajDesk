@@ -73,14 +73,17 @@ public class E2eeService(AppDbContext db, IEventBus events, TimeProvider clock, 
         if (req.Keys.Count is 0 or > MaxUnclaimedKeys) throw AppException.BadRequest("Anahtar sayısı geçersiz.");
         if (req.Keys.Any(k => !ValidKey(k.Key) || string.IsNullOrWhiteSpace(k.KeyId) || k.KeyId.Length > 32) || req.Keys.Select(k => k.KeyId).Distinct().Count() != req.Keys.Count)
             throw AppException.BadRequest("Anahtarlar geçersiz.");
-        var unclaimed = await db.E2eeOneTimeKeys.CountAsync(k => k.DeviceId == deviceId && k.ClaimedAt == null, ct);
-        if (unclaimed + req.Keys.Count > MaxUnclaimedKeys) throw AppException.BadRequest("Cihazda zaten yeterli anahtar var.");
+        // Yanıtı kaybolan yükleme aynı anahtarlarla yinelenir: zaten kayıtlı olanlar atlanır. Aynı kimlikle farklı anahtar ise reddedilir.
         var ids = req.Keys.Select(k => k.KeyId).ToList();
-        if (await db.E2eeOneTimeKeys.AnyAsync(k => k.DeviceId == deviceId && ids.Contains(k.KeyId), ct)) throw AppException.Conflict("Bu anahtar kimliği daha önce kullanıldı.");
-        db.E2eeOneTimeKeys.AddRange(req.Keys.Select(k => new E2eeOneTimeKey { DeviceId = deviceId, KeyId = k.KeyId, PublicKey = k.Key }));
+        var known = await db.E2eeOneTimeKeys.AsNoTracking().Where(k => k.DeviceId == deviceId && ids.Contains(k.KeyId)).ToDictionaryAsync(k => k.KeyId, k => k.PublicKey, ct);
+        if (req.Keys.Any(k => known.TryGetValue(k.KeyId, out var key) && key != k.Key)) throw AppException.Conflict("Bu anahtar kimliği daha önce kullanıldı.");
+        var fresh = req.Keys.Where(k => !known.ContainsKey(k.KeyId)).ToList();
+        var unclaimed = await db.E2eeOneTimeKeys.CountAsync(k => k.DeviceId == deviceId && k.ClaimedAt == null, ct);
+        if (unclaimed + fresh.Count > MaxUnclaimedKeys) throw AppException.BadRequest("Cihazda zaten yeterli anahtar var.");
+        db.E2eeOneTimeKeys.AddRange(fresh.Select(k => new E2eeOneTimeKey { DeviceId = deviceId, KeyId = k.KeyId, PublicKey = k.Key }));
         device.LastSeenAt = Now;
         await db.SaveChangesAsync(ct);
-        return unclaimed + req.Keys.Count;
+        return unclaimed + fresh.Count;
     }
 
     public async Task<int> KeyCountAsync(UserContext me, Guid deviceId, CancellationToken ct)

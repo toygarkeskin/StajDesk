@@ -60,6 +60,19 @@ public class E2eeTests
     }
 
     [Fact]
+    public async Task Yaniti_kaybolan_anahtar_yuklemesi_ayni_anahtarlarla_yinelenebilir()
+    {
+        var d = await Device(w.Employee, 1);
+        await Svc.UploadKeysAsync(w.EmployeeCtx, d.Id, new UploadKeysRequest([new("k1", Key(30)), new("k2", Key(31))]), default);
+        await Svc.ClaimAsync(w.AgentCtx, w.Employee.Id, null, default); // biri bu arada kullanıldı
+
+        var count = await Svc.UploadKeysAsync(w.EmployeeCtx, d.Id, new UploadKeysRequest([new("k1", Key(30)), new("k2", Key(31)), new("k3", Key(32))]), default);
+
+        Assert.Equal(2, count); // kullanılan anahtar geri gelmez, yalnızca k3 eklenir
+        Assert.Equal(2, await Svc.KeyCountAsync(w.EmployeeCtx, d.Id, default));
+    }
+
+    [Fact]
     public async Task Gonderim_alicinin_ve_gondericinin_tum_cihazlarini_kapsamak_zorundadir()
     {
         var me1 = await Device(w.Employee, 1);

@@ -11,24 +11,50 @@ namespace StajDesk.Api.Features;
 public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveService> logger) : FormKindHandler
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
+    /// <summary>Türkiye saatine göre içinde bulunulan yıl (yılbaşı gecesi 00:00-03:00 arasında UTC hâlâ eski yıldadır).</summary>
+    private int CurrentYear => BusinessTime.DateOf(Now).Year;
     public override IReadOnlyCollection<string> Kinds { get; } = [FormKinds.Leave];
 
     public async Task<LeaveBalanceDto> MyLeaveAsync(Guid userId, CancellationToken ct) =>
         (await LeaveBalancesAsync([userId], null, ct)).FirstOrDefault()
-        ?? new LeaveBalanceDto(userId, "", null, Now.Year, 0, 0, 0, 0, 0);
+        ?? new LeaveBalanceDto(userId, "", null, CurrentYear, 0, 0, 0, 0, 0);
 
-    public Task<List<LeaveBalanceDto>> LeaveBalancesAsync(List<Guid>? userIds, string? search, CancellationToken ct) => BalancesAsync(userIds, search, Now.Year, ct);
+    public Task<List<LeaveBalanceDto>> LeaveBalancesAsync(List<Guid>? userIds, string? search, CancellationToken ct) => BalancesAsync(userIds, search, CurrentYear, ct);
+
+    /// <summary>
+    /// Bu yılın bakiyesi olmayan aktif çalışanlara bakiye açar: hak ediş kıdemden hesaplanır, en son yıldan kalan günler devreder.
+    /// Var olan bakiyeye dokunmaz (İK'nın girdiği değerler korunur); art arda çağrılabilir. Açılan bakiye sayısını döner.
+    /// </summary>
+    public async Task<int> OpenYearAsync(CancellationToken ct)
+    {
+        var (year, today) = (CurrentYear, BusinessTime.DateOf(Now));
+        var missing = await db.Users.AsNoTracking().Where(u => u.IsActive && !db.LeaveBalances.Any(b => b.UserId == u.Id && b.Year == year))
+            .Select(u => new { u.Id, u.HireDate }).ToListAsync(ct);
+        if (missing.Count == 0) return 0;
+        var ids = missing.Select(u => u.Id).ToList();
+        var last = (await db.LeaveBalances.AsNoTracking().Where(b => ids.Contains(b.UserId) && b.Year < year).ToListAsync(ct))
+            .GroupBy(b => b.UserId).ToDictionary(g => g.Key, g => g.MaxBy(b => b.Year)!);
+        foreach (var u in missing)
+            db.LeaveBalances.Add(new LeaveBalance
+            {
+                UserId = u.Id, Year = year, Entitled = LeaveRules.AnnualEntitlement(u.HireDate, today),
+                CarriedOver = last.TryGetValue(u.Id, out var prev) ? Math.Max(0, prev.Remaining) : 0,
+            });
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("{Year} izin bakiyeleri açıldı: {Count} çalışan", year, missing.Count);
+        return missing.Count;
+    }
 
     private async Task<LeaveBalanceDto> MyLeaveForYearAsync(Guid userId, int year, CancellationToken ct) =>
         (await BalancesAsync([userId], null, year, ct)).FirstOrDefault() ?? new LeaveBalanceDto(userId, "", null, year, 0, 0, 0, 0, 0);
 
     /// <summary>
-    /// İznin hangi yılın bakiyesine yazılacağı: başlangıç yılının bakiyesi tanımlıysa o yıl, değilse bu yıl.
+    /// İznin hangi yılın bakiyesine yazılacağı: ileri bir yılın bakiyesi tanımlıysa o yıl, değilse bu yıl.
     /// Doğrulama, bekleyen toplamı ve onayda düşüm aynı kuralı kullanır; böylece kontrol edilen bakiye ile düşülen bakiye ayrışmaz.
     /// </summary>
     private async Task<int> ChargeYearAsync(Guid userId, DateOnly start, CancellationToken ct) =>
-        start.Year == Now.Year ? Now.Year
-            : LeaveRules.ChargeYear(start.Year, Now.Year, await db.LeaveBalances.AnyAsync(b => b.UserId == userId && b.Year == start.Year, ct));
+        start.Year == CurrentYear ? CurrentYear
+            : LeaveRules.ChargeYear(start.Year, CurrentYear, await db.LeaveBalances.AnyAsync(b => b.UserId == userId && b.Year == start.Year, ct));
 
     private async Task<List<LeaveBalanceDto>> BalancesAsync(List<Guid>? userIds, string? search, int year, CancellationToken ct)
     {
@@ -45,8 +71,8 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
     public async Task<LeaveBalanceDto> UpdateLeaveAsync(Guid userId, UpdateLeaveBalanceRequest req, CancellationToken ct)
     {
         if (req.Entitled is < 0 or > 60 || req.CarriedOver is < 0 or > 60) throw AppException.BadRequest("Gün sayıları 0-60 arasında olmalıdır.");
-        var b = await db.LeaveBalances.FirstOrDefaultAsync(x => x.UserId == userId && x.Year == Now.Year, ct);
-        if (b is null) db.LeaveBalances.Add(b = new LeaveBalance { UserId = userId, Year = Now.Year });
+        var b = await db.LeaveBalances.FirstOrDefaultAsync(x => x.UserId == userId && x.Year == CurrentYear, ct);
+        if (b is null) db.LeaveBalances.Add(b = new LeaveBalance { UserId = userId, Year = CurrentYear });
         b.Entitled = req.Entitled;
         b.CarriedOver = req.CarriedOver;
         await db.SaveChangesAsync(ct);
@@ -158,7 +184,7 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
             .Where(p =>
             {
                 var startYear = (WorkflowData.DateOf(p.Data, "startDate") ?? today).Year;
-                return LeaveRules.ChargeYear(startYear, Now.Year, balanceYears.Contains((p.SubmitterId, startYear))) == year;
+                return LeaveRules.ChargeYear(startYear, CurrentYear, balanceYears.Contains((p.SubmitterId, startYear))) == year;
             })
             .GroupBy(p => p.SubmitterId).ToDictionary(g => g.Key, g => g.Sum(p => p.Data["days"].GetDecimal()));
     }

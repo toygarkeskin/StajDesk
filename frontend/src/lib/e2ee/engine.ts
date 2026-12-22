@@ -1,4 +1,5 @@
 import type OlmNs from '@matrix-org/olm'
+import { withTabLock } from './lock'
 
 /**
  * Uçtan uca şifreleme motoru. Protokolü biz yazmıyoruz: Olm (Double Ratchet, libolm) kullanılır; burası yalnızca
@@ -21,9 +22,11 @@ export interface PublishKey { keyId: string; key: string }
 export interface Target { deviceId: string; identityKey: string; oneTimeKey?: string | null }
 export interface Envelope { deviceId: string; type: number; ciphertext: string }
 
+export type E2eeErrorCode = 'NO_ONE_TIME_KEY' | 'UNDECRYPTABLE' | 'DEVICE_GONE'
+
 export class E2eeError extends Error {
-  code: 'NO_ONE_TIME_KEY' | 'UNDECRYPTABLE'
-  constructor(code: 'NO_ONE_TIME_KEY' | 'UNDECRYPTABLE', message: string) { super(message); this.code = code }
+  code: E2eeErrorCode
+  constructor(code: E2eeErrorCode, message: string) { super(message); this.code = code }
 }
 
 const randomKey = () => {
@@ -38,12 +41,16 @@ export class E2eeEngine {
 
   private olm: Olm
   private kv: KV
+  private lockName?: string
 
-  constructor(olm: Olm, kv: KV) { this.olm = olm; this.kv = kv }
+  /** `lockName` verilirse `serial` işlemleri aynı tarayıcının diğer sekmeleriyle de sıraya girer. */
+  constructor(olm: Olm, kv: KV, lockName?: string) { this.olm = olm; this.kv = kv; this.lockName = lockName }
 
   /** Eşzamanlı çağrılar sıraya alınır: bir mesaj iki kez çözülmeye çalışılırsa ratchet ilerler ve ikinci deneme başarısız olur. */
   serial<T>(fn: () => Promise<T>): Promise<T> {
-    const run = this.chain.then(fn, fn)
+    const { lockName } = this
+    const locked = lockName ? () => withTabLock(lockName, async () => { await this.reload(); return fn() }) : fn
+    const run = this.chain.then(locked, locked)
     this.chain = run.catch(() => undefined)
     return run
   }
@@ -55,6 +62,24 @@ export class E2eeEngine {
     const stored = await this.kv.get<string>('account')
     if (stored) this.account.unpickle(this.pickleKey, stored)
     else { this.account.create(); await this.saveAccount() }
+  }
+
+  /** Başka bir sekme hesabı değiştirmiş olabilir: kilit alınınca saklanan son hâl yüklenir, yoksa eski kopya onun üzerine yazılırdı. */
+  private async reload() {
+    const stored = await this.kv.get<string>('account')
+    const pickleKey = await this.kv.get<string>('pickleKey')
+    const fresh = new this.olm.Account()
+    try {
+      if (!stored || !pickleKey) throw new Error('hesap yok')
+      fresh.unpickle(pickleKey, stored)
+      if (fresh.identity_keys() !== this.account.identity_keys()) throw new Error('hesap değişti')
+    } catch {
+      fresh.free()
+      throw new E2eeError('DEVICE_GONE', 'Bu tarayıcının mesaj anahtarları başka bir sekmede silindi. Sayfayı yenileyiniz.')
+    }
+    this.account.free()
+    this.account = fresh
+    this.pickleKey = pickleKey
   }
 
   private saveAccount = () => this.kv.set('account', this.account.pickle(this.pickleKey))
@@ -74,6 +99,11 @@ export class E2eeEngine {
   async generateOneTimeKeys(n: number): Promise<PublishKey[]> {
     this.account.generate_one_time_keys(n)
     await this.saveAccount()
+    return this.unpublishedKeys()
+  }
+
+  /** Üretilmiş ama sunucunun aldığı doğrulanmamış anahtarlar (ör. yükleme yanıtı kayboldu). */
+  unpublishedKeys(): PublishKey[] {
     const keys = JSON.parse(this.account.one_time_keys()).curve25519 as Record<string, string>
     return Object.entries(keys).map(([keyId, key]) => ({ keyId, key }))
   }
@@ -157,7 +187,8 @@ export class E2eeEngine {
 export function memoryKV(): KV {
   const m = new Map<string, unknown>()
   return {
-    get: async <T,>(k: string) => m.get(k) as T | undefined,
+    // IndexedDB gibi her okumada kopya verir
+    get: async <T,>(k: string) => structuredClone(m.get(k)) as T | undefined,
     set: async (k, v) => { m.set(k, structuredClone(v)) },
     del: async (k) => { m.delete(k) },
     clear: async () => { m.clear() },
