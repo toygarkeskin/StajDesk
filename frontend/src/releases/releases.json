@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "1.5.0",
+      "date": "2026-12-23",
+      "features": [
+        "Onaylanmış izninizi, izin başlamadan önce nedenini yazarak iptal edebilirsiniz. Yıllık izin günleri bakiyenize döner."
+      ],
+      "improvements": [
+        "Bir alana çok uzun metin yazdığınızda ne yapmanız gerektiğini söyleyen bir uyarı görürsünüz.",
+        "Parola sıfırlama ve yetki değişiklikleri hesabınızı daha iyi koruyor."
+      ],
+      "fixes": [
+        "Uzun yazılan ret gerekçelerinde de bildirim geliyor.",
+        "Bağlantı kısa süre koptuğunda oturumunuz kapanmıyor."
+      ]
+    },
+    {
       "version": "1.4.1",
       "date": "2026-12-22",
       "features": [],
