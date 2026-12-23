@@ -239,13 +239,16 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         s.Title = req.Title.Trim(); s.Description = req.Description?.Trim(); s.IsAnonymous = req.IsAnonymous; s.IsActive = req.IsActive; s.EndsAt = req.EndsAt?.ToUniversalTime();
         s.Questions = questions;
         var isNew = id is null;
-        await db.SaveChangesAsync(ct);
-        if (isNew && s.IsActive)
+        await db.SaveAtomicallyAsync(async () =>
         {
-            var all = await db.Users.Where(u => u.IsActive && u.Id != me.Id).Select(u => u.Id).ToListAsync(ct);
-            events.Enqueue(new DirectNotificationEvent(all, "Yeni anket", s.Title, "info", $"/surveys/{s.Id}") { ActorId = me.Id, ActorName = me.Name });
             await db.SaveChangesAsync(ct);
-        }
+            if (isNew && s.IsActive)
+            {
+                var all = await db.Users.Where(u => u.IsActive && u.Id != me.Id).Select(u => u.Id).ToListAsync(ct);
+                events.Enqueue(new DirectNotificationEvent(all, "Yeni anket", s.Title, "info", $"/surveys/{s.Id}") { ActorId = me.Id, ActorName = me.Name });
+                await db.SaveChangesAsync(ct);
+            }
+        }, ct);
         return await SurveyAsync(s.Id, me, ct);
     }
 

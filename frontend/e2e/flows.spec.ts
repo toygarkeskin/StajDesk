@@ -72,7 +72,7 @@ test.describe('İş akışları (uçtan uca)', () => {
     expect([...problems, ...agentProblems]).toEqual([])
   })
 
-  test('izin: çalışan başvurur → yönetici onaylar → İK onaylar → onaylandı', async ({ browser }) => {
+  test('izin: çalışan başvurur → yönetici onaylar → İK onaylar → çalışan başlamadan iptal eder', async ({ browser }) => {
     test.setTimeout(180_000)
     const employee = await (await browser.newContext()).newPage()
     await login(employee, users.employee)
@@ -121,6 +121,14 @@ test.describe('İş akışları (uçtan uca)', () => {
 
     await employee.reload()
     await expect(employee.getByText('Onaylandı').first()).toBeVisible()
+
+    // Çalışan, izin başlamadan nedenini yazarak iptal eder; neden yazılmadan düğme çalışmaz
+    await employee.getByRole('button', { name: 'İptal et', exact: true }).click()
+    await expect(employee.getByRole('dialog').getByRole('button', { name: 'İptal et', exact: true })).toBeDisabled()
+    await confirmDialog(employee, 'İptal et', 'Planım değişti (E2E).')
+    await expect(employee.getByText('İptal edildi', { exact: true }).first()).toBeVisible()
+    await expect(employee.locator('#main').getByText('Planım değişti (E2E).')).toBeVisible() // kapanan pencerenin kopyası kısa süre sayfada kalır
+    await expect(employee.getByRole('button', { name: 'İptal et', exact: true })).toHaveCount(0)
   })
 
   test('ciro: nakit + kart tutmazsa engellenir, doğru bildirim özet ve panele yansır', async ({ page }) => {

@@ -162,10 +162,14 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
             foreach (var f in owned) ticket.Attachments.Add(new TicketAttachment { FileId = f });
         }
 
-        db.Tickets.Add(ticket);
-        await db.SaveChangesAsync(ct);
-        events.Enqueue(new TicketEvent("created", ticket.Id, ticket.Title, ticket.Priority.ToString(), me.Id, ticket.AssigneeId, ticket.GroupId) { ActorId = me.Id, ActorName = me.Name });
-        await db.SaveChangesAsync(ct);
+        // Arada kesilirse kimseye haber verilmemiş bir talep kalmasın
+        await db.SaveAtomicallyAsync(async () =>
+        {
+            db.Tickets.Add(ticket);
+            await db.SaveChangesAsync(ct);
+            events.Enqueue(new TicketEvent("created", ticket.Id, ticket.Title, ticket.Priority.ToString(), me.Id, ticket.AssigneeId, ticket.GroupId) { ActorId = me.Id, ActorName = me.Name });
+            await db.SaveChangesAsync(ct);
+        }, ct);
         logger.LogInformation("Talep oluşturuldu #{TicketId} öncelik {Priority}", ticket.Id, ticket.Priority);
         await InvalidateStats();
         return await GetAsync(ticket.Id, me, ct);

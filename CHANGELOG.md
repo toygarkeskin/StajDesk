@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- Başvuru, destek talebi, anket ve hesap onayı kaydedilirken bağlantı koparsa yarım kayıt kalmıyor: ya tamamı kaydedilir ya hiçbiri.
+
 ## [1.5.0] - 2026-12-23
 
 ### Eklendi
