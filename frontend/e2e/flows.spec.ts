@@ -127,7 +127,7 @@ test.describe('İş akışları (uçtan uca)', () => {
     await expect(employee.getByRole('dialog').getByRole('button', { name: 'İptal et', exact: true })).toBeDisabled()
     await confirmDialog(employee, 'İptal et', 'Planım değişti (E2E).')
     await expect(employee.getByText('İptal edildi', { exact: true }).first()).toBeVisible()
-    await expect(employee.getByText('Planım değişti (E2E).')).toBeVisible()
+    await expect(employee.locator('#main').getByText('Planım değişti (E2E).')).toBeVisible() // kapanan pencerenin kopyası kısa süre sayfada kalır
     await expect(employee.getByRole('button', { name: 'İptal et', exact: true })).toHaveCount(0)
   })
 
