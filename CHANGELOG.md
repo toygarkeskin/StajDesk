@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.5.1] - 2026-12-23
+
 ### Düzeltildi
 
 - Başvuru, destek talebi, anket ve hesap onayı kaydedilirken bağlantı koparsa yarım kayıt kalmıyor: ya tamamı kaydedilir ya hiçbiri.
@@ -287,7 +289,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.0...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.3.1...v1.4.0
