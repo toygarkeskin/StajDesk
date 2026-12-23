@@ -94,12 +94,16 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         };
         s.Actions.Add(new SubmissionAction { Action = SubmissionActionType.Submitted, ActorId = me.Id, Comment = "Başvuru oluşturuldu.", CreatedAt = Now });
         foreach (var (field, fileId) in fileRefs) s.Files.Add(new SubmissionFile { FileId = fileId, FieldKey = field });
-        db.FormSubmissions.Add(s);
-        await db.SaveChangesAsync(ct);
-        s.Number = $"FRM-{Now.Year}-{s.Id:000000}";
+        // Arada kesilirse onaylayıcısı ve numarası olmayan yarım bir başvuru kalmasın
+        await db.SaveAtomicallyAsync(async () =>
+        {
+            db.FormSubmissions.Add(s);
+            await db.SaveChangesAsync(ct);
+            s.Number = $"FRM-{Now.Year}-{s.Id:000000}";
 
-        await AdvanceAsync(s, form, submitter, 0, ct);
-        await db.SaveChangesAsync(ct);
+            await AdvanceAsync(s, form, submitter, 0, ct);
+            await db.SaveChangesAsync(ct);
+        }, ct);
         logger.LogInformation("Başvuru oluşturuldu {Number} ({FormKey})", s.Number, form.Key);
         return await DetailAsync(s.Id, me, ct);
     }

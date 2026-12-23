@@ -57,8 +57,7 @@ public class AccountRequestService(AppDbContext db, UserService users, IEventBus
         r.Status = AccountRequestStatus.Approved;
         r.ProcessedById = me.Id;
         r.ProcessedAt = clock.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(ct);
-        r.CreatedUserId = user.Id;
+        r.CreatedUserId = user.Id; // Guid istemcide üretilir: hesap, talep ve bildirim tek kayıtta yazılır
         events.Enqueue(new AccountEvent("account_created", user.FullName, user.Id, [r.RequestedById]) { ActorId = me.Id, ActorName = me.Name });
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Hesap talebi onaylandı {RequestId} → kullanıcı {UserId}", id, user.Id);
