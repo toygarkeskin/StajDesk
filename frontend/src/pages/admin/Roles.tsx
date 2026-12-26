@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Lock, Plus, Save } from 'lucide-react'
+import { Lock, Plus, Save, Trash2 } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Field, Modal, PageHeader, QueryState, Spinner } from '@/components/ui'
+import { useConfirm } from '@/components/confirm'
 import { api, errorMessage } from '@/lib/api'
 import { useRoles } from '@/lib/queries'
 import type { PermissionDef, Role } from '@/lib/types'
@@ -13,6 +14,7 @@ export default function Roles() {
   const { can } = useCan()
   const editable = can('roles.manage')
   const qc = useQueryClient()
+  const confirm = useConfirm()
   const roles = useRoles()
   const perms = useQuery({ queryKey: ['permissions'], queryFn: () => api.get<PermissionDef[]>('/org/permissions') })
   const [draft, setDraft] = useState<Record<string, string[]>>({})
@@ -27,6 +29,8 @@ export default function Roles() {
     onError: (e) => toast.error(errorMessage(e)),
   })
   const create = useMutation({ mutationFn: () => api.post('/org/roles', { ...nr, permissions: [] }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['roles'] }); setOpen(false); toast.success('Rol oluşturuldu.') }, onError: (e) => toast.error(errorMessage(e)) })
+  const del = useMutation({ mutationFn: (r: Role) => api.del(`/org/roles/${r.id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ['roles'] }); toast.success('Rol silindi.') }, onError: (e) => toast.error(errorMessage(e)) })
+  const askDelete = async (r: Role) => (await confirm({ title: 'Rolü sil', message: `${r.name} rolü kalıcı olarak silinecek.`, danger: true, confirmText: 'Sil' })) && del.mutate(r)
 
   return (
     <div>
@@ -43,6 +47,7 @@ export default function Roles() {
                       <th key={r.code} className="th text-center normal-case">
                         <div className="text-[12px] font-semibold text-fg">{r.name}</div>
                         <div className="text-[10px] font-normal muted">{r.userCount} kişi</div>
+                        {editable && !r.isSystem && <button className="btn-ghost btn-sm btn-icon mt-1 text-danger-fg" disabled={r.userCount > 0 || del.isPending} title={r.userCount > 0 ? 'Bu role atanmış kişiler var' : undefined} aria-label={`${r.name} rolünü sil`} onClick={() => askDelete(r)}><Trash2 className="h-3.5 w-3.5" /></button>}
                         {draft[r.code] && editable && <button className="btn-primary btn-sm mt-1 h-6" disabled={save.isPending} onClick={() => save.mutate(r)}>{save.isPending ? <Spinner /> : <Save className="h-3 w-3" />} Kaydet</button>}
                       </th>
                     ))}

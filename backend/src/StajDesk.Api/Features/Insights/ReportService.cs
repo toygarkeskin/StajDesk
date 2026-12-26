@@ -102,7 +102,13 @@ public class ReportService(AppDbContext db, AccessScope scope, TimeProvider cloc
     {
         var (from, to, _, _) = Range(f);
         var (filter, _) = await TicketScopeAsync(me, ct);
-        var rows = await Filtered(db.Tickets.AsNoTracking().Where(filter), f, from, to).OrderBy(t => t.Id).Select(t => new
+        return await ToCsvAsync(Filtered(db.Tickets.AsNoTracking().Where(filter), f, from, to).OrderBy(t => t.Id), ct);
+    }
+
+    /// <summary>Sıralanmış talep sorgusunu CSV'ye çevirir (en fazla 20.000 satır).</summary>
+    public static async Task<byte[]> ToCsvAsync(IQueryable<Ticket> tickets, CancellationToken ct)
+    {
+        var rows = await tickets.Select(t => new
         {
             t.Id, t.Title, t.Status, t.Priority, Cat = t.Category.Name, Dept = t.Department == null ? "" : t.Department.Name,
             Requester = t.Requester.FirstName + " " + t.Requester.LastName, Group = t.Group == null ? "" : t.Group.Name,

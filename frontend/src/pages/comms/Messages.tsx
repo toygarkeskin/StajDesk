@@ -69,8 +69,11 @@ export default function Messages() {
   })
   const current = convs.data?.find((c) => c.user.id === other)
   const name = current?.user.fullName ?? otherInfo.data?.fullName ?? ''
-  const [body, setBody] = useState('')
-  useUnsavedChanges(body.trim() !== '')
+  // Taslak kişiye bağlıdır: başka sohbete geçince yazılan metin orada görünmez (yanlış kişiye gitmesin), geri dönünce durur
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const body = (other && drafts[other]) || ''
+  const setDraft = (to: string, text: string) => setDrafts((d) => ({ ...d, [to]: text }))
+  useUnsavedChanges(Object.values(drafts).some((t) => t.trim() !== ''))
   // Yalnızca mesaj listesi kaydırılır (scrollIntoView tüm sayfayı da kaydırıyordu). Sohbet değişince anında, yeni mesajda yumuşak.
   const list = useRef<HTMLDivElement>(null)
   const lastOther = useRef<string | null>(null)
@@ -83,8 +86,8 @@ export default function Messages() {
   }, [thread.data, other])
   useEffect(() => { if (thread.data) { qc.invalidateQueries({ queryKey: ['msg-count'] }); qc.invalidateQueries({ queryKey: ['conversations'] }) } }, [thread.data?.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const send = useMutation({
-    mutationFn: () => client!.send(other!, body.trim()),
-    onSuccess: () => { setBody(''); qc.invalidateQueries({ queryKey: ['thread', other] }); qc.invalidateQueries({ queryKey: ['conversations'] }) },
+    mutationFn: ({ to, text }: { to: string; text: string }) => client!.send(to, text),
+    onSuccess: (_, { to }) => { setDraft(to, ''); qc.invalidateQueries({ queryKey: ['thread', to] }); qc.invalidateQueries({ queryKey: ['conversations'] }) },
     onError: (e) => toast.error(errorMessage(e)),
   })
 
@@ -143,8 +146,8 @@ export default function Messages() {
                 )
               })}
             </div>
-            <form className="flex gap-2 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (body.trim() && !composerOff) send.mutate() }}>
-              <input className="input !rounded-full" value={body} onChange={(e) => setBody(e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
+            <form className="flex gap-2 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (body.trim() && !composerOff) send.mutate({ to: other, text: body.trim() }) }}>
+              <input className="input !rounded-full" value={body} onChange={(e) => setDraft(other, e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
               <button className="btn-primary btn-icon shrink-0 !rounded-full" disabled={!body.trim() || composerOff} aria-label="Gönder">{send.isPending ? <Spinner /> : <Send className="h-4 w-4" />}</button>
             </form>
           </>

@@ -5,6 +5,27 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- Mağaza Yönetimi ekranından yeni mağaza eklenebiliyor. Canlıda demo verisi kapalı olduğu için mağaza açmanın yolu yoktu.
+- Yazılım lisansı ekleme ve düzenleme, cihaza yazılım ekleme ve kaldırma ekranları.
+- Yayınlanmış anket düzenlenebiliyor ve kapatılabiliyor. Yanıt geldiyse sorular, seçenekler ve anonimlik değiştirilemez.
+- Kullanılmayan rol ekrandan silinebiliyor; bir formda geçen rol silinemez.
+
+### Düzeltildi
+
+- 100'den fazla etkinlik varken yeni etkinlik kaydedilip hata gösterilmiyor; yönetim listesi en yeni 100 etkinliği gösteriyor.
+- Tarih alanı boş ya da eksik ciro ve vardiya formu "beklenmeyen hata" yerine nedenini söylüyor.
+- Yazılıp gönderilmemiş mesaj ya da talep yanıtı, başka kişiye veya talebe geçince orada görünmüyor.
+- Bir ekran açılamazsa boş sayfa yerine açıklama ve yenileme düğmesi çıkıyor.
+- Görevler ve talep panosu, kayıtların tamamı gösterilmiyorsa bunu söylüyor. Projelerdeki "Görevler" bağlantısı tüm görevleri açıyor.
+- Talep CSV'si ekrandaki sekme, arama ve tüm süzgeçlerle aynı kayıtları indiriyor.
+
+### Güvenlik
+
+- Kimse kendi başvurusunu onaylayamıyor. İşten ayrılan ya da birim değiştiren onaycının işleri başvuru sahibine devredilirse onay, yöneticiye ya da sistem yöneticisine geçiyor.
+- İç nota eklenen dosyayı talep sahibi göremiyor ve indiremiyor. Önceden eklenmiş dosyalar görünür kalır.
+
 ## [1.5.1] - 2026-12-23
 
 ### Düzeltildi

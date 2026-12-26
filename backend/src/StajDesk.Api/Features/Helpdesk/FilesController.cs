@@ -34,8 +34,7 @@ public class FilesController(FileStorage storage, AppDbContext db, ITicketServic
     {
         var me = Me;
         if (file.UploadedById == me.Id || me.IsAdmin) return true;
-        var ticketIds = await db.TicketAttachments.Where(a => a.FileId == file.Id).Select(a => a.TicketId).ToListAsync(ct);
-        if (ticketIds.Count > 0 && await db.Tickets.Where(t => ticketIds.Contains(t.Id)).AnyAsync(await tickets.VisibilityAsync(me, ct), ct)) return true;
+        if (await tickets.CanReadFileAsync(file.Id, me, ct)) return true;
         var subs = await db.SubmissionFiles.Where(s => s.FileId == file.Id).Select(s => s.Submission).ToListAsync(ct);
         if (subs.Any(s => s.SubmitterId == me.Id || s.AssigneeId == me.Id || s.PendingApproverIds.Contains(me.Id)) || (subs.Count > 0 && me.Has(Permissions.SubmissionsViewAll))) return true;
         if (subs.Count > 0 && await db.SubmissionActions.AnyAsync(a => subs.Select(s => s.Id).Contains(a.SubmissionId) && a.ActorId == me.Id, ct)) return true;

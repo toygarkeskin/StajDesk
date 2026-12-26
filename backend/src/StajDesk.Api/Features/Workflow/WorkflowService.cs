@@ -181,6 +181,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
     {
         var s = await db.FormSubmissions.Include(x => x.FormDefinition).ThenInclude(f => f.OwnerDepartment).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Başvuru");
         if (s.Status != SubmissionStatus.Pending) throw AppException.BadRequest("Bu başvuru onay aşamasında değil.");
+        if (s.SubmitterId == me.Id) throw AppException.Forbidden("Kendi başvurunuz için onay ya da ret veremezsiniz.");
         if (!s.PendingApproverIds.Contains(me.Id)) throw AppException.Forbidden("Bu adımda onay yetkiniz bulunmamaktadır.");
         if (!approve && string.IsNullOrWhiteSpace(req.Comment)) throw AppException.BadRequest("Ret gerekçesi yazmanız gerekmektedir.");
         // Form, başvuru onay beklerken kısaltılmış olabilir: atanmış onaylayıcı yine karar verebilmeli.
@@ -329,7 +330,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
                 a.Actor is null ? null : new UserRef(a.Actor.Id, a.Actor.FullName, a.Actor.Email), a.Comment, a.CreatedAt)).ToList(),
             s.Files.Select(f => new FileDto(f.File.Id, f.File.FileName, f.File.ContentType, f.File.Size, f.File.CreatedAt)).ToList(),
             s.Assignee is null ? null : new UserRef(s.Assignee.Id, s.Assignee.FullName, s.Assignee.Email),
-            s.Status == SubmissionStatus.Pending && s.PendingApproverIds.Contains(me.Id),
+            s.Status == SubmissionStatus.Pending && s.SubmitterId != me.Id && s.PendingApproverIds.Contains(me.Id),
             s.Status == SubmissionStatus.Approved && await CanCompleteAsync(s, me, ct),
             (s.Status == SubmissionStatus.Pending && s.SubmitterId == me.Id) || await CanCancelApprovedAsync(s, me, ct),
             s.CreatedAt, s.UpdatedAt, s.CompletedAt);

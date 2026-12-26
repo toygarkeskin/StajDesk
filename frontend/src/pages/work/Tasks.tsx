@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Avatar, Badge, Drawer, Field, PageHeader, QueryState, Segmented, Spinner, UserPicker } from '@/components/ui'
+import { Avatar, Badge, Drawer, Field, LimitNote, PageHeader, QueryState, Segmented, Spinner, UserPicker } from '@/components/ui'
 import { toneColor } from '@/lib/format'
 import { useConfirm } from '@/components/confirm'
 import { api, errorMessage } from '@/lib/api'
@@ -44,7 +45,8 @@ function TaskDrawer({ task, open, onClose }: { task?: WorkTask | null; open: boo
 
 export default function Tasks() {
   const qc = useQueryClient()
-  const [scope, setScope] = useState<'mine' | 'created' | 'all'>('mine')
+  const [sp] = useSearchParams()
+  const [scope, setScope] = useState<'mine' | 'created' | 'all'>(sp.get('scope') === 'all' ? 'all' : 'mine')
   const q = useQuery({ queryKey: ['tasks', scope], queryFn: () => api.get<Paged<WorkTask>>('/tasks', { scope, pageSize: 200 }) })
   const [edit, setEdit] = useState<WorkTask | null | undefined>(undefined)
   const [dragId, setDragId] = useState<number | null>(null)
@@ -66,6 +68,8 @@ export default function Tasks() {
         actions={<><Segmented value={scope} onChange={setScope} options={[{ value: 'mine', label: 'Bana atanan' }, { value: 'created', label: 'Oluşturduğum' }, { value: 'all', label: 'Tümü' }]} /><button className="btn-primary" onClick={() => setEdit(null)}><Plus className="h-4 w-4" /> Görev</button></>} />
       <QueryState query={q}>
         {(d) => (
+          <>
+          <LimitNote shown={d.items.length} total={d.totalCount} hint="Bitmemiş ve tarihi yakın olanlar öncelikli gösterilir." />
           <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-4">
             {cols.map((c) => {
               const items = d.items.filter((t) => t.status === c)
@@ -91,6 +95,7 @@ export default function Tasks() {
               )
             })}
           </div>
+          </>
         )}
       </QueryState>
       {edit !== undefined && <TaskDrawer task={edit} open onClose={() => setEdit(undefined)} />}

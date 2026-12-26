@@ -50,7 +50,7 @@ export interface TicketDetail extends Omit<TicketListItem, 'commentCount' | 'att
   description: string; requesterTitle?: string | null; requesterPhone?: string | null; department?: DeptRef | null; groupId?: number | null
   asset?: AssetRef | null; appliedRule?: string | null; resolvedAt?: string | null; closedAt?: string | null
   allowedTransitions: TicketStatus[]; canEdit: boolean; canManage: boolean
-  comments: TicketComment[]; history: TicketHistory[]; attachments: FileDto[]
+  comments: TicketComment[]; history: TicketHistory[]; attachments: (FileDto & { isInternal: boolean })[]
 }
 export interface Category { id: number; name: string; description?: string | null; color: string; isActive: boolean; defaultGroupId?: number | null; defaultGroupName?: string | null; ticketCount: number; openTicketCount: number }
 export interface RoutingRule {
@@ -135,7 +135,7 @@ export interface Job { id: number; title: string; department?: DeptRef | null; l
 export interface Achievement { id: number; user: UserRef; userTitle?: string | null; title: string; description?: string | null; kind: AchievementKind; givenBy: UserRef; likes: number; createdAt: string }
 export interface SurveyQuestion { id: string; text: string; type: 'single' | 'multi' | 'text' | 'rating'; options: string[]; required: boolean }
 export interface SurveyListItem { id: number; title: string; description?: string | null; isAnonymous: boolean; isActive: boolean; endsAt?: string | null; questionCount: number; responseCount: number; hasResponded: boolean }
-export interface Survey { id: number; title: string; description?: string | null; isAnonymous: boolean; isActive: boolean; endsAt?: string | null; questions: SurveyQuestion[]; hasResponded: boolean; canManage: boolean }
+export interface Survey { id: number; title: string; description?: string | null; isAnonymous: boolean; isActive: boolean; endsAt?: string | null; questions: SurveyQuestion[]; hasResponded: boolean; canManage: boolean; isPublished: boolean; responseCount: number }
 export interface SurveyResults { surveyId: number; title: string; responseCount: number; questions: { id: string; text: string; type: string; counts: Record<string, number>; average?: number | null; textAnswers: string[] }[] }
 export interface DocumentItem { id: number; title: string; description?: string | null; category: string; file: FileDto; department?: DeptRef | null; uploadedBy: UserRef; downloads: number; createdAt: string }
 export interface Conversation { user: UserRef; jobTitle?: string | null; lastMessage: string; lastAt: string; unread: number; lastFromMe: boolean }

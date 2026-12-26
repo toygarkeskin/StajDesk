@@ -13,6 +13,9 @@ public record UserRef(Guid Id, string FullName, string Email);
 
 public record FileDto(Guid Id, string FileName, string ContentType, long Size, DateTime CreatedAt);
 
+/// <summary>Talep eki. İç dosyayı yalnızca destek personeli görür ve indirebilir.</summary>
+public record TicketFileDto(Guid Id, string FileName, string ContentType, long Size, DateTime CreatedAt, bool IsInternal);
+
 public record TicketListItem(int Id, string Title, TicketStatus Status, TicketPriority Priority, TicketType Type, int CategoryId, string CategoryName, string CategoryColor,
     UserRef Requester, string? DepartmentName, UserRef? Assignee, string? GroupName, DateTime CreatedAt, DateTime UpdatedAt, DateTime DueAt, bool IsOverdue, int CommentCount, int AttachmentCount);
 
@@ -27,7 +30,7 @@ public record TicketDetail(int Id, string Title, string Description, TicketStatu
     int? GroupId, string? GroupName, UserRef? Assignee, AssetRef? Asset, string? AppliedRule,
     DateTime CreatedAt, DateTime UpdatedAt, DateTime DueAt, DateTime? ResolvedAt, DateTime? ClosedAt, bool IsOverdue,
     IReadOnlyList<TicketStatus> AllowedTransitions, bool CanEdit, bool CanManage,
-    IReadOnlyList<TicketComment> Comments, IReadOnlyList<TicketHistoryDto> History, IReadOnlyList<FileDto> Attachments);
+    IReadOnlyList<TicketComment> Comments, IReadOnlyList<TicketHistoryDto> History, IReadOnlyList<TicketFileDto> Attachments);
 
 public record CreateTicketRequest(string Title, string Description, int CategoryId, TicketPriority Priority, TicketType Type, int? AssetId, List<Guid>? AttachmentIds);
 

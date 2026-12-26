@@ -64,8 +64,25 @@ public class AccountHandover(AppDbContext db)
         if (to is not { } target) return;
         foreach (var d in await db.Departments.Where(d => d.Id == old && d.ManagerId == userId).ToListAsync(ct)) d.ManagerId = target;
         foreach (var u in await db.Users.Where(u => u.ManagerId == userId && u.IsActive && u.DepartmentId == old).ToListAsync(ct)) u.ManagerId = u.Id == target ? user.ManagerId : target;
-        foreach (var s in await db.FormSubmissions.Where(s => s.Status == SubmissionStatus.Pending && s.PendingApproverIds.Contains(userId)).ToListAsync(ct))
-            s.PendingApproverIds = s.PendingApproverIds.Where(x => x != userId).Append(target).Distinct().ToList();
+        await ReassignApprovalsAsync(userId, target, user.ManagerId, ct);
+    }
+
+    /// <summary>
+    /// Bekleyen onayları devralana geçirir. Kimse kendi başvurusunu onaylayamaz: devralan başvurunun sahibiyse ve başka onaycı
+    /// kalmıyorsa onay, işi devreden kişinin yöneticisine, o da uygun değilse sistem yöneticilerine düşer.
+    /// </summary>
+    private async Task ReassignApprovalsAsync(Guid from, Guid to, Guid? fromManager, CancellationToken ct)
+    {
+        foreach (var s in await db.FormSubmissions.Where(s => s.Status == SubmissionStatus.Pending && s.PendingApproverIds.Contains(from)).ToListAsync(ct))
+        {
+            var next = s.PendingApproverIds.Append(to).Where(x => x != from && x != s.SubmitterId).Distinct().ToList();
+            if (next.Count == 0 && fromManager is { } m && m != s.SubmitterId && await db.Users.AnyAsync(u => u.Id == m && u.IsActive, ct)) next = [m];
+            if (next.Count == 0)
+                next = await db.Users.Where(u => u.IsActive && u.Id != from && u.Id != s.SubmitterId && u.Roles.Any(r => r.Role.Code == RoleCodes.Admin)).Select(u => u.Id).ToListAsync(ct);
+            if (next.Count == 0) throw AppException.BadRequest($"{s.Number} numaralı başvurunun sahibi kendi başvurusunu onaylayamaz. Lütfen devralan olarak başka bir kişi seçiniz.");
+            // Listeyi yeniden atamak EF'in değişikliği algılaması için gereklidir.
+            s.PendingApproverIds = next;
+        }
     }
 
     /// <summary>Değişiklikleri izlenen bağlama yazar; <c>SaveChanges</c> çağıran tarafın işidir (tek işlem).</summary>
@@ -81,14 +98,10 @@ public class AccountHandover(AppDbContext db)
         }
         foreach (var t in await db.Tasks.Where(t => t.AssigneeId == from && t.Status != WorkTaskStatus.Done).ToListAsync(ct)) t.AssigneeId = to;
         foreach (var p in await db.Projects.Where(p => p.OwnerId == from).ToListAsync(ct)) p.OwnerId = to;
-        foreach (var s in await db.FormSubmissions.Where(s => s.Status == SubmissionStatus.Pending && s.PendingApproverIds.Contains(from)).ToListAsync(ct))
-        {
-            // Listeyi yeniden atamak EF'in değişikliği algılaması için gereklidir; devralan zaten onaycıysa tekrar eklenmez.
-            s.PendingApproverIds = s.PendingApproverIds.Where(x => x != from).Append(to).Distinct().ToList();
-        }
         foreach (var s in await db.FormSubmissions.Where(s => s.AssigneeId == from && (s.Status == SubmissionStatus.Pending || s.Status == SubmissionStatus.Approved)).ToListAsync(ct)) s.AssigneeId = to;
         // Devralan kişi ayrılanın doğrudan raporuysa kendi yöneticisi olamaz: ayrılanın yöneticisine bağlanır.
         var leaverManager = await db.Users.Where(u => u.Id == from).Select(u => u.ManagerId).FirstAsync(ct);
+        await ReassignApprovalsAsync(from, to, leaverManager, ct);
         foreach (var u in await db.Users.Where(u => u.ManagerId == from && u.IsActive).ToListAsync(ct)) u.ManagerId = u.Id == to ? leaverManager : to;
         foreach (var d in await db.Departments.Where(d => d.ManagerId == from).ToListAsync(ct)) d.ManagerId = to;
         foreach (var s in await db.Stores.Where(s => s.ManagerId == from).ToListAsync(ct)) s.ManagerId = to;

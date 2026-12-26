@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { AlarmClock, Columns3, Download, MessageSquare, Paperclip, Plus, Rows3, SlidersHorizontal, X } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Avatar, Badge, ColorDot, EmptyState, PageHeader, Pagination, QueryState, SearchInput, Segmented, Tabs } from '@/components/ui'
+import { Avatar, Badge, ColorDot, EmptyState, PageHeader, LimitNote, Pagination, QueryState, SearchInput, Segmented, Tabs } from '@/components/ui'
 import { toneColor } from '@/lib/format'
-import { api } from '@/lib/api'
+import { toast } from 'sonner'
+import { api, errorMessage } from '@/lib/api'
 import { fmt, priorityMeta, statusMeta } from '@/lib/format'
 import { useCategories, useDepartments, useGroups } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
@@ -47,7 +48,9 @@ export default function Tickets() {
     for (const k of ['q', 'status', 'priority', 'categoryId', 'groupId', 'departmentId', 'page']) n.delete(k)
     setSp(n, { replace: true })
   }
-  const exportCsv = () => api.download(`/reports/tickets/export?${new URLSearchParams(Object.entries({ categoryId: params.categoryId, departmentId: params.departmentId, status: params.status }).filter(([, v]) => v) as [string, string][])}`, 'talepler.csv')
+  // Ekrandaki sekme, süzgeç, arama ve sıralamanın aynısı; yalnızca sayfalama yok
+  const { page: _page, pageSize: _pageSize, ...filters } = params
+  const exportCsv = () => api.download(`/tickets/export?${new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][])}`, 'talepler.csv').catch((e) => toast.error(errorMessage(e)))
 
   return (
     <div>
@@ -103,7 +106,7 @@ export default function Tickets() {
         <QueryState query={q} empty={(d) => d.items.length === 0 && (
           <div className="card"><EmptyState title="Talep bulunamadı" description="Filtreleri değiştirmeyi deneyin veya yeni bir talep oluşturun." action={<Link to="/tickets/new" className="btn-primary">Yeni talep</Link>} /></div>
         )}>
-          {(d) => view === 'board' ? <Board items={d.items} onOpen={(id) => nav(`/tickets/${id}`)} /> : (
+          {(d) => view === 'board' ? <><LimitNote shown={d.items.length} total={d.totalCount} hint="Diğerlerini görmek için süzgeç kullanın ya da liste görünümüne geçin." /><Board items={d.items} onOpen={(id) => nav(`/tickets/${id}`)} /></> : (
             <div>
               <ul className="stagger space-y-2.5">
                 {d.items.map((t) => (
