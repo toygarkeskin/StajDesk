@@ -16,6 +16,11 @@ public class TicketsController(ITicketService tickets) : ApiController
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] TicketQuery q, CancellationToken ct) => Ok(await tickets.ListAsync(q, Me, ct));
 
+    /// <summary>Listenin CSV hâli: aynı sekme, süzgeç ve arama; sayfalama uygulanmaz.</summary>
+    [HasPermission(Permissions.ReportsView, Permissions.ReportsViewDepartment, Permissions.TicketsViewAll), HttpGet("export")]
+    public async Task<IActionResult> Export([FromQuery] TicketQuery q, CancellationToken ct) =>
+        File(await tickets.ExportAsync(q, Me, ct), "text/csv; charset=utf-8", $"talepler-{BusinessTime.ToLocal(DateTime.UtcNow):yyyyMMdd-HHmm}.csv");
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id, CancellationToken ct) => Ok(await tickets.GetAsync(id, Me, ct));
 
@@ -38,12 +43,12 @@ public class TicketsController(ITicketService tickets) : ApiController
     [HttpPost("{id:int}/comments")]
     public async Task<IActionResult> Comment(int id, AddCommentRequest req, CancellationToken ct) => Created(await tickets.AddCommentAsync(id, req, Me, ct), "Yanıtınız eklendi.");
 
-    /// <summary>Talebe dosya ekler (önce /api/files ile yüklenen dosya kimlikleri).</summary>
+    /// <summary>Talebe dosya ekler (önce /api/files ile yüklenen dosya kimlikleri). <c>?isInternal=true</c>: yalnızca destek personeli görür.</summary>
     [HttpPost("{id:int}/attachments")]
-    public async Task<IActionResult> Attach(int id, [FromBody] List<Guid> fileIds, [FromServices] AppDbContext db, CancellationToken ct)
+    public async Task<IActionResult> Attach(int id, [FromBody] List<Guid> fileIds, [FromServices] AppDbContext db, CancellationToken ct, [FromQuery] bool isInternal = false)
     {
         var owned = await db.Files.Where(f => fileIds.Contains(f.Id) && f.UploadedById == Me.Id).Select(f => f.Id).ToListAsync(ct);
-        return Ok(await tickets.AttachAsync(id, owned, Me, ct), "Dosya eklendi.");
+        return Ok(await tickets.AttachAsync(id, owned, Me, ct, isInternal), "Dosya eklendi.");
     }
 
     [HasPermission(Permissions.TicketsDelete), HttpDelete("{id:int}")]

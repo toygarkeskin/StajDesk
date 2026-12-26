@@ -34,7 +34,8 @@ public record GiveKudosRequest(Guid UserId, string Title, string? Description, A
 
 public record SurveyListItem(int Id, string Title, string? Description, bool IsAnonymous, bool IsActive, DateTime? EndsAt, int QuestionCount, int ResponseCount, bool HasResponded);
 
-public record SurveyDto(int Id, string Title, string? Description, bool IsAnonymous, bool IsActive, DateTime? EndsAt, IReadOnlyList<SurveyQuestion> Questions, bool HasResponded, bool CanManage);
+public record SurveyDto(int Id, string Title, string? Description, bool IsAnonymous, bool IsActive, DateTime? EndsAt, IReadOnlyList<SurveyQuestion> Questions, bool HasResponded, bool CanManage,
+    bool IsPublished, int ResponseCount);
 
 public record SaveSurveyRequest(string Title, string? Description, bool IsAnonymous, bool IsActive, DateTime? EndsAt, List<SurveyQuestion> Questions);
 
@@ -66,7 +67,7 @@ public record MoveTaskRequest(WorkTaskStatus Status);
 
 public record StoreDto(int Id, string Code, string Name, string? City, DeptRef? Department, UserRef? Manager, string? Phone, string? Address, StoreStatus Status, decimal? AreaSqm, int StaffCount);
 
-public record SaveStoreRequest(string Code, string Name, string? City, Guid? ManagerId, string? Phone, string? Address, StoreStatus Status, decimal? AreaSqm);
+public record SaveStoreRequest(string Code, string Name, string? City, Guid? ManagerId, string? Phone, string? Address, StoreStatus Status, decimal? AreaSqm, int? DepartmentId = null);
 
 public record OnCallDto(int Id, UserRef User, string? Phone, string? JobTitle, string Team, DateTime StartsAt, DateTime EndsAt, string? Note, bool IsCurrent);
 

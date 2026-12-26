@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Guard, Logo, PortalLayout } from './components/layout'
 import { Spinner } from './components/ui'
 import { refreshSession } from './lib/api'
@@ -83,6 +84,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+/** Aynı sayfada başka kayda geçilince (ör. Ctrl+K ile talepten talebe) ekran sıfırdan kurulur; yazılmış metin yeni kayda taşınmaz. */
+function PerRecord({ children }: { children: ReactNode }) {
+  const { id, key } = useParams()
+  return <Fragment key={id ?? key}>{children}</Fragment>
+}
+
 const g = (perms: string[], el: ReactNode) => <Guard perms={perms}>{el}</Guard>
 
 export default function App() {
@@ -94,6 +101,7 @@ export default function App() {
   }, [done])
 
   return (
+    <ErrorBoundary>
     <Suspense fallback={<FullScreenLoader />}>
       <ScrollToTop />
       <Routes>
@@ -102,11 +110,12 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/set-password" element={<SetPassword />} />
         <Route element={<RequireAuth><PortalLayout /></RequireAuth>}>
-          <Route index element={<Suspense fallback={<PageLoader />}><Dashboard /></Suspense>} />
-          <Route path="*" element={<Suspense fallback={<PageLoader />}><PortalRoutes /></Suspense>} />
+          <Route index element={<ErrorBoundary><Suspense fallback={<PageLoader />}><Dashboard /></Suspense></ErrorBoundary>} />
+          <Route path="*" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><PortalRoutes /></Suspense></ErrorBoundary>} />
         </Route>
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   )
 }
 
@@ -115,17 +124,17 @@ function PortalRoutes() {
       <Routes>
         <Route path="tickets" element={<Tickets />} />
         <Route path="tickets/new" element={<NewTicket />} />
-        <Route path="tickets/:id" element={<TicketDetail />} />
+        <Route path="tickets/:id" element={<PerRecord><TicketDetail /></PerRecord>} />
         <Route path="apps" element={<Apps />} />
         <Route path="apps/limits" element={<Limits />} />
-        <Route path="apps/:key" element={<FormApp />} />
+        <Route path="apps/:key" element={<PerRecord><FormApp /></PerRecord>} />
         <Route path="requests" element={<Submissions mode="requests" />} />
         <Route path="approvals" element={<Submissions mode="approvals" />} />
-        <Route path="submissions/:id" element={<SubmissionDetail />} />
+        <Route path="submissions/:id" element={<PerRecord><SubmissionDetail /></PerRecord>} />
         <Route path="inventory" element={<Inventory />} />
-        <Route path="inventory/:id" element={<AssetDetail />} />
+        <Route path="inventory/:id" element={<PerRecord><AssetDetail /></PerRecord>} />
         <Route path="kb" element={<Knowledge />} />
-        <Route path="kb/:id" element={<ArticlePage />} />
+        <Route path="kb/:id" element={<PerRecord><ArticlePage /></PerRecord>} />
         <Route path="directory" element={<Directory />} />
         <Route path="profile" element={<Profile />} />
         <Route path="releases" element={<Releases />} />
@@ -133,7 +142,7 @@ function PortalRoutes() {
         <Route path="events" element={<Events />} />
         <Route path="achievements" element={<Achievements />} />
         <Route path="surveys" element={<Surveys />} />
-        <Route path="surveys/:id" element={<SurveyPage />} />
+        <Route path="surveys/:id" element={<PerRecord><SurveyPage /></PerRecord>} />
         <Route path="documents" element={<Documents />} />
         <Route path="messages" element={<Messages />} />
         <Route path="jobs" element={<Jobs />} />

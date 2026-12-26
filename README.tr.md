@@ -28,8 +28,8 @@ Destek talepleri · envanter · çok adımlı onay akışları · 43 departman u
 </p>
 
 > **Proje durumu: çalışan bir demo.** Talep, onay, envanter ve kurum içi iletişim uçtan uca çalışır ve
-> testlidir. **Gerçek kullanıcılara henüz hazır değildir:** boş canlı veritabanı da demo hesaplarıyla dolar ve
-> yedekten geri yükleme denenmemiştir. Ayrıntı [Bugün ne çalışıyor](#bugün-ne-çalışıyor) tablosunda ve
+> testlidir. **Gerçek kullanıcılara henüz hazır değildir:** yedekten geri
+> yükleme denenmemiştir. Ayrıntı [Bugün ne çalışıyor](#bugün-ne-çalışıyor) tablosunda ve
 > [yol haritasında](docs/roadmap.md).
 
 ## StajDesk nedir?
@@ -260,8 +260,8 @@ aynı klasördedir.
 ## Testler
 
 ```bash
-cd backend && dotnet test        # 227 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
-cd frontend && npm test          # 114 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
+cd backend && dotnet test        # 308 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
+cd frontend && npm test          # 138 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
 cd frontend && npm run e2e       # 47 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
 ```
 
