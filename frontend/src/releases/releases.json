@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "1.5.2",
+      "date": "2026-12-27",
+      "features": [
+        "Mağaza Yönetimi ekranından yeni mağaza eklenebiliyor.",
+        "Yazılım lisansları ekrandan eklenip düzenlenebiliyor; cihaza yazılım eklenip kaldırılabiliyor.",
+        "Yayınlanmış anket düzenlenebiliyor ve kapatılabiliyor. Kullanılmayan rol silinebiliyor."
+      ],
+      "improvements": [
+        "Talep CSV'si ekrandaki sekme, arama ve süzgeçlerle aynı kayıtları indiriyor.",
+        "Görevler ve talep panosu, kayıtların tamamı gösterilmiyorsa bunu söylüyor.",
+        "Bir ekran açılamazsa boş sayfa yerine açıklama ve yenileme düğmesi çıkıyor."
+      ],
+      "fixes": [
+        "Gönderilmemiş mesaj ya da yanıt, başka kişiye veya talebe geçince orada görünmüyor.",
+        "Ciro ve vardiya formunda tarih eksikse nedeni açıkça yazıyor.",
+        "Çok sayıda etkinlik varken yeni etkinlik kaydı hata göstermiyor.",
+        "Kimse kendi başvurusunu onaylayamıyor; iç nota eklenen dosyayı talep sahibi görmüyor."
+      ]
+    },
+    {
       "version": "1.5.1",
       "date": "2026-12-23",
       "features": [],
