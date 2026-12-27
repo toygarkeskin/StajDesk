@@ -5,6 +5,13 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- İzin bakiyesi düzenlenirken boş bırakılan kutu 0 olarak kaydedilmiyor; kutu dolana kadar kaydetme kapalı.
+- Denetim kayıtlarındaki işlem süzgecinde eksik olan işlem türleri (geçiş anahtarı, şifreleme cihazı, birim değişikliği, erişim kapatma, hesap devri) var.
+- Denetim kayıtlarında bitiş tarihi seçilince o günün kayıtları da listeleniyor; günler Türkiye saatine göre hesaplanıyor.
+- Rehberde bir kişiye giden bağlantı, kişi ilk 200 çalışan arasında değilse de açılıyor; kişi bulunamazsa nedeni yazıyor.
+
 ## [1.5.2] - 2026-12-27
 
 ### Eklendi

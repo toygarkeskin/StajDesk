@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -7,9 +10,12 @@ import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { LimitNote } from '@/components/ui'
 import type { License, Survey } from '@/lib/types'
 import { useAuth } from '@/store/auth'
+import Audit from './admin/Audit'
+import LeaveAdmin from './admin/LeaveAdmin'
 import Messages from './comms/Messages'
 import { SurveyBuilder } from './comms/Surveys'
 import { LicenseDrawer } from './inventory/LicenseDrawer'
+import Directory from './people/Directory'
 import Tickets from './tickets/Tickets'
 import Stores from './work/Stores'
 
@@ -120,5 +126,49 @@ describe('Anket düzenleme', () => {
     fireEvent.click(screen.getAllByRole('switch')[1])
     fireEvent.click(screen.getByRole('button', { name: /Kaydet/ }))
     await waitFor(() => expect(m.put).toHaveBeenCalledWith('/surveys/5', expect.objectContaining({ isActive: false, isAnonymous: true })))
+  })
+})
+
+describe('İzin bakiyesi', () => {
+  it('boş ya da eksi kutuyla kaydetmez, bilerek yazılan 0 kaydedilir', async () => {
+    m.get.mockResolvedValue([{ userId: 'u1', fullName: 'Ayşe Kaya', department: 'İK', year: 2026, entitled: 14, carriedOver: 3, used: 0, pending: 0, remaining: 17 }])
+    show(<LeaveAdmin />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Düzenle' }))
+    const save = screen.getByRole('button', { name: /Kaydet/ })
+    const carried = screen.getByLabelText('Ayşe Kaya devreden')
+    for (const bad of ['', '-1']) {
+      fireEvent.change(carried, { target: { value: bad } })
+      expect(save).toBeDisabled()
+    }
+    fireEvent.change(carried, { target: { value: '0' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(m.put).toHaveBeenCalledWith('/leave/balances/u1', { entitled: 14, carriedOver: 0 }))
+  })
+})
+
+describe('Denetim süzgeci', () => {
+  it('sunucunun yazdığı her işlem türünü sunar', () => {
+    const src = resolve(process.cwd(), '../backend/src')
+    const code = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.cs') && !/[\\/](bin|obj|Migrations)[\\/]/.test(f)).map((f) => readFileSync(resolve(src, f), 'utf8')).join('\n')
+    const written = [...code.matchAll(/\bAction = "(\w+)"/g)].map((x) => x[1])
+    expect(written).toContain('AccountHandover')
+    show(<Audit />)
+    const options = [...screen.getByLabelText<HTMLSelectElement>('İşlem').options].map((o) => o.value)
+    expect(options).toEqual(expect.arrayContaining(['Create', 'Update', 'Delete', ...written]))
+  })
+})
+
+describe('Rehber bağlantısı', () => {
+  const person = { id: 'u900', fullName: 'Zeynep Uzak', email: 'z@example.com' }
+  it('listede olmayan kişiyi tek kişilik istekle açar', async () => {
+    m.get.mockImplementation(async (url: string) => (url === '/directory' ? paged : url === '/directory/u900' ? person : []))
+    show(<Directory />, '/?u=u900')
+    expect((await screen.findAllByText('Zeynep Uzak')).length).toBeGreaterThan(0)
+  })
+  it('kişi yoksa nedenini söyler', async () => {
+    m.get.mockImplementation(async (url: string) => { if (url === '/directory/yok') throw new Error('Çalışan bulunamadı.'); return url === '/directory' ? paged : [] })
+    show(<Directory />, '/?u=yok')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Çalışan bulunamadı.')
   })
 })

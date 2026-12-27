@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using StajDesk.Api.Common;
@@ -263,5 +264,29 @@ public class ThirdReviewTests
         await w.Db.SaveChangesAsync();
         await svc.DeleteRoleAsync(role.Id, default);
         Assert.False(await w.Db.Roles.AnyAsync(r => r.Code == "BOLGE"));
+    }
+
+    // ---------------- Denetim kayıtları ----------------
+    [Fact]
+    public async Task Audit_date_filter_covers_whole_days_in_turkish_time()
+    {
+        // Türkiye'de 27 Aralık, UTC olarak 26 Aralık 21:00 ile 27 Aralık 21:00 arasıdır
+        void Add(string id, DateTime at) => w.Db.AuditLogs.Add(new AuditLog { Action = "Login", EntityType = "Gün", EntityId = id, CreatedAt = at });
+        Add("önceki gün", new DateTime(2026, 12, 26, 20, 59, 59, DateTimeKind.Utc));
+        Add("ilk an", new DateTime(2026, 12, 26, 21, 0, 0, DateTimeKind.Utc));
+        Add("son an", new DateTime(2026, 12, 27, 20, 59, 59, DateTimeKind.Utc));
+        Add("ertesi gün", new DateTime(2026, 12, 27, 21, 0, 0, DateTimeKind.Utc));
+        await w.Db.SaveChangesAsync();
+
+        async Task<List<string?>> ListAsync(DateOnly? from, DateOnly? to)
+        {
+            var result = Assert.IsType<OkObjectResult>(await new AuditController(w.Db).List(new AuditQuery { EntityType = "Gün", From = from, To = to }, default));
+            return Assert.IsType<ApiResponse<PagedResult<AuditLogDto>>>(result.Value).Data!.Items.Select(a => a.EntityId).Order().ToList();
+        }
+        var day = new DateOnly(2026, 12, 27);
+
+        Assert.Equal(["ilk an", "son an"], await ListAsync(day, day));
+        Assert.Equal(3, (await ListAsync(null, day)).Count);
+        Assert.Equal(4, (await ListAsync(null, DateOnly.MaxValue)).Count);
     }
 }
