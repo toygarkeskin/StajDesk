@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.5.3] - 2026-12-27
+
 ### Düzeltildi
 
 - İzin bakiyesi düzenlenirken boş bırakılan kutu 0 olarak kaydedilmiyor; kutu dolana kadar kaydetme kapalı.
@@ -319,7 +321,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.2...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.4.1...v1.5.0

@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "1.5.3",
+      "date": "2026-12-27",
+      "features": [],
+      "improvements": [
+        "Denetim kayıtlarındaki işlem süzgecine eksik işlem türleri eklendi."
+      ],
+      "fixes": [
+        "İzin bakiyesinde boş bırakılan kutu 0 olarak kaydedilmiyor.",
+        "Denetim kayıtlarında seçilen bitiş gününün kayıtları da listeleniyor.",
+        "Rehberde bir kişiye giden bağlantı, kişi listenin sonlarında olsa da açılıyor."
+      ]
+    },
+    {
       "version": "1.5.2",
       "date": "2026-12-27",
       "features": [
