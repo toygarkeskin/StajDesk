@@ -19,10 +19,13 @@ namespace StajDesk.Api.Features;
 [Route("api/public")]
 [AllowAnonymous]
 [EnableRateLimiting("public")]
-public class PublicController(PublicSiteService site) : ApiController
+public class PublicController(PublicSiteService site, SeasonalThemeService theme) : ApiController
 {
     /// <summary>Genel tanıtım sitesi: aktif bannerlar, haberler, açık pozisyonlar ve şirket istatistikleri.</summary>
     [HttpGet("home")] public async Task<IActionResult> Home(CancellationToken ct) => Ok(await site.HomeAsync(ct));
+
+    /// <summary>Yayındaki dönemsel görünüm. Tüm açık ekranlar düzenli sorar; tanıtım sitesinin sınırını tüketmesin diye kendi sınırı vardır.</summary>
+    [HttpGet("theme"), EnableRateLimiting("theme")] public async Task<IActionResult> Theme(CancellationToken ct) => Ok(await theme.PublicAsync(ct));
 
     /// <summary>Gerçek kaynaklı piyasa verisi (TCMB, gold-api.com). Kaynağa ulaşılamazsa değer uydurulmaz, hata listelenir.</summary>
     [HttpGet("market")] public async Task<IActionResult> Market(CancellationToken ct) => Ok(await site.MarketAsync(ct));

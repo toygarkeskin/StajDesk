@@ -129,6 +129,7 @@ export interface AppEntry { key: string; name: string; module: string; icon: str
 
 // ---------- İletişim ----------
 export interface Announcement { id: number; title: string; summary: string; body: string; kind: AnnouncementKind; isPublic: boolean; isPinned: boolean; publishAt: string; expiresAt?: string | null; department?: DeptRef | null; author: UserRef }
+export interface SeasonalTheme { isActive: boolean; endsAt?: string | null; isLive: boolean }
 export interface Banner { id: number; title: string; subtitle?: string | null; imageUrl?: string | null; theme: string; linkUrl?: string | null; linkText?: string | null; sortOrder: number; startsAt?: string | null; endsAt?: string | null; isActive: boolean; isLive: boolean }
 export interface CompanyEvent { id: number; title: string; description?: string | null; location?: string | null; category: string; startsAt: string; endsAt?: string | null; isPublic: boolean; attendeeCount: number; isAttending: boolean; createdBy: UserRef }
 export interface Job { id: number; title: string; department?: DeptRef | null; location?: string | null; employmentType: EmploymentType; description: string; requirements?: string | null; isPublic: boolean; isActive: boolean; closesAt?: string | null; createdAt: string }

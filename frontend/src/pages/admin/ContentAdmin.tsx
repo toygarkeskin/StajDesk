@@ -12,8 +12,9 @@ import { useDepartments } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
 import type { Announcement, AnnouncementKind, Banner, CompanyEvent, EmploymentType, Job } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { SeasonalPanel } from './SeasonalPanel'
 
-type Tab = 'banners' | 'announcements' | 'events' | 'jobs'
+type Tab = 'banners' | 'announcements' | 'events' | 'jobs' | 'theme'
 const themes = { crimson: 'from-brand-700 to-rose-500', midnight: 'from-ink-950 to-indigo-900', sunset: 'from-orange-600 to-fuchsia-700', ocean: 'from-sky-700 to-teal-600' } as Record<string, string>
 const iso = (v: string) => (v ? new Date(v).toISOString() : null)
 
@@ -126,8 +127,9 @@ export default function ContentAdmin() {
 
   return (
     <div>
-      <PageHeader eyebrow="Yayın masası" title="İçerik & Banner Yönetimi" description="Genel site bannerları, duyurular, etkinlikler ve iş ilanları." actions={<button className="btn-primary" onClick={() => setEdit({ kind: tab, item: null })}><Plus className="h-4 w-4" /> Yeni</button>} />
-      <Tabs className="mb-4" value={tab} onChange={(t) => setSp({ tab: t })} tabs={[{ value: 'banners', label: 'Bannerlar' }, { value: 'announcements', label: 'Duyuru & Haber' }, { value: 'events', label: 'Etkinlikler' }, { value: 'jobs', label: 'İş ilanları' }]} />
+      <PageHeader eyebrow="Yayın masası" title="İçerik & Banner Yönetimi" description="Genel site bannerları, duyurular, etkinlikler, iş ilanları ve yılbaşı görünümü." actions={tab !== 'theme' && <button className="btn-primary" onClick={() => setEdit({ kind: tab, item: null })}><Plus className="h-4 w-4" /> Yeni</button>} />
+      <Tabs className="mb-4" value={tab} onChange={(t) => setSp({ tab: t })} tabs={[{ value: 'banners', label: 'Bannerlar' }, { value: 'announcements', label: 'Duyuru & Haber' }, { value: 'events', label: 'Etkinlikler' }, { value: 'jobs', label: 'İş ilanları' }, { value: 'theme', label: 'Yılbaşı görünümü' }]} />
+      {tab === 'theme' && <SeasonalPanel />}
       {tab === 'banners' && (
         <QueryState query={banners} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Banner yok" /></div>}>
           {(list) => (

@@ -1,6 +1,7 @@
 import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { SeasonalEffects } from './components/SeasonalEffects'
 import { Guard, Logo, PortalLayout } from './components/layout'
 import { Spinner } from './components/ui'
 import { refreshSession } from './lib/api'
@@ -104,6 +105,7 @@ export default function App() {
     <ErrorBoundary>
     <Suspense fallback={<FullScreenLoader />}>
       <ScrollToTop />
+      <SeasonalEffects />
       <Routes>
         <Route path="/welcome" element={<Landing />} />
         <Route path="/login" element={<Login />} />

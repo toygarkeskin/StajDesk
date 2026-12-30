@@ -21,6 +21,7 @@ public static class CacheKeys
     public const string Groups = "stajdesk:lookup:groups";
     public const string Forms = "stajdesk:lookup:forms";
     public const string PublicHome = "stajdesk:public:home";
+    public const string PublicTheme = "stajdesk:public:theme";
     public const string Market = "stajdesk:public:market";
     public const string Weather = "stajdesk:public:weather";
     public const string StatsPrefix = "stajdesk:stats:";

@@ -38,7 +38,7 @@ export function BrandMark({ className }: { className?: string }) {
 export function Logo({ compact, light }: { compact?: boolean; light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <BrandMark />
+      <span className="brand-mark"><BrandMark /></span>
       {!compact && (
         <span className="leading-none">
           <span className={cn('block font-display text-[19px] font-bold tracking-tight', light ? 'text-white' : 'text-fg')}>Staj<span className={light ? 'text-[#898bff]' : 'text-primary'}>Desk</span></span>
@@ -240,7 +240,7 @@ function Sidebar() {
   return (
     <>
       <aside aria-label="Kenar çubuğu" className={cn('fixed top-[var(--banner-h,0px)] bottom-0 left-0 z-30 hidden py-2 pl-2 transition-[width] duration-300 ease-out lg:block', desktopCollapsed ? 'w-[72px]' : 'w-64')}>
-        <div className="h-full overflow-hidden rounded-[24px] bg-dock text-dock-fg shadow-[0_18px_40px_-24px_rgb(8_14_28/0.7)] dark:border dark:border-line">{renderNav(desktopCollapsed)}</div>
+        <div className="snow-cap h-full overflow-hidden rounded-[24px] bg-dock text-dock-fg shadow-[0_18px_40px_-24px_rgb(8_14_28/0.7)] dark:border dark:border-line">{renderNav(desktopCollapsed)}</div>
         {desktopCollapsed && tip && (
           <div id="nav-tip" role="tooltip" style={{ top: tip.top }}
             className="pointer-events-none fixed left-[80px] z-50 -translate-y-1/2 animate-fade rounded-xl bg-fg px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-canvas shadow-pop">

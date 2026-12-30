@@ -31,12 +31,12 @@ Durum kodları: `200/201/204` başarı · `400` doğrulama · `401` oturum yok/s
 | Başvurular | `GET /api/submissions?scope=mine|approvals|assigned|history|all` · `GET /api/submissions/{id}` · `POST …/approve` · `/reject` · `/complete` · `/cancel` · `/comments` | onaylayıcı / başvuran / sorumlu |
 | Ciro / Vardiya | `GET /api/revenue/summary?days=30` · `GET /api/shifts?from=&to=` | ciro: rapor yetkisi / sorumlu birim → şirket geneli, diğerleri yalnızca kendi bildirimleri · vardiya: kendi departmanı, `leave.manage` tümü |
 | İzin ve limit | `GET /api/leave/balance` · `GET /api/leave/calendar` · `GET/PUT /api/leave/balances` · `GET/PUT /api/limits` | `leave.manage`, `limits.manage` |
-| İletişim | `/api/announcements` · `/api/banners` (+`PUT /order`) · `/api/events` (+`/attend`) · `/api/jobs` · `/api/achievements` (+`/like`) · `/api/surveys` (+`/responses`, `/results`) · `/api/documents` · `/api/messages` | yazma `content.manage`, `surveys.manage`, `documents.manage` |
+| İletişim | `/api/announcements` · `/api/banners` (+`PUT /order`) · `GET/PUT /api/seasonal-theme` (yılbaşı görünümü) · `/api/events` (+`/attend`) · `/api/jobs` · `/api/achievements` (+`/like`) · `/api/surveys` (+`/responses`, `/results`) · `/api/documents` · `/api/messages` | yazma `content.manage`, `surveys.manage`, `documents.manage` |
 | Operasyon | `/api/projects` · `/api/tasks` (+`PATCH /status`) · `GET/POST/PUT /api/stores` · `/api/on-call` | `projects.manage`, `stores.manage`, `oncall.manage` |
 | Gerçek zamanlı | SignalR hub `/hubs/notifications` (sunucu → istemci olayı: `notification`). WebSocket başlık taşıyamadığı için token yalnızca bu yolda `access_token` sorgu parametresiyle kabul edilir. | oturum (yalnızca kendi) |
 | Bildirimler | `GET /api/notifications` · `GET /api/notifications/unread-count` · `POST /api/notifications/{id}/read` · `POST /api/notifications/read-all` | oturum (yalnızca kendi) |
 | Panel / rapor | `GET /api/dashboard` · `GET /api/reports/tickets` (+`/export` CSV) · `/workflows` · `/inventory` · `/people` · `GET /api/apps` | rapor kapsamı yetkiye göre |
-| Genel site | `GET /api/public/home` · `GET /api/public/market` · `GET /api/public/weather?city=` | anonim, IP başına 120 istek/dk |
+| Genel site | `GET /api/public/home` · `GET /api/public/market` · `GET /api/public/weather?city=` · `GET /api/public/theme` | anonim, IP başına 120 istek/dk (`theme`: 1200) |
 | Sistem | `GET /api/system/health` · `GET/DELETE /api/system/cache` · `GET /api/audit-logs` · `GET /health/live` · `GET /health/ready` · `GET /api/health` | `system.manage`, `audit.view` |
 
 Postman koleksiyonu: [`docs/api/StajDesk.postman_collection.json`](StajDesk.postman_collection.json) — `Login` isteği token'ı koleksiyon değişkenine otomatik yazar.

@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { fmt, priorityMeta, statusMeta, taskStatusMeta } from '@/lib/format'
 import { CountUp } from '@/components/CountUp'
 import type { Dashboard as D } from '@/lib/types'
+import { newYearOf, useNewYear } from '@/lib/seasonal'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/store/auth'
 
@@ -36,6 +37,7 @@ function Ring({ value, total, children }: { value: number; total: number; childr
 export default function Dashboard() {
   const user = useAuth((s) => s.user)!
   const nav = useNavigate()
+  const newYear = useNewYear()
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<D>('/dashboard'), refetchInterval: 60_000 })
 
   if (q.isLoading)
@@ -70,6 +72,7 @@ export default function Dashboard() {
               <Avatar name={d.profile.fullName} size={52} className="!ring-white/20" />
               <p className="text-sm muted">{greeting()},<span className="block text-xs">{d.profile.jobTitle} · {d.profile.department}{d.profile.manager && <> · Yönetici: {d.profile.manager}</>}</span></p>
             </div>
+            {newYear && <p className="mt-5 -mb-2 font-display text-sm font-semibold text-amber">Mutlu yıllar! {newYearOf()} sağlık ve huzur getirsin.</p>}
             <h1 className="mt-5 text-[34px] leading-[1.04] font-bold break-words sm:text-5xl">{user.firstName} {user.lastName}</h1>
             <div className="stagger mt-6 flex flex-wrap gap-2">
               {quick.map((a) => (

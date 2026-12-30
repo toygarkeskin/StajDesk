@@ -20,6 +20,14 @@ public record SaveBannerRequest(string Title, string? Subtitle, string? ImageUrl
 
 public record ReorderRequest(List<int> Ids);
 
+/// <summary>Yılbaşı görünümü ayarı. EndsAt boşsa elle kapatılana kadar sürer.</summary>
+public record SeasonalThemeDto(bool IsActive, DateTime? EndsAt, bool IsLive);
+
+public record SaveSeasonalThemeRequest(bool IsActive, DateTime? EndsAt);
+
+/// <summary>Herkese açık durum: yayındaki dönemsel görünüm ("new-year") ya da null.</summary>
+public record PublicTheme(string? Active);
+
 public record EventDto(int Id, string Title, string? Description, string? Location, string Category, DateTime StartsAt, DateTime? EndsAt, bool IsPublic, int AttendeeCount, bool IsAttending, UserRef CreatedBy);
 
 public record SaveEventRequest(string Title, string? Description, string? Location, string Category, DateTime StartsAt, DateTime? EndsAt, bool IsPublic);
