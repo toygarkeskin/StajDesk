@@ -113,7 +113,7 @@ function Editor({ formKey, onClose }: { formKey: string | null; onClose: () => v
       )}
       {tab === 'steps' && (
         <div className="space-y-3">
-          <p className="text-sm muted">Adımlar sırayla işler. Onaylayıcı başvuru sahibinin kendisiyse veya bulunamazsa adım otomatik geçilir; tüm adımlar onaylanınca başvuru sorumlu birime düşer.</p>
+          <p className="text-sm muted">Adımlar sırayla işler. Onaylayıcı başvuru sahibinin kendisiyse veya bulunamazsa adım otomatik geçilir. Zorunlu adımların hiçbirinde başka onaylayıcı yoksa başvuru, sahibinin yöneticisine ya da sistem yöneticisine gider. Tüm adımlar onaylanınca başvuru sorumlu birime düşer.</p>
           {steps.map((s, i) => (
             <div key={i} className="card-flat flex flex-wrap items-center gap-2 border-l-4 !border-l-primary p-3">
               <span className="grid h-7 w-7 place-items-center rounded-[10px] bg-primary text-xs font-bold text-on-primary">{i + 1}</span>
