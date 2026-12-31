@@ -90,6 +90,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     // İletişim ve iş birliği
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Banner> Banners => Set<Banner>();
+    public DbSet<SeasonalTheme> SeasonalThemes => Set<SeasonalTheme>();
     public DbSet<CompanyEvent> Events => Set<CompanyEvent>();
     public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
     public DbSet<JobPosting> JobPostings => Set<JobPosting>();
@@ -479,6 +480,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Theme).HasMaxLength(20);
             e.Property(x => x.LinkUrl).HasMaxLength(500);
             e.Property(x => x.LinkText).HasMaxLength(60);
+        });
+        b.Entity<SeasonalTheme>(e =>
+        {
+            e.ToTable("seasonal_themes");
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(30);
         });
         b.Entity<CompanyEvent>(e =>
         {

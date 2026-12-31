@@ -21,7 +21,7 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
         t.Group == null ? null : t.Group.Name,
         t.CreatedAt, t.UpdatedAt, t.DueAt,
         t.Status != TicketStatus.Resolved && t.Status != TicketStatus.Closed && t.DueAt < now,
-        t.Comments.Count, t.Attachments.Count);
+        t.Comments.Count, t.Attachments.Count(a => !a.IsInternal));
 
     /// <summary>
     /// Görünürlük kuralı (sunucu tarafında uygulanır): kendi talepleri, kendisine veya grubuna atananlar,
@@ -44,7 +44,14 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
         return t.AssigneeId == me.Id || (t.GroupId is { } g && await db.GroupMembers.AnyAsync(m => m.GroupId == g && m.UserId == me.Id, ct));
     }
 
-    public async Task<PagedResult<TicketListItem>> ListAsync(TicketQuery q, UserContext me, CancellationToken ct = default)
+    public async Task<PagedResult<TicketListItem>> ListAsync(TicketQuery q, UserContext me, CancellationToken ct = default) =>
+        await (await FilteredAsync(q, me, ct)).ToPagedAsync(q, Projection(Now), ct);
+
+    public async Task<byte[]> ExportAsync(TicketQuery q, UserContext me, CancellationToken ct = default) =>
+        await ReportService.ToCsvAsync(await FilteredAsync(q, me, ct), ct);
+
+    /// <summary>Liste ve CSV aynı sorguyu kullanır; ekranda görülen ile indirilen farklı olmasın.</summary>
+    private async Task<IQueryable<Ticket>> FilteredAsync(TicketQuery q, UserContext me, CancellationToken ct)
     {
         var now = Now;
         var query = db.Tickets.AsNoTracking().Where(await VisibilityAsync(me, ct));
@@ -85,7 +92,7 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
             "updated" => query.OrderByDescending(t => t.UpdatedAt),
             _ => query.OrderByDescending(t => t.CreatedAt),
         };
-        return await query.ToPagedAsync(q, Projection(now), ct);
+        return query;
     }
 
     public async Task<TicketDetail> GetAsync(int id, UserContext me, CancellationToken ct = default)
@@ -114,9 +121,21 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
             t.CreatedAt, t.UpdatedAt, t.DueAt, t.ResolvedAt, t.ClosedAt, t.IsOverdue(Now), transitions, CanEdit(t, me, canManage), canManage,
             t.Comments.Where(c => isStaff || !c.IsInternal).OrderBy(c => c.CreatedAt)
                 .Select(c => new TicketComment(c.Id, c.Body, c.IsInternal, ToRef(c.Author), c.Author.Roles.Any(r => r.Role.Permissions.Contains(Permissions.TicketsManage)), c.CreatedAt)).ToList(),
-            t.History.OrderBy(h => h.CreatedAt).ThenBy(h => h.Id)
+            t.History.Where(h => isStaff || h.Field != InternalAttachmentField).OrderBy(h => h.CreatedAt).ThenBy(h => h.Id)
                 .Select(h => new TicketHistoryDto(h.Id, h.Field, h.OldValue, h.NewValue, h.Actor is null ? null : ToRef(h.Actor), h.CreatedAt)).ToList(),
-            t.Attachments.Select(a => new FileDto(a.File.Id, a.File.FileName, a.File.ContentType, a.File.Size, a.File.CreatedAt)).ToList());
+            t.Attachments.Where(a => isStaff || !a.IsInternal)
+                .Select(a => new TicketFileDto(a.File.Id, a.File.FileName, a.File.ContentType, a.File.Size, a.File.CreatedAt, a.IsInternal)).ToList());
+    }
+
+    /// <summary>İç dosyanın geçmiş kaydı da iç kalır; talep sahibi eklendiğini görmez.</summary>
+    private const string InternalAttachmentField = "attachment_internal";
+
+    /// <summary>Dosya, kişinin görebildiği bir talebe ekliyse okunabilir; iç dosya için ayrıca destek personeli olmak gerekir.</summary>
+    public async Task<bool> CanReadFileAsync(Guid fileId, UserContext me, CancellationToken ct = default)
+    {
+        var isStaff = me.Has(Permissions.TicketsManage);
+        var ticketIds = await db.TicketAttachments.Where(a => a.FileId == fileId && (isStaff || !a.IsInternal)).Select(a => a.TicketId).ToListAsync(ct);
+        return ticketIds.Count > 0 && await db.Tickets.Where(t => ticketIds.Contains(t.Id)).AnyAsync(await VisibilityAsync(me, ct), ct);
     }
 
     public async Task<TicketDetail> CreateAsync(CreateTicketRequest req, UserContext me, CancellationToken ct = default)
@@ -294,20 +313,23 @@ public class TicketService(AppDbContext db, IEventBus events, ICacheService cach
         return new TicketComment(comment.Id, comment.Body, comment.IsInternal, ToRef(author), isStaff, comment.CreatedAt);
     }
 
-    public async Task<IReadOnlyList<FileDto>> AttachAsync(int id, IReadOnlyList<Guid> fileIds, UserContext me, CancellationToken ct = default)
+    public async Task<IReadOnlyList<TicketFileDto>> AttachAsync(int id, IReadOnlyList<Guid> fileIds, UserContext me, CancellationToken ct = default, bool isInternal = false)
     {
         var t = await LoadVisibleAsync(id, me, ct);
+        var isStaff = me.Has(Permissions.TicketsManage);
+        if (isInternal && !isStaff) throw AppException.Forbidden("İç dosya yalnızca destek personeli tarafından eklenebilir.");
         if (t.Status == TicketStatus.Closed) throw AppException.BadRequest("Kapanmış talebe dosya eklenemez.");
         var attached = await db.TicketAttachments.Where(a => a.TicketId == id).Select(a => a.FileId).ToListAsync(ct);
         var added = fileIds.Distinct().Except(attached).ToList();
         if (attached.Count + added.Count > 10) throw AppException.BadRequest("Bir talebe en fazla 10 dosya eklenebilir.");
         if (added.Count > 0)
         {
-            foreach (var f in added) db.TicketAttachments.Add(new TicketAttachment { TicketId = id, FileId = f });
-            Track(t, "attachment", null, $"{added.Count} dosya", me);
+            foreach (var f in added) db.TicketAttachments.Add(new TicketAttachment { TicketId = id, FileId = f, IsInternal = isInternal });
+            Track(t, isInternal ? InternalAttachmentField : "attachment", null, $"{added.Count} dosya", me);
             await db.SaveChangesAsync(ct);
         }
-        return await db.TicketAttachments.Where(a => a.TicketId == id).Select(a => new FileDto(a.File.Id, a.File.FileName, a.File.ContentType, a.File.Size, a.File.CreatedAt)).ToListAsync(ct);
+        return await db.TicketAttachments.Where(a => a.TicketId == id && (isStaff || !a.IsInternal))
+            .Select(a => new TicketFileDto(a.File.Id, a.File.FileName, a.File.ContentType, a.File.Size, a.File.CreatedAt, a.IsInternal)).ToListAsync(ct);
     }
 
     public async Task DeleteAsync(int id, UserContext me, CancellationToken ct = default)

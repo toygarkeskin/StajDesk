@@ -89,12 +89,15 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
     }
 
     // ---------------- Etkinlikler ----------------
-    public Task<List<EventDto>> EventsAsync(UserContext me, bool upcomingOnly, CancellationToken ct)
+    public Task<List<EventDto>> EventsAsync(UserContext me, bool upcomingOnly, CancellationToken ct, int? onlyId = null)
     {
         var now = Now.AddHours(-3);
         var q = db.Events.AsNoTracking().AsQueryable();
         if (upcomingOnly) q = q.Where(e => (e.EndsAt ?? e.StartsAt) >= now);
-        return q.OrderBy(e => e.StartsAt).Take(100).Select(e => new EventDto(e.Id, e.Title, e.Description, e.Location, e.Category, e.StartsAt, e.EndsAt, e.IsPublic,
+        if (onlyId is { } oid) q = q.Where(e => e.Id == oid);
+        // Yönetim listesi en yeni 100 etkinliği gösterir; en eskiler alınsaydı 100'den sonra eklenenler hiç görünmezdi
+        q = upcomingOnly ? q.OrderBy(e => e.StartsAt).Take(100) : q.OrderByDescending(e => e.StartsAt).Take(100).OrderBy(e => e.StartsAt);
+        return q.Select(e => new EventDto(e.Id, e.Title, e.Description, e.Location, e.Category, e.StartsAt, e.EndsAt, e.IsPublic,
             e.Attendees.Count, e.Attendees.Any(a => a.UserId == me.Id), new UserRef(e.CreatedBy.Id, e.CreatedBy.FirstName + " " + e.CreatedBy.LastName, e.CreatedBy.Email))).ToListAsync(ct);
     }
 
@@ -106,7 +109,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         e.Title = req.Title.Trim(); e.Description = req.Description?.Trim(); e.Location = req.Location?.Trim(); e.Category = req.Category.Trim();
         e.StartsAt = req.StartsAt.ToUniversalTime(); e.EndsAt = req.EndsAt?.ToUniversalTime(); e.IsPublic = req.IsPublic;
         await db.SaveChangesAsync(ct);
-        return (await EventsAsync(me, false, ct)).First(v => v.Id == e.Id);
+        return (await EventsAsync(me, false, ct, e.Id)).Single();
     }
 
     public async Task<bool> ToggleAttendAsync(int id, UserContext me, CancellationToken ct)
@@ -211,7 +214,8 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         if (!s.IsActive && !me.Has(Permissions.SurveysManage)) throw AppException.NotFound("Anket");
         var known = SurveyRespondent.Known(me.Id, id);
         return new SurveyDto(s.Id, s.Title, s.Description, s.IsAnonymous, s.IsActive && (s.EndsAt == null || s.EndsAt > Now), s.EndsAt, s.Questions,
-            await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && known.Contains(r.RespondentHash), ct), me.Has(Permissions.SurveysManage));
+            await db.SurveyResponses.AnyAsync(r => r.SurveyId == id && known.Contains(r.RespondentHash), ct), me.Has(Permissions.SurveysManage),
+            s.IsActive, await db.SurveyResponses.CountAsync(r => r.SurveyId == id, ct));
     }
 
     public async Task<SurveyDto> SaveSurveyAsync(int? id, SaveSurveyRequest req, UserContext me, CancellationToken ct)
@@ -233,6 +237,10 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
                 if (s.Questions.Count != questions.Count) throw AppException.BadRequest("Yanıt alınmış anketin soru sayısı değiştirilemez.");
                 if (!s.Questions.All(old => questions.Any(q => q.Id == old.Id && q.Type == old.Type)))
                     throw AppException.BadRequest("Yanıt alınmış anketin soru tipi değiştirilemez.");
+                // Yanıtlar seçenek metniyle saklanır: silinen ya da adı değişen seçeneğin yanıtları sonuçlardan kaybolurdu
+                if (s.Questions.Any(old => old.Options.Except(questions.First(q => q.Id == old.Id).Options).Any()))
+                    throw AppException.BadRequest("Yanıt alınmış anketin seçenekleri silinemez ya da değiştirilemez.");
+                if (s.IsAnonymous != req.IsAnonymous) throw AppException.BadRequest("Yanıt alınmış anketin anonimlik ayarı değiştirilemez.");
             }
         }
         else db.Surveys.Add(s = new Survey { Title = req.Title, CreatedById = me.Id });
@@ -480,15 +488,27 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
 
     public Task<List<string>> StoreCitiesAsync(CancellationToken ct) => db.Stores.Where(s => s.City != null).Select(s => s.City!).Distinct().OrderBy(c => c).ToListAsync(ct);
 
-    public async Task<StoreDto> SaveStoreAsync(int id, SaveStoreRequest req, CancellationToken ct)
+    public async Task<StoreDto> SaveStoreAsync(int? id, SaveStoreRequest req, CancellationToken ct)
     {
-        var s = await db.Stores.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Mağaza");
-        var code = req.Code.Trim().ToUpperInvariant();
+        var (code, name) = (req.Code.Trim().ToUpperInvariant(), req.Name.Trim());
+        using var gate = await KeyedLock.AcquireAsync("store", ct);
         if (await db.Stores.AnyAsync(x => x.Code == code && x.Id != id, ct)) throw AppException.Conflict("Bu mağaza kodu kullanılıyor.");
-        s.Code = req.Code.Trim().ToUpperInvariant(); s.Name = req.Name.Trim(); s.City = req.City?.Trim(); s.ManagerId = req.ManagerId; s.Phone = req.Phone?.Trim();
+        Store s;
+        if (id is { } e) s = await db.Stores.FirstOrDefaultAsync(x => x.Id == e, ct) ?? throw AppException.NotFound("Mağaza");
+        else s = new Store { Code = code, Name = "" };
+        // Ciro bildirimi mağazayı adıyla bulur: aynı adlı ikinci mağazanın cirosu ilkine yazılırdı
+        if (s.Name != name && (await db.Stores.Where(x => x.Id != id).Select(x => x.Name).ToListAsync(ct)).Any(n => RevenueService.SameName(n, name)))
+            throw AppException.Conflict("Bu adda bir mağaza zaten var.");
+        if (req.DepartmentId is { } dept)
+        {
+            if (!await db.Departments.AnyAsync(d => d.Id == dept, ct)) throw AppException.NotFound("Departman");
+            s.DepartmentId = dept;
+        }
+        if (id is null) db.Stores.Add(s);
+        s.Code = code; s.Name = name; s.City = req.City?.Trim(); s.ManagerId = req.ManagerId; s.Phone = req.Phone?.Trim();
         s.Address = req.Address?.Trim(); s.Status = req.Status; s.AreaSqm = req.AreaSqm;
         await db.SaveChangesAsync(ct);
-        return (await StoresAsync(new PagedQuery(), null, null, ct, id)).Items.Single();
+        return (await StoresAsync(new PagedQuery(), null, null, ct, s.Id)).Items.Single();
     }
 
     // ---------------- Nöbetçi kişi ----------------

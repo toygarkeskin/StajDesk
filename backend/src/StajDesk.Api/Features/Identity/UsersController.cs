@@ -15,7 +15,7 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Api.Features;
 
 [Route("api/users")]
-public class UsersController(UserService users, TempPasswordMailer mailer) : ApiController
+public class UsersController(UserService users, TempPasswordMailer mailer, EmailChangeMailer emailChange) : ApiController
 {
     [HasPermission(Permissions.UsersManage), HttpGet]
     public async Task<IActionResult> List([FromQuery] UserQuery q, CancellationToken ct) => Ok(await users.ListAsync(q, ct));
@@ -33,7 +33,15 @@ public class UsersController(UserService users, TempPasswordMailer mailer) : Api
     }
 
     [HasPermission(Permissions.UsersManage), HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, SaveUserRequest req, CancellationToken ct) => Ok(await users.UpdateAsync(id, req, Me, ct), "Kullanıcı güncellendi.");
+    public async Task<IActionResult> Update(Guid id, SaveUserRequest req, CancellationToken ct)
+    {
+        var (u, previousEmail) = await users.UpdateAsync(id, req, Me, ct);
+        if (previousEmail is null) return Ok(u, "Kullanıcı güncellendi.");
+        var sent = await emailChange.NotifyPreviousAddressAsync(u.Id, u.FullName, u.FirstName, previousEmail, u.Email);
+        return Ok(u, sent
+            ? "Kullanıcı güncellendi. Eski e-posta adresine haber verildi."
+            : "Kullanıcı güncellendi. Eski e-posta adresine haber gönderilemedi; kişiye siz bildirin.");
+    }
 
     [HasPermission(Permissions.UsersManage, Permissions.RolesManage), HttpPut("{id:guid}/roles")]
     public async Task<IActionResult> SetRoles(Guid id, SetRolesRequest req, CancellationToken ct) => Ok(await users.SetRolesAsync(id, req, Me, ct), "Roller güncellendi.");

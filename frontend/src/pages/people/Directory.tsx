@@ -57,7 +57,7 @@ export default function Directory() {
   const params = { search: search || undefined, departmentId: dept || undefined, page, pageSize: 24 }
   const q = useQuery({ queryKey: ['directory', params], queryFn: () => api.get<Paged<DirectoryEntry>>('/directory', params), placeholderData: keepPreviousData })
   const selectedId = sp.get('u')
-  const selected = useQuery({ queryKey: ['directory-one', selectedId], queryFn: () => api.get<Paged<DirectoryEntry>>('/directory', { search: '', pageSize: 200 }).then((p) => p.items.find((x) => x.id === selectedId) ?? null), enabled: !!selectedId && !q.data?.items.some((x) => x.id === selectedId) })
+  const selected = useQuery({ queryKey: ['directory-one', selectedId], queryFn: () => api.get<DirectoryEntry>(`/directory/${encodeURIComponent(selectedId!)}`), retry: false, enabled: !!selectedId && !q.data?.items.some((x) => x.id === selectedId) })
   const person = q.data?.items.find((x) => x.id === selectedId) ?? selected.data ?? null
   const canManagePhoto = useAuth((s) => s.user?.permissions.includes('users.photo_manage') ?? false)
 
@@ -68,6 +68,7 @@ export default function Directory() {
         <SearchInput className="sm:flex-1" value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Ad, unvan, departman veya e-posta…" />
         <select className="input sm:w-72" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1) }} aria-label="Departman"><option value="">Tüm departmanlar</option><DepartmentOptions departments={departments.data} /></select>
       </div>
+      {selected.isError && !person && <p role="alert" className="card-flat mb-4 p-3 text-sm">Bağlantıdaki çalışan açılamadı: {errorMessage(selected.error)}</p>}
       <QueryState query={q} empty={(d) => d.items.length === 0 && <div className="card"><EmptyState title="Çalışan bulunamadı" /></div>}>
         {(d) => (
           <>

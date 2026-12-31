@@ -46,6 +46,10 @@ zorunlu değerlerde API ve Worker'ı durdurur ve hangi değerin eksik olduğunu 
 göre doldurun, `DEV_MAILBOX_URL` değerini boşaltın ve yeniden başlatın:
 
 ```bash
+# Canlıda
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d api worker
+
+# Geliştirme kurulumunda
 docker compose up -d api worker
 ```
 

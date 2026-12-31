@@ -29,8 +29,8 @@ The user interface and the detailed documentation under [`docs/`](docs/README.md
 product is built for Turkish-speaking staff.
 
 > **Project status: a working demo.** Tickets, approvals, inventory and internal communication run end to end
-> and are covered by tests. It is **not ready for real users yet**: an empty production database is still filled
-> with demo accounts, and restoring from a backup has not been rehearsed. [What works today](#what-works-today)
+> and are covered by tests. It is **not ready for real users yet**: restoring from a backup has not been
+> rehearsed. [What works today](#what-works-today)
 > is the honest table; the [roadmap](docs/roadmap.md) is where the rest sits.
 
 ## What is StajDesk?
@@ -217,8 +217,8 @@ cd frontend && npm install && npm run dev                                   # ht
 ### Checks
 
 ```bash
-cd backend && dotnet test        # 227 xUnit tests
-cd frontend && npm test          # 114 Vitest tests
+cd backend && dotnet test        # 308 xUnit tests
+cd frontend && npm test          # 138 Vitest tests
 cd frontend && npm run e2e       # 47 Playwright tests against the running system
 node scripts/check-docs.mjs      # relative links in Markdown files
 ```

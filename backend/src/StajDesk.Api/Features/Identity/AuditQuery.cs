@@ -19,6 +19,8 @@ public class AuditQuery : PagedQuery
     public string? EntityType { get; set; }
     public string? Action { get; set; }
     public Guid? UserId { get; set; }
-    public DateTime? From { get; set; }
-    public DateTime? To { get; set; }
+    /// <summary>İlk gün (Türkiye takvimi, dahil).</summary>
+    public DateOnly? From { get; set; }
+    /// <summary>Son gün (Türkiye takvimi, dahil).</summary>
+    public DateOnly? To { get; set; }
 }

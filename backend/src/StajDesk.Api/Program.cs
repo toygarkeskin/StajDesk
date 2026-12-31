@@ -148,6 +148,7 @@ builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<AccountHandover>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<TempPasswordMailer>();
+builder.Services.AddScoped<EmailChangeMailer>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<AccountRequestService>();
 builder.Services.AddScoped<DirectoryService>();
@@ -167,6 +168,7 @@ builder.Services.AddScoped<IFormKindHandler>(sp => sp.GetRequiredService<ShiftSe
 builder.Services.AddScoped<FormKindRegistry>();
 builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddScoped<CollaborationService>();
+builder.Services.AddScoped<SeasonalThemeService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<PublicSiteService>();
@@ -206,6 +208,9 @@ builder.Services.AddRateLimiter(o =>
     o.RejectionStatusCode = 429;
     o.AddPolicy("public", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // Dönemsel görünüm: ofisteki herkes aynı IP'den gelebilir, yanıt önbellektendir; bu yüzden sınır daha geniştir
+    o.AddPolicy("theme", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }));
     // Kendi kendine kayıt: adres başına 10 dakikada en fazla 10 istek
     o.AddPolicy("register", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));

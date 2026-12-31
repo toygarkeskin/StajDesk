@@ -77,7 +77,7 @@ export const roleLabel: Record<string, string> = {
   DEPARTMENT_MANAGER: 'Departman Yöneticisi', HR: 'İK', IT: 'IT', EMPLOYEE: 'Çalışan',
 }
 export const historyFieldLabel: Record<string, string> = {
-  created: 'Talep oluşturuldu', status: 'Durum', assignee: 'Atanan', group: 'Grup', priority: 'Öncelik', category: 'Kategori', title: 'Başlık', rule: 'Yönlendirme kuralı', attachment: 'Dosya eklendi',
+  created: 'Talep oluşturuldu', status: 'Durum', assignee: 'Atanan', group: 'Grup', priority: 'Öncelik', category: 'Kategori', title: 'Başlık', rule: 'Yönlendirme kuralı', attachment: 'Dosya eklendi', attachment_internal: 'İç dosya eklendi',
 }
 
 /** Liste şeritleri ve vurgu çizgileri için tonun CSS rengi */

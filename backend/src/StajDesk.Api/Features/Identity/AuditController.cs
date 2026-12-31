@@ -24,8 +24,17 @@ public class AuditController(AppDbContext db) : ApiController
         if (!string.IsNullOrWhiteSpace(q.EntityType)) query = query.Where(a => a.EntityType == q.EntityType);
         if (!string.IsNullOrWhiteSpace(q.Action)) query = query.Where(a => a.Action == q.Action);
         if (q.UserId is { } u) query = query.Where(a => a.UserId == u);
-        if (q.From is { } f) query = query.Where(a => a.CreatedAt >= f.ToUniversalTime());
-        if (q.To is { } t) query = query.Where(a => a.CreatedAt <= t.ToUniversalTime());
+        if (q.From is { } f)
+        {
+            var start = BusinessTime.StartOfDayUtc(f);
+            query = query.Where(a => a.CreatedAt >= start);
+        }
+        // Bitiş günü dahildir: ertesi günün başlangıcından önceki her kayıt (takvimin son gününün ertesi yoktur, sınır gerekmez)
+        if (q.To is { } t && t < DateOnly.MaxValue)
+        {
+            var end = BusinessTime.StartOfDayUtc(t.AddDays(1));
+            query = query.Where(a => a.CreatedAt < end);
+        }
         if (!string.IsNullOrWhiteSpace(q.Search)) query = query.Where(a => (a.UserName != null && EF.Functions.ILike(a.UserName, q.Search.Like())) || a.EntityId == q.Search);
         return Ok(await query.OrderByDescending(a => a.Id).ToPagedAsync(q, a => new AuditLogDto(a.Id, a.UserId, a.UserName, a.Action, a.EntityType, a.EntityId, a.Changes, a.IpAddress, a.CreatedAt), ct));
     }

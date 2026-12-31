@@ -90,7 +90,7 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
   const save = useMutation({
     mutationFn: ({ v, handoverTo }: { v: V; handoverTo?: string | null }) => {
       const body = { ...v, handoverToUserId: handoverTo ?? null, departmentId: Number(v.departmentId), jobTitleId: v.jobTitleId ? Number(v.jobTitleId) : null, managerId: managerValue?.id ?? null, birthDate: v.birthDate || null, hireDate: v.hireDate || null, roleCodes: isNew ? currentRoles : undefined }
-      return (isNew ? api.post<{ user: UserDetail; temporaryPassword: string; emailSent?: boolean }>('/users', body) : api.put<UserDetail>(`/users/${userId}`, body)) as Promise<unknown>
+      return (isNew ? api.post<{ user: UserDetail; temporaryPassword: string; emailSent?: boolean }>('/users', body) : api.send<UserDetail>('put', `/users/${userId}`, body)) as Promise<unknown>
     },
     onSuccess: (r) => {
       // Departman değişikliği rolleri sunucuda kaldırmış olabilir: yerel rol seçimi bırakılır, güncel roller sunucudan gelir.
@@ -98,7 +98,8 @@ function UserDrawer({ userId, onClose }: { userId: string | 'new'; onClose: () =
       setRoleSel(null)
       refresh()
       if (isNew) { const res = r as { user: UserDetail; temporaryPassword: string; emailSent?: boolean }; setTemp({ name: res.user.fullName, password: res.temporaryPassword, email: res.user.email, sent: res.emailSent }) }
-      else toast.success('Kullanıcı güncellendi.')
+      // Sunucu, e-posta adresi değiştiyse eski adrese haber gidip gitmediğini de yazar.
+      else toast.success((r as { message?: string }).message ?? 'Kullanıcı güncellendi.')
     },
     onError: (e) => { if (e instanceof ApiError && e.errors) Object.entries(e.errors).forEach(([k, m]) => setError(k as keyof V, { message: m[0] })); toast.error(errorMessage(e)) },
   })

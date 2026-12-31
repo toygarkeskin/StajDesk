@@ -126,6 +126,9 @@ public class OrganizationService(AppDbContext db, ICacheService cache, ISessionR
         var r = await db.Roles.Include(x => x.Users).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("Rol");
         if (r.IsSystem) throw AppException.BadRequest("Sistem rolleri silinemez.");
         if (r.Users.Count > 0) throw AppException.Conflict("Bu role atanmış kullanıcılar var.");
+        var forms = await db.FormDefinitions.AsNoTracking().Select(f => new { f.Name, f.Steps, f.AllowedRoles }).ToListAsync(ct);
+        if (forms.FirstOrDefault(f => f.AllowedRoles.Contains(r.Code) || f.Steps.Any(s => s.RoleCode == r.Code)) is { } used)
+            throw AppException.Conflict($"Bu rol \"{used.Name}\" formunda kullanılıyor. Önce formu değiştiriniz.");
         db.Roles.Remove(r);
         await db.SaveChangesAsync(ct);
     }

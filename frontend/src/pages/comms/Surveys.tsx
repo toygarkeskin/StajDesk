@@ -3,29 +3,40 @@ import { CheckCircle2, ClipboardList, EyeOff, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Badge, Drawer, EmptyState, Field, PageHeader, QueryState, Spinner, Toggle } from '@/components/ui'
+import { Alert, Badge, Drawer, EmptyState, Field, PageHeader, QueryState, Spinner, Toggle } from '@/components/ui'
 import { api, errorMessage } from '@/lib/api'
-import { fmt } from '@/lib/format'
-import type { SurveyListItem, SurveyQuestion } from '@/lib/types'
+import { fmt, toInputDateTime } from '@/lib/format'
+import type { Survey, SurveyListItem, SurveyQuestion } from '@/lib/types'
 import { useCan } from '@/store/auth'
 import { cn } from '@/lib/utils'
 
-function SurveyBuilder({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Yeni anket ya da düzenleme. Yanıt alınmış ankette sorular kilitlidir; sunucu da aynı kuralı uygular. */
+export function SurveyBuilder({ survey, open, onClose }: { survey?: Survey; open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
-  const [v, setV] = useState({ title: '', description: '', isAnonymous: true, isActive: true, endsAt: '' })
-  const [qs, setQs] = useState<SurveyQuestion[]>([{ id: 'q1', text: '', type: 'single', options: ['', ''], required: true }])
+  const [v, setV] = useState({ title: survey?.title ?? '', description: survey?.description ?? '', isAnonymous: survey?.isAnonymous ?? true, isActive: survey?.isPublished ?? true, endsAt: toInputDateTime(survey?.endsAt).slice(0, 10) })
+  const locked = (survey?.responseCount ?? 0) > 0
+  const [qs, setQs] = useState<SurveyQuestion[]>(survey?.questions ?? [{ id: 'q1', text: '', type: 'single', options: ['', ''], required: true }])
   const save = useMutation({
-    mutationFn: () => api.post('/surveys', { ...v, endsAt: v.endsAt || null, questions: qs.map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) })) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['surveys'] }); toast.success('Anket yayınlandı.'); onClose() },
+    mutationFn: () => {
+      const body = { ...v, endsAt: v.endsAt || null, questions: qs.map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) })) }
+      return survey ? api.put(`/surveys/${survey.id}`, body) : api.post('/surveys', body)
+    },
+    onSuccess: () => {
+      for (const k of ['surveys', 'survey', 'survey-results']) qc.invalidateQueries({ queryKey: [k] })
+      toast.success(survey ? 'Anket güncellendi.' : 'Anket yayınlandı.')
+      onClose()
+    },
     onError: (e) => toast.error(errorMessage(e)),
   })
   const upd = (i: number, p: Partial<SurveyQuestion>) => setQs(qs.map((q, n) => (n === i ? { ...q, ...p } : q)))
   return (
-    <Drawer open={open} onClose={onClose} title="Yeni anket" width="max-w-2xl" footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending && <Spinner />} Yayınla</button></>}>
+    <Drawer open={open} onClose={onClose} title={survey ? 'Anketi düzenle' : 'Yeni anket'} width="max-w-2xl" footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending && <Spinner />} {survey ? 'Kaydet' : 'Yayınla'}</button></>}>
       <div className="space-y-4">
         <Field label="Başlık" required><input className="input" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field>
         <Field label="Açıklama"><textarea className="input" rows={2} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
-        <div className="flex flex-wrap gap-6"><Toggle checked={v.isAnonymous} onChange={(x) => setV({ ...v, isAnonymous: x })} label="Anonim" /><Field label="Bitiş tarihi"><input type="date" className="input" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} /></Field></div>
+        <div className="flex flex-wrap gap-6"><Toggle checked={v.isAnonymous} disabled={locked} onChange={(x) => setV({ ...v, isAnonymous: x })} label="Anonim" />{survey && <Toggle checked={v.isActive} onChange={(x) => setV({ ...v, isActive: x })} label="Yanıta açık" />}<Field label="Bitiş tarihi"><input type="date" className="input" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} /></Field></div>
+        {locked && <Alert tone="info">Bu ankete {survey!.responseCount} yanıt geldi. Sonuçlar bozulmasın diye sorular ve anonimlik değiştirilemez; başlık, açıklama, bitiş tarihi ve açık/kapalı durumu değiştirilebilir.</Alert>}
+        <fieldset disabled={locked} className="space-y-4">
         {qs.map((q, i) => (
           <div key={i} className="card-flat animate-in p-4">
             <div className="flex gap-2">
@@ -42,6 +53,7 @@ function SurveyBuilder({ open, onClose }: { open: boolean; onClose: () => void }
           </div>
         ))}
         <button className="btn-secondary" onClick={() => setQs([...qs, { id: `q${qs.length + 1}`, text: '', type: 'single', options: ['', ''], required: true }])}><Plus className="h-4 w-4" /> Soru ekle</button>
+        </fieldset>
       </div>
     </Drawer>
   )
