@@ -43,7 +43,12 @@ için **asla** yeniden kullanılmaz (kullanıcıda bildirim çıkmaz).
    `releases.test.ts`, sürüm / sürüm geçmişi / CHANGELOG tutarlılığını denetler; biri eksikse kırılır.
 5. **Yayınlayın:** commit'i gönderin, `v1.2.0` etiketiyle GitHub'da sürüm (release) oluşturun. `release.yml`
    önce etiketin `package.json` sürümü ve CHANGELOG ile aynı olduğunu denetler, sonra imajları `ghcr.io`'ya gönderir.
-6. **Dağıtın:** imajları ya da `docker compose up -d --build` ile yeni arayüzü sunucuya alın.
+6. **Dağıtın:** canlı sunucuda yeni sürümü iki compose dosyasıyla derleyip başlatın
+   ([neden](../guides/deployment.md#sonraki-başlatmalar)):
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   ```
 
 ## Kullanıcı tarafında ne olur?
 

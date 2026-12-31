@@ -90,6 +90,9 @@ Olay türüne göre **bir** senaryo seçin; birden fazlası aynı anda geçerli 
 
 ### B. Bir gizli değer sızdı
 
+Aşağıda "yeniden başlatın" denen yerde `.env` değişikliğinin geçmesi için konteyner yeniden oluşturulmalıdır; `docker compose restart`
+yetmez. Canlıda: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
+
 | Değer | Sızarsa ne olur | Yapılacak |
 |---|---|---|
 | `JWT_KEY` | Saldırgan geçerli jeton **üretebilir** (yönetici dahil) | Yeni rastgele değer üretin (`node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`; en az 32 karakter olmalı), yalnızca `JWT_KEY` satırını `.env`'de değiştirin, `api` ve `worker`'ı yeniden başlatın. Eski anahtarla imzalı **tüm erişim jetonları** hemen geçersiz olur; kullanıcılar yenileme jetonuyla sessizce yeni jeton alır. |
@@ -143,7 +146,8 @@ Açık erişim jetonları süreleri dolana kadar (en çok 15 dk) çalışır; `J
 
 1. Kök nedeni kapatın (zafiyet yaması, sızan değerin değiştirilmesi) **önce**, sistemi açmadan.
 2. Gerekirse [yedekten geri yükleyin](../guides/backup.md); `.env`'i de aynı yedekten, şifreleme anahtarıyla birlikte alın.
-3. `docker compose up -d` sonrası **Sistem Durumu** ekranında tüm bileşenlerin sağlıklı olduğunu ve outbox'ta başarısız olay kalmadığını doğrulayın.
+3. Sistemi canlıda `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` ile başlatın
+   (yalnızca `docker compose up -d` [geliştirme ayarlarını açar](../guides/deployment.md#sonraki-başlatmalar)). Ardından **Sistem Durumu** ekranında tüm bileşenlerin sağlıklı olduğunu ve outbox'ta başarısız olay kalmadığını doğrulayın.
 4. Birkaç gün boyunca Seq'te hatalı giriş ve `429` oranını izleyin.
 
 ## 5. Bildir
