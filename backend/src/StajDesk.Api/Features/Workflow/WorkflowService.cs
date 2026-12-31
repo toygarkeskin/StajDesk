@@ -111,14 +111,26 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
     /// <summary>
     /// Akışı belirtilen adımdan itibaren ilerletir: onaylayıcısı başvuru sahibi olan veya
     /// bulunamayan adımlar atlanır, tüm adımlar bitince başvuru onaylanır.
+    /// Zorunlu adımların (formda seçilen kişi dışındakiler) hepsi atlanamaz: en az birini başvuru sahibi dışında biri onaylamalıdır.
     /// </summary>
     private async Task AdvanceAsync(FormSubmission s, FormDefinition form, User submitter, int fromStep, CancellationToken ct)
     {
         var data = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(s.Data, Json) ?? [];
+        async Task<List<Guid>> ApproversOf(WorkflowStep step) =>
+            (await ResolveApproversAsync(step, form, submitter, data, ct)).Where(id => id != submitter.Id).Distinct().ToList();
+
         for (var i = fromStep; i < form.Steps.Count; i++)
         {
             var step = form.Steps[i];
-            var approvers = (await ResolveApproversAsync(step, form, submitter, data, ct)).Where(id => id != submitter.Id).Distinct().ToList();
+            var approvers = await ApproversOf(step);
+            if (approvers.Count == 0 && IsMandatory(step) && !await HasMandatoryApprovalAsync(s, form, ct))
+            {
+                var laterApprover = false;
+                foreach (var later in form.Steps.Skip(i + 1).Where(IsMandatory))
+                    if ((await ApproversOf(later)).Count > 0) { laterApprover = true; break; }
+                // Bu adım da atlanırsa başvuru gerçek bir onay görmeden onaylanırdı
+                if (!laterApprover) approvers = await FallbackApproversAsync(submitter, ct);
+            }
             if (approvers.Count == 0)
             {
                 s.Actions.Add(new SubmissionAction { Action = SubmissionActionType.Skipped, StepIndex = i, StepName = step.Name, Comment = "Onaylayıcı başvuru sahibi olduğu veya tanımlı olmadığı için adım otomatik geçildi.", CreatedAt = Now });
@@ -131,6 +143,28 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
             return;
         }
         await FinalizeApprovalAsync(s, form, ct);
+    }
+
+    /// <summary>"Formda seçilen kişi" adımı boş bırakılabilir ve onaycıyı başvuran seçer; tek başına onay sayılmaz.</summary>
+    private static bool IsMandatory(WorkflowStep step) => step.ApproverType != ApproverType.FieldUser;
+
+    private async Task<bool> HasMandatoryApprovalAsync(FormSubmission s, FormDefinition form, CancellationToken ct)
+    {
+        bool Counts(int? index) => index is { } i && i >= 0 && i < form.Steps.Count && IsMandatory(form.Steps[i]);
+        // Verilmekte olan karar henüz veritabanında değildir; önceki kararlar ise belleğe yüklenmemiş olabilir
+        if (s.Actions.Any(a => a.Action == SubmissionActionType.Approved && Counts(a.StepIndex))) return true;
+        var saved = await db.SubmissionActions.Where(a => a.SubmissionId == s.Id && a.Action == SubmissionActionType.Approved).Select(a => a.StepIndex).ToListAsync(ct);
+        return saved.Any(Counts);
+    }
+
+    /// <summary>Hiçbir zorunlu adımda onaycı yoksa: başvuranın yöneticisi, o da yoksa sistem yöneticileri. Kimse yoksa işlem durur.</summary>
+    private async Task<List<Guid>> FallbackApproversAsync(User submitter, CancellationToken ct)
+    {
+        if (submitter.ManagerId is { } m && m != submitter.Id && await db.Users.AnyAsync(u => u.Id == m && u.IsActive, ct)) return [m];
+        var admins = await db.Users.Where(u => u.IsActive && u.Id != submitter.Id && u.Roles.Any(r => r.Role.Code == RoleCodes.Admin || r.Role.Code == RoleCodes.SuperAdmin))
+            .Select(u => u.Id).ToListAsync(ct);
+        return admins.Count > 0 ? admins
+            : throw AppException.BadRequest("Bu başvuruyu onaylayabilecek başka biri bulunamadı. Sistem yöneticinizden bir onaycı tanımlamasını isteyiniz.");
     }
 
     private async Task FinalizeApprovalAsync(FormSubmission s, FormDefinition form, CancellationToken ct)
