@@ -47,7 +47,17 @@ docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTG
 # Dosyaları geri yükleyin
 docker compose start api
 docker compose exec -T api tar -C /app/data -xzf - < stajdesk-uploads-2026-11-15.tar.gz
+```
 
+Sonra tüm sistemi başlatın. **Canlıda** (nedeni: [canlıya alma](deployment.md#sonraki-başlatmalar)):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+Geliştirme kurulumunda:
+
+```bash
 docker compose up -d
 ```
 

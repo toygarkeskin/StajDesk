@@ -77,7 +77,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
     /// <summary>Departman değiştirmeden önce: kalkacak roller ve devredilecek sorumluluklar.</summary>
     public Task<MoverPreview> MoverPreviewAsync(Guid id, int? departmentId, CancellationToken ct) => handover.MoverPreviewAsync(id, departmentId, ct);
 
-    public async Task<UserDetail> UpdateAsync(Guid id, SaveUserRequest req, UserContext actor, CancellationToken ct)
+    public async Task<UpdatedUser> UpdateAsync(Guid id, SaveUserRequest req, UserContext actor, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı");
         await EnsureCanManageAsync(id, actor, ct);
@@ -110,13 +110,16 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
 
         user.FirstName = req.FirstName.Trim();
         user.LastName = req.LastName.Trim();
+        var previousEmail = string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase) ? null : user.Email;
         user.Email = email;
         await ApplyAsync(user, req, ct);
         await db.SaveChangesAsync(ct);
         // Açık erişim belirteci eski rolleri taşır: bir saniye öncesine işaretle, yenilenen belirteç (yeni roller) etkilenmesin.
         if (mover.DepartmentChanges) await sessions.RevokeAsync(id, clock.GetUtcNow().UtcDateTime.AddSeconds(-1));
         await cache.RemoveByPrefixAsync(CacheKeys.StatsPrefix);
-        return await GetAsync(id, ct);
+        if (previousEmail is not null) logger.LogWarning("Hesabın e-posta adresi değiştirildi {UserId} (işlemi yapan {ActorId})", id, actor.Id);
+        // Kayıt kalıcı oldu: istek burada kesilse de çağıran, eski adrese haber verebilsin.
+        return new UpdatedUser(await GetAsync(id, CancellationToken.None), previousEmail);
     }
 
     public async Task<UserDetail> SetRolesAsync(Guid id, SetRolesRequest req, UserContext actor, CancellationToken ct)

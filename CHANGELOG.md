@@ -9,6 +9,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 - Yılbaşı görünümü: kar, ışıklar ve kar örtüsü. İçerik & Banner sayfasındaki "Yılbaşı görünümü" sekmesinden açılır; kapatılana ya da isteğe bağlı bitiş tarihine kadar sürer.
 
+### Güvenlik
+
+- Yönetim ekranından bir hesabın e-posta adresi değiştirilince eski adrese haber gidiyor. Haber gönderilemezse ekran bunu söylüyor.
+- Onaylayıcısı başvuranın kendisi olan başvuru kendiliğinden onaylanmıyor: başvuranın yöneticisine, o da yoksa sistem yöneticisine gidiyor. Formda seçilen kişinin onayı, zorunlu onayın yerine geçmiyor.
+
 ## [1.5.3] - 2026-12-27
 
 ### Düzeltildi

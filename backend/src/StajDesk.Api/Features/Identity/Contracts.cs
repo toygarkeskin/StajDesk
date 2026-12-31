@@ -40,6 +40,8 @@ public record UserDetail(Guid Id, string FirstName, string LastName, string Full
     bool IsActive, DateTime? DeactivatedAt, string? DeactivationReason, bool MustChangePassword, DateTime? LastLoginAt, DateTime CreatedAt,
     IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Groups, int AssignedAssetCount, int OpenTicketCount, Guid? PhotoFileId);
 
+/// <summary>PreviousEmail yalnızca adres değiştiyse doludur; istemciye gönderilmez.</summary>
+public record UpdatedUser(UserDetail User, string? PreviousEmail);
 public record SaveUserRequest(string FirstName, string LastName, string Email, string? EmployeeNo, int? DepartmentId, int? JobTitleId, Guid? ManagerId,
     string? Phone, DateOnly? BirthDate, DateOnly? HireDate, EmploymentType EmploymentType, string? Location, List<string>? RoleCodes,
     Guid? HandoverToUserId = null);
