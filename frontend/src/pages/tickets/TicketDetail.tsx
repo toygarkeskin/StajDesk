@@ -46,7 +46,7 @@ export default function TicketDetail() {
   })
   const comment = useMutation({
     mutationFn: async () => {
-      if (files.length) await api.post(`/tickets/${id}/attachments`, files.map((f) => f.id))
+      if (files.length) await api.post(`/tickets/${id}/attachments${internal ? '?isInternal=true' : ''}`, files.map((f) => f.id))
       if (reply.trim()) await api.post(`/tickets/${id}/comments`, { body: reply, isInternal: internal })
     },
     onSuccess: () => { setReply(''); setFiles([]); setInternal(false); refresh(); toast.success('Yanıtınız eklendi.') },
@@ -151,7 +151,7 @@ export default function TicketDetail() {
             <Card>
               <div className="flex items-center gap-3"><Avatar name={t.requester.fullName} size={36} /><div><div className="font-semibold text-fg">{t.requester.fullName}</div><div className="text-xs muted">{t.requesterTitle} · {t.department?.name}</div></div></div>
               <p className="mt-4 whitespace-pre-wrap leading-7">{t.description}</p>
-              {t.attachments.length > 0 && <div className="mt-4 border-t border-line pt-4"><div className="mb-2 text-xs font-semibold muted">Ekler</div><FileList files={t.attachments} /></div>}
+              {t.attachments.length > 0 && <div className="mt-4 border-t border-line pt-4"><div className="mb-2 text-xs font-semibold muted">Ekler</div><TicketFiles files={t.attachments} /></div>}
             </Card>
           )}
 
@@ -191,7 +191,7 @@ export default function TicketDetail() {
               <textarea className="input" rows={4} value={reply} onChange={(e) => setReply(e.target.value)} placeholder={internal ? 'Yalnızca destek ekibinin göreceği iç not…' : 'Mesajınızı yazınız…'} aria-label="Yanıt" />
               <div className="mt-3"><FileUploader value={files} onChange={setFiles} multiple /></div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                {can('tickets.manage') ? <Toggle checked={internal} onChange={setInternal} label={<span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" /> İç not (kullanıcı görmez)</span>} /> : <span />}
+                {can('tickets.manage') ? <Toggle checked={internal} onChange={setInternal} label={<span className="inline-flex items-center gap-1.5"><Lock className="h-3.5 w-3.5" /> İç not (metni ve dosyaları kullanıcı görmez)</span>} /> : <span />}
                 <button className="btn-primary" disabled={(!reply.trim() && files.length === 0) || comment.isPending} onClick={() => comment.mutate()}>{comment.isPending ? <Spinner /> : <Send className="h-4 w-4" />} Gönder</button>
               </div>
             </Card>
@@ -221,9 +221,20 @@ export default function TicketDetail() {
               </Link>
             </Card>
           )}
-          {t.attachments.length > 0 && <Card title={<span className="inline-flex items-center gap-2"><Paperclip className="h-4 w-4" /> Ekler ({t.attachments.length})</span>}><FileList files={t.attachments} /></Card>}
+          {t.attachments.length > 0 && <Card title={<span className="inline-flex items-center gap-2"><Paperclip className="h-4 w-4" /> Ekler ({t.attachments.length})</span>}><TicketFiles files={t.attachments} /></Card>}
         </aside>
       </div>
+    </div>
+  )
+}
+
+/** İç dosyalar yalnızca destek personeline gelir; talep sahibinin görmediği belli olsun diye ayrı listelenir. */
+function TicketFiles({ files }: { files: T['attachments'] }) {
+  const hidden = files.filter((f) => f.isInternal)
+  return (
+    <div className="space-y-3">
+      <FileList files={files.filter((f) => !f.isInternal)} />
+      {hidden.length > 0 && <div><div className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold muted"><Lock className="h-3 w-3" /> İç dosyalar (kullanıcı görmez)</div><FileList files={hidden} /></div>}
     </div>
   )
 }

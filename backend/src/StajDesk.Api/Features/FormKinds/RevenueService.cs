@@ -41,7 +41,7 @@ public class RevenueService(AppDbContext db, TimeProvider clock) : FormKindHandl
         var openStores = await db.Stores.AsNoTracking().Where(x => x.Status != StoreStatus.Closed).ToListAsync(ct);
         var store = openStores.FirstOrDefault(x => SameName(x.Name, storeName))
                     ?? throw new ValidationAppException(new() { ["storeName"] = ["Mağaza bulunamadı veya kapalı. Lütfen listeden seçiniz."] });
-        var date = DateOnly.Parse((string)data["date"]!, CultureInfo.InvariantCulture);
+        var date = WorkflowData.RequiredDate(ctx, "date");
         var today = BusinessTime.DateOf(Now);
         if (date > today) throw new ValidationAppException(new() { ["date"] = ["İleri tarihli ciro bildirimi yapılamaz."] });
         if (date < today.AddDays(-45)) throw new ValidationAppException(new() { ["date"] = ["45 günden eski ciro için Mağaza Muhasebesi ile iletişime geçiniz."] });

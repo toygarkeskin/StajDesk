@@ -28,8 +28,8 @@ Destek talepleri · envanter · çok adımlı onay akışları · 43 departman u
 </p>
 
 > **Proje durumu: çalışan bir demo.** Talep, onay, envanter ve kurum içi iletişim uçtan uca çalışır ve
-> testlidir. **Gerçek kullanıcılara henüz hazır değildir:** boş canlı veritabanı da demo hesaplarıyla dolar ve
-> yedekten geri yükleme denenmemiştir. Ayrıntı [Bugün ne çalışıyor](#bugün-ne-çalışıyor) tablosunda ve
+> testlidir. **Gerçek kullanıcılara henüz hazır değildir:** yedekten geri
+> yükleme denenmemiştir. Ayrıntı [Bugün ne çalışıyor](#bugün-ne-çalışıyor) tablosunda ve
 > [yol haritasında](docs/roadmap.md).
 
 ## StajDesk nedir?
@@ -144,7 +144,7 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **Otomatik yönlendirme** | Kategori, departman, anahtar kelime ve öncelik koşullarıyla gruba/kişiye/önceliğe yönlendirme; kuralı kaydetmeden deneme aracı |
 | **Bilgi bankası** | Makale ve SSS, "yararlı" oyu, görüntülenme sayısı |
 | **Envanter** | Donanım ve yazılım lisansı, zimmet/iade geçmişi, garanti takibi, kurulum sayısı |
-| **Form ve onay motoru** | Kodsuz form tasarımcısı (12 alan tipi, kişi seçici dahil). Onaylayıcı: başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim veya **formda seçilen kişi**. Onaylayıcı başvuranın kendisiyse adım kendiliğinden geçilir |
+| **Form ve onay motoru** | Kodsuz form tasarımcısı (12 alan tipi, kişi seçici dahil). Onaylayıcı: başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim veya **formda seçilen kişi**. Onaylayıcı başvuranın kendisiyse adım kendiliğinden geçilir; zorunlu adımların hiçbirinde başka onaylayıcı yoksa başvuru üst yöneticiye ya da sistem yöneticisine gider |
 | **İzin** | Kıdeme göre hak ediş, iş günü ve resmî tatil hesabı, bakiye ve çakışma kontrolü, onayda bakiyeden düşme, ekip takvimi |
 | **Avans / masraf** | Yönetilebilir tutar limitleri; limiti aşan başvuru sunucuda reddedilir |
 | **Ciro** | Yalnızca açık mağazalar, nakit + kart = toplam kontrolü, aynı mağaza/gün için mükerrer engeli, ortalama sepet, 30 günlük panel ve mağaza sıralaması |
@@ -260,8 +260,8 @@ aynı klasördedir.
 ## Testler
 
 ```bash
-cd backend && dotnet test        # 227 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
-cd frontend && npm test          # 114 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
+cd backend && dotnet test        # 308 xUnit: talep, iş akışı, ciro/vardiya, giriş, passkey, şifreleme, hesap yaşam döngüsü, mimari kuralları
+cd frontend && npm test          # 138 Vitest: form şeması, biçimlendirme, yetki, dinamik form, ızgara yerleşimi, menü tercihi, sürüm bildirimi ve kayıtları
 cd frontend && npm run e2e       # 47 Playwright: çalışan sisteme karşı uçtan uca (passkey, şifreli mesaj, yerleşim, sürüm bildirimi dahil)
 ```
 

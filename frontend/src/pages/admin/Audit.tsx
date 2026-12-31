@@ -6,7 +6,12 @@ import { fmt } from '@/lib/format'
 import type { AuditLog, Paged } from '@/lib/types'
 import { rowProps } from '@/lib/rowProps'
 
-const actionTone: Record<string, 'green' | 'blue' | 'red' | 'violet' | 'amber' | 'gray'> = { Create: 'green', Update: 'blue', Delete: 'red', Login: 'violet', PasswordChanged: 'amber', PasswordReset: 'amber' }
+/** Sunucunun yazdığı bütün işlem türleri; süzgeç de bu listeyi kullanır. Eksik kalırsa testi uyarır. */
+const actionTone: Record<string, 'green' | 'blue' | 'red' | 'violet' | 'amber' | 'gray'> = {
+  Create: 'green', Update: 'blue', Delete: 'red', Login: 'violet', PasswordChanged: 'amber', PasswordReset: 'amber',
+  PasskeyAdded: 'green', PasskeyRemoved: 'red', E2eeDeviceAdded: 'green', E2eeDeviceRevoked: 'red',
+  DepartmentMoved: 'blue', AccessRevoked: 'red', AccountHandover: 'amber',
+}
 
 export default function Audit() {
   const [f, setF] = useState({ search: '', entityType: '', action: '', from: '', to: '', page: 1 })

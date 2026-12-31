@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CheckCircle2, Send, Star } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Pencil, Send, Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import { Card, ErrorState, Skeleton, Spinner, Tabs } from '@/components/ui'
 import { api, ApiError, errorMessage } from '@/lib/api'
 import type { Survey, SurveyResults } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { SurveyBuilder } from './Surveys'
 
 export default function SurveyPage() {
   const { id } = useParams()
@@ -15,6 +16,7 @@ export default function SurveyPage() {
   const q = useQuery({ queryKey: ['survey', id], queryFn: () => api.get<Survey>(`/surveys/${id}`) })
   const [tab, setTab] = useState<'answer' | 'results'>('answer')
   const results = useQuery({ queryKey: ['survey-results', id], queryFn: () => api.get<SurveyResults>(`/surveys/${id}/results`), enabled: tab === 'results' })
+  const [edit, setEdit] = useState(false)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const submit = useMutation({
@@ -39,7 +41,13 @@ export default function SurveyPage() {
           <p className="mt-1 text-right text-xs muted">{answered} / {s.questions.length} yanıtlandı</p>
         </div>
       )}
-      {s.canManage && <Tabs className="mt-4" value={tab} onChange={setTab} tabs={[{ value: 'answer', label: 'Anket' }, { value: 'results', label: 'Sonuçlar' }]} />}
+      {s.canManage && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <Tabs value={tab} onChange={setTab} tabs={[{ value: 'answer', label: 'Anket' }, { value: 'results', label: 'Sonuçlar' }]} />
+          <button className="btn-secondary" onClick={() => setEdit(true)}><Pencil className="h-4 w-4" /> Düzenle</button>
+        </div>
+      )}
+      {edit && <SurveyBuilder survey={s} open onClose={() => setEdit(false)} />}
       {tab === 'results' ? (
         <div className="mt-5 space-y-4">
           {results.data && <p className="text-sm muted">{results.data.responseCount} yanıt</p>}

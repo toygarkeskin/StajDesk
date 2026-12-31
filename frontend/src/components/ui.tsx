@@ -314,6 +314,12 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
   )
 }
 
+/** Sayfalaması olmayan panolarda kayıtların tamamı gösterilmiyorsa bunu söyler; hepsi görünüyorsa hiçbir şey çizmez. */
+export function LimitNote({ shown, total, hint }: { shown: number; total: number; hint: string }) {
+  if (total <= shown) return null
+  return <div className="mb-4"><Alert tone="warning">{fmt.number(total)} kaydın {fmt.number(shown)} tanesi gösteriliyor. {hint}</Alert></div>
+}
+
 // ---------------------------------------------------------------- Katmanlar
 
 type ModalProps = { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' }

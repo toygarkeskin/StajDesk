@@ -92,6 +92,19 @@ public class SendMessageValidator : AbstractValidator<SendMessageRequest>
     public SendMessageValidator() => RuleFor(x => x.Body).NotEmpty().WithMessage("Mesaj boş olamaz.").MaximumLength(4000);
 }
 
+public class SaveStoreValidator : AbstractValidator<SaveStoreRequest>
+{
+    public SaveStoreValidator()
+    {
+        RuleFor(x => x.Code).NotEmpty().WithMessage("Mağaza kodu zorunludur.").MaximumLength(20);
+        RuleFor(x => x.Name).NotEmpty().WithMessage("Mağaza adı zorunludur.").MaximumLength(150);
+        RuleFor(x => x.City).MaximumLength(60);
+        RuleFor(x => x.Phone).MaximumLength(30);
+        RuleFor(x => x.Address).MaximumLength(300);
+        RuleFor(x => x.AreaSqm).InclusiveBetween(0, 9_999_999).When(x => x.AreaSqm.HasValue).WithMessage("Alan 0 ya da daha büyük olmalıdır.");
+    }
+}
+
 public class SaveOnCallValidator : AbstractValidator<SaveOnCallRequest>
 {
     public SaveOnCallValidator()

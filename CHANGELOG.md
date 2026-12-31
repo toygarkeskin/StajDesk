@@ -5,6 +5,47 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- Yılbaşı görünümü: kar, ışıklar ve kar örtüsü. İçerik & Banner sayfasındaki "Yılbaşı görünümü" sekmesinden açılır; kapatılana ya da isteğe bağlı bitiş tarihine kadar sürer.
+
+### Güvenlik
+
+- Yönetim ekranından bir hesabın e-posta adresi değiştirilince eski adrese haber gidiyor. Haber gönderilemezse ekran bunu söylüyor.
+- Onaylayıcısı başvuranın kendisi olan başvuru kendiliğinden onaylanmıyor: başvuranın yöneticisine, o da yoksa sistem yöneticisine gidiyor. Formda seçilen kişinin onayı, zorunlu onayın yerine geçmiyor.
+
+## [1.5.3] - 2026-12-27
+
+### Düzeltildi
+
+- İzin bakiyesi düzenlenirken boş bırakılan kutu 0 olarak kaydedilmiyor; kutu dolana kadar kaydetme kapalı.
+- Denetim kayıtlarındaki işlem süzgecinde eksik olan işlem türleri (geçiş anahtarı, şifreleme cihazı, birim değişikliği, erişim kapatma, hesap devri) var.
+- Denetim kayıtlarında bitiş tarihi seçilince o günün kayıtları da listeleniyor; günler Türkiye saatine göre hesaplanıyor.
+- Rehberde bir kişiye giden bağlantı, kişi ilk 200 çalışan arasında değilse de açılıyor; kişi bulunamazsa nedeni yazıyor.
+
+## [1.5.2] - 2026-12-27
+
+### Eklendi
+
+- Mağaza Yönetimi ekranından yeni mağaza eklenebiliyor. Canlıda demo verisi kapalı olduğu için mağaza açmanın yolu yoktu.
+- Yazılım lisansı ekleme ve düzenleme, cihaza yazılım ekleme ve kaldırma ekranları.
+- Yayınlanmış anket düzenlenebiliyor ve kapatılabiliyor. Yanıt geldiyse sorular, seçenekler ve anonimlik değiştirilemez.
+- Kullanılmayan rol ekrandan silinebiliyor; bir formda geçen rol silinemez.
+
+### Düzeltildi
+
+- 100'den fazla etkinlik varken yeni etkinlik kaydedilip hata gösterilmiyor; yönetim listesi en yeni 100 etkinliği gösteriyor.
+- Tarih alanı boş ya da eksik ciro ve vardiya formu "beklenmeyen hata" yerine nedenini söylüyor.
+- Yazılıp gönderilmemiş mesaj ya da talep yanıtı, başka kişiye veya talebe geçince orada görünmüyor.
+- Bir ekran açılamazsa boş sayfa yerine açıklama ve yenileme düğmesi çıkıyor.
+- Görevler ve talep panosu, kayıtların tamamı gösterilmiyorsa bunu söylüyor. Projelerdeki "Görevler" bağlantısı tüm görevleri açıyor.
+- Talep CSV'si ekrandaki sekme, arama ve tüm süzgeçlerle aynı kayıtları indiriyor.
+
+### Güvenlik
+
+- Kimse kendi başvurusunu onaylayamıyor. İşten ayrılan ya da birim değiştiren onaycının işleri başvuru sahibine devredilirse onay, yöneticiye ya da sistem yöneticisine geçiyor.
+- İç nota eklenen dosyayı talep sahibi göremiyor ve indiremiyor. Önceden eklenmiş dosyalar görünür kalır.
+
 ## [1.5.1] - 2026-12-23
 
 ### Düzeltildi
@@ -289,7 +330,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.1...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.2...v1.5.3
+[1.5.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.4.0...v1.4.1

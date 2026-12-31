@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeySquare, Laptop, Plus } from 'lucide-react'
+import { KeySquare, Laptop, Pencil, Plus } from 'lucide-react'
 import { AssetIcon } from '@/components/AssetIcon'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -15,6 +15,7 @@ import { useDepartments } from '@/lib/queries'
 import { DepartmentOptions } from '@/components/DepartmentOptions'
 import type { Asset, AssetStatus, AssetType, License, Paged } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { LicenseDrawer } from './LicenseDrawer'
 import { useCan } from '@/store/auth'
 
 const assetSchema = z.object({
@@ -77,6 +78,7 @@ export default function Inventory() {
   const [tab, setTab] = useState<'assets' | 'licenses'>('assets')
   const [filters, setFilters] = useState({ search: '', type: '', status: '', departmentId: '', warrantyExpiring: false, page: 1 })
   const [drawer, setDrawer] = useState(false)
+  const [license, setLicense] = useState<License | 'new' | null>(null)
   const departments = useDepartments()
   const params = { ...filters, type: filters.type || undefined, status: filters.status || undefined, departmentId: filters.departmentId || undefined, warrantyExpiring: filters.warrantyExpiring || undefined, mine: !viewAll, pageSize: 20 }
   const q = useQuery({ queryKey: ['assets', params], queryFn: () => api.get<Paged<Asset>>('/assets', params), placeholderData: keepPreviousData, enabled: tab === 'assets' })
@@ -86,7 +88,9 @@ export default function Inventory() {
   return (
     <div>
       <PageHeader eyebrow="Varlık yönetimi" title={viewAll ? 'Envanter' : 'Zimmetimdeki cihazlar'} description={viewAll ? 'Donanım ve yazılım varlıkları, zimmet/iade geçmişi ve garanti takibi.' : 'Adınıza zimmetli cihazlar. Arıza için cihaz seçerek talep açabilirsiniz.'}
-        actions={manage && tab === 'assets' && <button className="btn-primary" onClick={() => setDrawer(true)}><Plus className="h-4 w-4" /> Varlık ekle</button>} />
+        actions={manage && (tab === 'assets'
+          ? <button className="btn-primary" onClick={() => setDrawer(true)}><Plus className="h-4 w-4" /> Varlık ekle</button>
+          : <button className="btn-primary" onClick={() => setLicense('new')}><Plus className="h-4 w-4" /> Lisans ekle</button>)} />
       {viewAll && <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[{ value: 'assets', label: <span className="inline-flex items-center gap-2"><Laptop className="h-4 w-4" /> Donanım</span> }, { value: 'licenses', label: <span className="inline-flex items-center gap-2"><KeySquare className="h-4 w-4" /> Yazılım lisansları</span> }]} />}
 
       {tab === 'assets' ? (
@@ -136,7 +140,7 @@ export default function Inventory() {
           </QueryState>
         </>
       ) : (
-        <QueryState query={licenses}>
+        <QueryState query={licenses} empty={(d) => d.length === 0 && <div className="card"><EmptyState title="Kayıtlı lisans yok" /></div>}>
           {(list) => (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((l) => (
@@ -146,6 +150,7 @@ export default function Inventory() {
                   <Progress className="mt-1.5" value={(l.used / l.seats) * 100} tone={l.used / l.seats > 0.9 ? 'amber' : 'brand'} />
                   <div className="mt-3 flex justify-between text-xs muted"><span>Bitiş: {fmt.date(l.expiresAt)}</span><span>{fmt.money(l.cost)}</span></div>
                   {l.notes && <p className="mt-2 text-xs text-amber-fg">{l.notes}</p>}
+                  {manage && <button className="btn-ghost btn-sm mt-3" onClick={() => setLicense(l)} aria-label={`${l.name} lisansını düzenle`}><Pencil className="h-3.5 w-3.5" /> Düzenle</button>}
                 </div>
               ))}
             </div>
@@ -153,6 +158,7 @@ export default function Inventory() {
         </QueryState>
       )}
       <AssetDrawer open={drawer} onClose={() => setDrawer(false)} />
+      {license && <LicenseDrawer license={license === 'new' ? undefined : license} onClose={() => setLicense(null)} />}
     </div>
   )
 }

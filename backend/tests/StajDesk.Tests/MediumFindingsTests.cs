@@ -100,8 +100,8 @@ public class MediumFindingsTests
         foreach (var req in new[] { own with { ManagerId = w.OtherEmployee.Id }, own with { DepartmentId = w.Accounting.Id }, own with { HireDate = new DateOnly(2001, 1, 1) } })
             Assert.Equal(HttpStatusCode.Forbidden, (await Assert.ThrowsAsync<AppException>(() => Users.UpdateAsync(w.Agent.Id, req, ItStaff, default))).Status);
 
-        Assert.Equal("555", (await Users.UpdateAsync(w.Agent.Id, own with { Phone = "555" }, ItStaff, default)).Phone);
-        Assert.Equal(w.Manager.Id, (await Users.UpdateAsync(w.OtherEmployee.Id, Req(w.OtherEmployee) with { ManagerId = w.Manager.Id }, ItStaff, default)).Manager!.Id);
+        Assert.Equal("555", (await Users.UpdateAsync(w.Agent.Id, own with { Phone = "555" }, ItStaff, default)).User.Phone);
+        Assert.Equal(w.Manager.Id, (await Users.UpdateAsync(w.OtherEmployee.Id, Req(w.OtherEmployee) with { ManagerId = w.Manager.Id }, ItStaff, default)).User.Manager!.Id);
     }
 
     [Fact]

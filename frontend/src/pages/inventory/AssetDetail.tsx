@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, LifeBuoy, Pencil, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, LifeBuoy, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,7 +7,7 @@ import { Avatar, Badge, Card, DefinitionList, EmptyState, ErrorState, Field, Mod
 import { useConfirm } from '@/components/confirm'
 import { api, errorMessage } from '@/lib/api'
 import { assetStatusMeta, assetTypeLabel, fmt, statusMeta } from '@/lib/format'
-import type { AssetDetail as A, AssetStatus } from '@/lib/types'
+import type { AssetDetail as A, AssetStatus, License } from '@/lib/types'
 import { useCan } from '@/store/auth'
 import { AssetDrawer } from './Inventory'
 import { AssetIcon } from '@/components/AssetIcon'
@@ -30,6 +30,11 @@ export default function AssetDetail() {
   const done = (msg: string) => { qc.invalidateQueries({ queryKey: ['asset', id] }); qc.invalidateQueries({ queryKey: ['assets'] }); toast.success(msg); setCheckout(false); setCheckin(false); setNote(''); setWho(null) }
   const doCheckout = useMutation({ mutationFn: () => api.post(`/assets/${id}/checkout`, { userId: who!.id, note }), onSuccess: () => done('Zimmet kaydı oluşturuldu.'), onError: (e) => toast.error(errorMessage(e)) })
   const doCheckin = useMutation({ mutationFn: () => api.post(`/assets/${id}/checkin`, { condition, note, newStatus }), onSuccess: () => done('İade alındı.'), onError: (e) => toast.error(errorMessage(e)) })
+  const [licenseId, setLicenseId] = useState<string | null>(null)
+  const licenses = useQuery({ queryKey: ['licenses'], queryFn: () => api.get<License[]>('/licenses'), enabled: licenseId !== null })
+  const softwareChanged = (msg: string) => { qc.invalidateQueries({ queryKey: ['asset', id] }); qc.invalidateQueries({ queryKey: ['licenses'] }); setLicenseId(null); toast.success(msg) }
+  const install = useMutation({ mutationFn: () => api.post(`/licenses/${licenseId}/install`, { assetId: Number(id) }), onSuccess: () => softwareChanged('Yazılım kaydedildi.'), onError: (e) => toast.error(errorMessage(e)) })
+  const uninstall = useMutation({ mutationFn: (x: number) => api.del(`/licenses/installations/${x}`), onSuccess: () => softwareChanged('Yazılım kaydı kaldırıldı.'), onError: (e) => toast.error(errorMessage(e)) })
   const del = useMutation({ mutationFn: () => api.del(`/assets/${id}`), onSuccess: () => { toast.success('Varlık silindi.'); nav('/inventory') }, onError: (e) => toast.error(errorMessage(e)) })
 
   if (q.isLoading) return <Skeleton className="h-96" />
@@ -94,15 +99,23 @@ export default function AssetDetail() {
             ]} />
             {a.notes && <p className="mt-3 rounded-xl border-l-4 border-amber bg-amber/14 p-3 text-xs text-amber-fg">{a.notes}</p>}
           </Card>
-          <Card title="Kurulu yazılımlar" bodyClass="">
+          <Card title="Kurulu yazılımlar" bodyClass="" actions={manage && can('inventory.view') && <button className="btn-ghost btn-sm" onClick={() => setLicenseId('')}><Plus className="h-3.5 w-3.5" /> Ekle</button>}>
             {software.length === 0 ? <EmptyState title="Kayıtlı yazılım yok" /> : (
-              <ul className="flex flex-wrap gap-2 px-5 py-3">{software.map((s) => <li key={s.id} className="flex items-center gap-2 rounded-full bg-canvas-2 py-1.5 pr-2 pl-3.5 text-sm font-semibold"><span>{s.name}</span><span className="rounded-full bg-surface px-2 text-xs muted">{s.version}</span></li>)}</ul>
+              <ul className="flex flex-wrap gap-2 px-5 py-3">{software.map((s) => <li key={s.id} className="flex items-center gap-2 rounded-full bg-canvas-2 py-1.5 pr-2 pl-3.5 text-sm font-semibold"><span>{s.name}</span><span className="rounded-full bg-surface px-2 text-xs muted">{s.version}</span>{manage && can('inventory.view') && <button className="text-muted hover:text-danger-fg" disabled={uninstall.isPending} aria-label={`${s.name} kaydını kaldır`} onClick={async () => (await confirm({ title: 'Yazılım kaydı kaldırılsın mı?', message: `${s.name} bu cihazdan kaldırılmış sayılacak ve lisans boşa çıkacak.`, danger: true, confirmText: 'Kaldır' })) && uninstall.mutate(s.id)}><X className="h-3.5 w-3.5" /></button>}</li>)}</ul>
             )}
           </Card>
         </aside>
       </div>
 
       <AssetDrawer open={edit} asset={a} onClose={() => setEdit(false)} />
+      <Modal open={licenseId !== null} onClose={() => setLicenseId(null)} title="Yazılım ekle" footer={<><button className="btn-secondary" onClick={() => setLicenseId(null)}>Vazgeç</button><button className="btn-primary" disabled={!licenseId || install.isPending} onClick={() => install.mutate()}>{install.isPending && <Spinner />} Ekle</button></>}>
+        <Field label="Lisans" required help="Boş lisansı kalmayanlar seçilemez.">
+          <select className="input" value={licenseId ?? ''} onChange={(e) => setLicenseId(e.target.value)}>
+            <option value="">Seçiniz</option>
+            {licenses.data?.filter((l) => !software.some((s) => s.licenseId === l.id)).map((l) => <option key={l.id} value={l.id} disabled={l.used >= l.seats}>{l.name} {l.version} ({l.used}/{l.seats})</option>)}
+          </select>
+        </Field>
+      </Modal>
       <Modal open={checkout} onClose={() => setCheckout(false)} title="Zimmetle (teslim)" footer={<><button className="btn-secondary" onClick={() => setCheckout(false)}>Vazgeç</button><button className="btn-primary" disabled={!who || doCheckout.isPending} onClick={() => doCheckout.mutate()}>{doCheckout.isPending && <Spinner />} Zimmetle</button></>}>
         <div className="space-y-4">
           <Field label="Teslim alacak çalışan" required><UserPicker value={who} onChange={setWho} /></Field>
