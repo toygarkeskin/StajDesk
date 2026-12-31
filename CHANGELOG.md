@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- Yönetim ekranından bir hesabın e-posta adresi değiştirilince eski adrese haber gidiyor. Haber gönderilemezse ekran bunu söylüyor.
+
 ## [1.5.3] - 2026-12-27
 
 ### Düzeltildi

@@ -53,6 +53,7 @@ flowchart LR
 | S2 | Çalınan oturum | 15 dk JWT yalnızca bellekte; yenileme jetonu httpOnly, `SameSite=Strict`, veritabanında özet, her kullanımda döner; **eski jeton yeniden kullanılırsa tüm oturumlar kapanır** | Hesap devre dışı bırakılınca ve (1.2.7'den itibaren) parola değiştirilince/sıfırlanınca erişim jetonu anında düşer. Redis kapalıyken iptal işareti okunamaz ve istek **engellenmez** (kasıtlı; yalnızca yenileme jetonu iptali geçerli kalır, açık jeton süresi dolana kadar, en çok 15 dk + 30 sn çalışır). **1.2.6 ve öncesinde** parola değişimi erişim jetonunu kesmiyordu | O |
 | S3 | E-posta kutusunun ele geçirilmesi | İkinci adım kodu yalnızca e-postayla gider; passkey kullanıcıya özeldir | İki adımlı girişin gücü e-posta kutusunun gücüne eşittir; kurtarma kodu yoktur | O |
 | S4 | Kimlik sahteciliği ile E2EE anahtar değişimi | Parmak izi karşılaştırma paneli | Kötü niyetli sunucu sahte anahtar dağıtabilir; **anahtar değişimi uyarısı ve otomatik çapraz imzalama yok** ([e2ee.md](../guides/e2ee.md)) | O |
+| S5 | Kullanıcı yöneten biri hesabın e-postasını değiştirip parolayı sıfırlayarak girer | Yönetici ve hassas yetkili hesapları yalnızca aynı yetkilere sahip olan değiştirebilir; adres değişince **eski adrese** haber gider; denetim kaydı | Değişiklik engellenmez, yalnızca fark edilir. E-posta kapalıysa ya da gönderilemezse haber gitmez; ekran bunu işlemi yapana söyler, gönderim hatası günlüğe yazılır. Rolü hassas yetki taşımayan yönetici unvanlı hesaplar (ör. IT müdürü) bu kısıtın dışındadır | O |
 
 ### Kurcalama (Tampering)
 

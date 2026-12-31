@@ -148,6 +148,7 @@ builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<AccountHandover>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<TempPasswordMailer>();
+builder.Services.AddScoped<EmailChangeMailer>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<AccountRequestService>();
 builder.Services.AddScoped<DirectoryService>();
