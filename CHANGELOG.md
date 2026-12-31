@@ -12,6 +12,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ### Güvenlik
 
 - Yönetim ekranından bir hesabın e-posta adresi değiştirilince eski adrese haber gidiyor. Haber gönderilemezse ekran bunu söylüyor.
+- `ws` paketi 7.5.16 ve 8.23.4 sürümlerine yükseltildi; önceki sürümlerde hizmet reddi açıkları vardı.
 - Onaylayıcısı başvuranın kendisi olan başvuru kendiliğinden onaylanmıyor: başvuranın yöneticisine, o da yoksa sistem yöneticisine gidiyor. Formda seçilen kişinin onayı, zorunlu onayın yerine geçmiyor.
 
 ## [1.5.3] - 2026-12-27
