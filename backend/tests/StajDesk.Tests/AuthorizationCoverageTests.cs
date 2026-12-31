@@ -33,7 +33,7 @@ public class AuthorizationCoverageTests
         "AuthController.PasskeyLogin", "AuthController.Refresh", "AuthController.Logout",
         // Kayıt: varsayılan kapalı, açıkken yalnız izinli alan adı ve Çalışan rolü (RegistrationService)
         "AuthController.RegistrationStatus", "AuthController.Register",
-        "PublicController.Home", "PublicController.Market", "PublicController.Weather",
+        "PublicController.Home", "PublicController.Market", "PublicController.Weather", "PublicController.Theme",
     ];
 
     [Fact]

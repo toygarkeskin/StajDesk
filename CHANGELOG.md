@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Eklendi
+
+- Yılbaşı görünümü: kar, ışıklar ve kar örtüsü. İçerik & Banner sayfasındaki "Yılbaşı görünümü" sekmesinden açılır; kapatılana ya da isteğe bağlı bitiş tarihine kadar sürer.
+
 ### Güvenlik
 
 - Yönetim ekranından bir hesabın e-posta adresi değiştirilince eski adrese haber gidiyor. Haber gönderilemezse ekran bunu söylüyor.
