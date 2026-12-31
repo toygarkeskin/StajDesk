@@ -144,7 +144,7 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **Otomatik yönlendirme** | Kategori, departman, anahtar kelime ve öncelik koşullarıyla gruba/kişiye/önceliğe yönlendirme; kuralı kaydetmeden deneme aracı |
 | **Bilgi bankası** | Makale ve SSS, "yararlı" oyu, görüntülenme sayısı |
 | **Envanter** | Donanım ve yazılım lisansı, zimmet/iade geçmişi, garanti takibi, kurulum sayısı |
-| **Form ve onay motoru** | Kodsuz form tasarımcısı (12 alan tipi, kişi seçici dahil). Onaylayıcı: başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim veya **formda seçilen kişi**. Onaylayıcı başvuranın kendisiyse adım kendiliğinden geçilir |
+| **Form ve onay motoru** | Kodsuz form tasarımcısı (12 alan tipi, kişi seçici dahil). Onaylayıcı: başvuranın yöneticisi, departman yöneticisi, rol, belirli kişi, sorumlu birim veya **formda seçilen kişi**. Onaylayıcı başvuranın kendisiyse adım kendiliğinden geçilir; zorunlu adımların hiçbirinde başka onaylayıcı yoksa başvuru üst yöneticiye ya da sistem yöneticisine gider |
 | **İzin** | Kıdeme göre hak ediş, iş günü ve resmî tatil hesabı, bakiye ve çakışma kontrolü, onayda bakiyeden düşme, ekip takvimi |
 | **Avans / masraf** | Yönetilebilir tutar limitleri; limiti aşan başvuru sunucuda reddedilir |
 | **Ciro** | Yalnızca açık mağazalar, nakit + kart = toplam kontrolü, aynı mağaza/gün için mükerrer engeli, ortalama sepet, 30 günlük panel ve mağaza sıralaması |

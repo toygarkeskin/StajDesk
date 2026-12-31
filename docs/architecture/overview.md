@@ -103,6 +103,7 @@ flowchart LR
 
 - `FormDefinition` alanları ve adımları `jsonb` sütunlarında tutulur; form tasarımcısı bunları düzenler.
 - Onaylayıcı çözümleme: `Manager` → başvuranın yöneticisi, `DepartmentManager`, `ResponsibleDepartment` → formun sahibi birimin yöneticisi, `Role`, `User`. Bulunamazsa Admin'e düşer; onaylayıcı başvuranın kendisiyse adım **otomatik atlanır** (kayda geçer).
+- Zorunlu adımların (`FieldUser` dışındakiler) hepsi atlanamaz: hiçbirinde başka onaylayıcı yoksa adım başvuranın yöneticisine, o da yoksa sistem yöneticilerine gider; onlar da yoksa işlem nedeni söylenerek reddedilir. Yalnızca sistem yöneticisinin tanımlayabildiği adımsız formlar anında onaylanır.
 - Tüm adımlar onaylanınca başvuru `Approved` olur ve sorumlu birim yöneticisine atanır; işlem yapılınca `Completed` işaretlenir.
 - `FieldUser` onaylayıcı tipi: onaylayıcı, formdaki `user` tipli bir alanda seçilen çalışandır (ör. vardiya takası). Alan boşsa adım atlanır, yöneticilere düşmez.
 - `Kind` alanı özel iş mantığı bağlar: `leave` (iş günü, resmî tatil, çakışma, bakiye; onayda bakiyeden düşer), `expense` / `advance` (limit kontrolü), `revenue` (mağaza doğrulama, nakit + kart = toplam, mükerrer engeli, ortalama sepet; `/api/revenue/summary`), `shift` (tarih aralığı, izin çakışması, aynı güne ikinci talep, takas kişisi aynı departman; `/api/shifts`).

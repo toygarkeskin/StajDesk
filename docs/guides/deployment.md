@@ -47,6 +47,12 @@ yönlendirme ve HSTS otomatiktir; elle sertifika kopyalamazsınız.
 
 Eksik bir ayar varsa compose başlamadan durur ve hangi değerin eksik olduğunu söyler.
 
+### Sonraki başlatmalar
+
+Güncelleme, geri yükleme ya da `.env` değişikliğinden sonra da **her `up` komutunda iki dosyayı birlikte verin**.
+Yalnızca `docker compose up -d` yazmak canlı sunucuda geliştirme ayarlarını uygular: Swagger ve kendi kendine
+kayıt açılır, güvenli çerez ve IP başına giriş sınırı kapanır.
+
 ### İlk yönetici
 
 Boş canlı veritabanında demo hesap oluşturulmaz. Yalnızca roller, departmanlar, formlar ve `ADMIN_EMAIL`
