@@ -18,6 +18,9 @@ node scripts/setup-secrets.mjs --force    # yeniden üretir
 | `backend/src/StajDesk.Api/appsettings.Local.json` | API'yi yerelde çalıştırırken |
 | `backend/src/StajDesk.Worker/appsettings.Local.json` | Worker'ı yerelde çalıştırırken |
 
+Betik bu dosyaları yalnızca sahibinin okuyabileceği izinle (`0600`) yazar, var olanların iznini de daraltır.
+Windows'ta bu izin etkisizdir; klasör izinleri geçerlidir.
+
 Demo hesaplarının parolası ekrana yazdırılmaz; `.env` içindeki `SEED_DEFAULT_PASSWORD`
 satırından okunur.
 

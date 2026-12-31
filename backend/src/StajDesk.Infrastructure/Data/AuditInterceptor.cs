@@ -15,6 +15,15 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider cloc
     private static readonly HashSet<string> Sensitive = ["PasswordHash", "TokenHash", "ReplacedByHash", "FailedLoginCount", "UpdatedAt", "CreatedAt", "Version"];
     // Alan düzeyinde şifreli kişisel veriler: değerleri (eski/yeni) denetim günlüğüne düz metin olarak yazılmaz; yalnızca "değişti" bilgisi tutulur.
     private static readonly HashSet<string> Encrypted = ["Phone", "Bio", "BirthDate"];
+    // Şifrelenmeyen ama kişisel ya da gizli bilgi taşıyabilen alanlar: denetim günlüğüne yalnızca alanın yazıldığı/değiştiği geçer, değeri geçmez.
+    private static readonly Dictionary<Type, HashSet<string>> Masked = new()
+    {
+        [typeof(User)] = [nameof(User.DeactivationReason)],
+        [typeof(AccountRequest)] = [nameof(AccountRequest.Phone), nameof(AccountRequest.Note), nameof(AccountRequest.RejectReason)],
+        [typeof(Store)] = [nameof(Store.Phone)],
+        // Form içeriği: izin gerekçesi, personel kartındaki yeni değer vb. Özet de bu içerikten üretilir.
+        [typeof(FormSubmission)] = [nameof(FormSubmission.Data), nameof(FormSubmission.Summary)],
+    };
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
@@ -47,6 +56,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider cloc
                 if (entry.State == EntityState.Modified && (!p.IsModified || Equals(p.OriginalValue, p.CurrentValue))) continue;
                 if (entry.State == EntityState.Added && p.CurrentValue is null) continue;
                 if (entry.Entity is User && Encrypted.Contains(p.Metadata.Name)) { changes[p.Metadata.Name] = "(encrypted)"; continue; }
+                if (Masked.TryGetValue(entry.Metadata.ClrType, out var masked) && masked.Contains(p.Metadata.Name)) { changes[p.Metadata.Name] = "(masked)"; continue; }
                 changes[p.Metadata.Name] = entry.State switch
                 {
                     EntityState.Modified => new { from = p.OriginalValue, to = p.CurrentValue },

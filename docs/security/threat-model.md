@@ -70,7 +70,7 @@ flowchart LR
 | # | Tehdit | Mevcut kontrol | Artık risk | Önem |
 |---|---|---|---|---|
 | R1 | "Ben yapmadım" | `AuditInterceptor` kullanıcı + IP ile değişiklikleri; giriş, parola değişimi/sıfırlama, passkey ve E2EE cihaz olayları kaydedilir | **Denetim tablosu değiştirilemez değildir**: veritabanı yazma erişimi olan biri kayıt silebilir/değiştirebilir; imza, hash zinciri ya da dış arşiv yok. **Başarısız girişler `audit_logs`'a değil yalnızca Seq'e** (uyarı düzeyi) yazılır | O |
-| R2 | Denetim kaydı sızıntısı | Kayıt görüntüleme `audit.view` iznine bağlı; şifreli alanlar `(encrypted)` yazılır | — | D |
+| R2 | Denetim kaydı sızıntısı | Kayıt görüntüleme `audit.view` iznine bağlı; şifreli alanlar `(encrypted)`, başvuru içeriği ve telefon gibi alanlar `(masked)` yazılır | Maskelemeden önceki kayıtlar eski değerleri taşır. Ad, e-posta ve destek talebi metni maskelenmez | D |
 
 ### Bilgi ifşası (Information disclosure)
 

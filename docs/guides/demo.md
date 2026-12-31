@@ -57,5 +57,6 @@ Bir talep açın: kullanıcı işlemi başarılıdır, olay kalıcı kuyrukta be
 docker compose start worker
 ```
 
-Bekleyen bildirimler işlenir. Hiçbiri kaybolmaz, hiçbiri iki kez gelmez
-([ADR 0002](../architecture/decisions/0002-transactional-outbox.md)).
+Bekleyen bildirimler işlenir: hiçbiri kaybolmaz, uygulama içi bildirim iki kez görünmez
+([ADR 0002](../architecture/decisions/0002-transactional-outbox.md)). E-postada bu garanti yoktur; bir
+kesintiden sonra aynı e-posta ikinci kez gelebilir.

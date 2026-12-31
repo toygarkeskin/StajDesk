@@ -122,6 +122,38 @@ public class FieldCryptoTests
         Assert.Contains("(encrypted)", log.Changes);
     }
 
+    [Fact]
+    public async Task Denetim_gunlugu_form_icerigini_ve_telefonlari_yazmaz()
+    {
+        _ = new TestWorld(); // sağlayıcıyı yapılandırır
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new AuditInterceptor(new NullUser(), TimeProvider.System)).Options);
+        var user = new User { FirstName = "A", LastName = "B", Email = "a@b" };
+        var request = new AccountRequest { FirstName = "C", LastName = "D", Email = "c@d", Phone = "gizli-1", Note = "gizli-2" };
+        var store = new Store { Code = "M1", Name = "Mağaza", Phone = "gizli-3" };
+        var form = new FormSubmission { Number = "F-1", Data = """{"neden":"gizli-4"}""", Summary = "gizli-5", Amount = 1250 };
+        db.AddRange(user, request, store, form);
+        await db.SaveChangesAsync();
+
+        // Güncellemede ne eski ne yeni değer yazılır
+        user.DeactivationReason = "gizli-6";
+        request.RejectReason = "gizli-7";
+        store.Phone = "gizli-8";
+        form.Data = """{"neden":"gizli-9"}""";
+        await db.SaveChangesAsync();
+
+        // Silmede de son değer yazılmaz
+        db.Remove(store);
+        await db.SaveChangesAsync();
+
+        var logs = await db.AuditLogs.ToListAsync();
+        Assert.All(logs, l => Assert.DoesNotContain("gizli-", l.Changes));
+        // Alanın değiştiği ve gizli olmayan alanlar kayıtta kalır
+        Assert.Equal(4, logs.Count(l => l.Action == "Update" && l.Changes!.Contains("(masked)")));
+        Assert.Contains(logs, l => l.EntityType == nameof(Store) && l.Action == "Delete" && l.Changes!.Contains("(masked)"));
+        Assert.Contains(logs, l => l.EntityType == nameof(FormSubmission) && l.Action == "Create" && l.Changes!.Contains("1250"));
+    }
+
     private sealed class NullUser : ICurrentUser
     {
         public Guid? UserId => null;
