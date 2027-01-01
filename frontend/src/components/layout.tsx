@@ -514,6 +514,17 @@ function PortalFooter() {
   )
 }
 
+/** Demo oturumunda her sayfanın üstünde durur: değişiklik düğmelerinin neden çalışmadığı baştan belli olsun. */
+export function DemoNotice() {
+  const isDemo = useAuth((s) => s.user?.isDemo)
+  if (!isDemo) return null
+  return (
+    <div role="note" className="mb-4 rounded-2xl border border-amber/30 bg-amber/15 px-4 py-2.5 text-sm text-amber-fg">
+      <b>Demo: değişiklik kapalı.</b> Ekranları gezebilirsiniz; kaydetme, silme ve gönderme çalışmaz. Kişiler ve kayıtlar örnektir.
+    </div>
+  )
+}
+
 export function PortalLayout() {
   const collapsed = useUi((s) => s.sidebarCollapsed)
   const navigate = useNavigate()
@@ -542,6 +553,7 @@ export function PortalLayout() {
         {/* İçerik, menü ve üst çubuktan kalan genişliği kullanır. 2400 px üstü (ultra geniş ekran) okunabilirlik için sınırlı;
             dar okuma sayfaları (duyuru, makale, form) kendi max-w sınırını sayfa içinde taşır. */}
         <main ref={main} id="main" className="mx-auto w-full max-w-[2400px] flex-1 px-4 pt-3 pb-8 sm:px-6 lg:px-8 lg:pb-12 2xl:px-10">
+          <DemoNotice />
           <Outlet />
         </main>
         <PortalFooter />

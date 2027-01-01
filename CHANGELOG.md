@@ -11,6 +11,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - `scripts/backup.mjs`: veritabanını ve yüklenen dosyaları yedekler, yedeğin okunabildiğini denetler ve 7 günden eski günlük yedekleri siler.
 - Doğrulama uygulamasıyla giriş: profildeki "Parola ve güvenlik" sekmesinden açılırsa girişte e-posta kodu yerine telefondaki uygulamanın kodu istenir. Telefon yanınızda değilse tek kullanımlık yedek kodlar kullanılır.
 - Süresi dolan oturum, giriş kodu, kuyruk, bildirim ve denetim kayıtları için günlük temizlik. Varsayılan olarak kapalı; `RETENTION_MODE=Preview` yalnızca sayar, `Delete` kalıcı olarak siler.
+- Herkese açık tanıtım kurulumu için parolasız, salt okunur demo girişi (`DEMO_LOGIN=true`). Varsayılan olarak kapalı; demo oturumu hiçbir veriyi değiştiremez ve ziyaretçinin IP adresi veritabanına yazılmaz.
 
 ### Güvenlik
 

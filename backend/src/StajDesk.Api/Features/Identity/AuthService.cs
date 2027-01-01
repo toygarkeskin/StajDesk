@@ -15,8 +15,13 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Api.Features;
 
 public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtTokenService jwt, LoginRateLimiter limiter,
-    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, TotpService totp, ISessionRevocation sessions, ILogger<AuthService> logger)
+    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, TotpService totp, ISessionRevocation sessions, ILogger<AuthService> logger,
+    IOptions<DemoOptions>? demoOptions = null)
 {
+    private readonly DemoOptions demo = demoOptions?.Value ?? new DemoOptions();
+
+    /// <summary>Demo oturumu kısa ömürlüdür: ziyaretçi sayısı kadar kayıt birikmesin.</summary>
+    public static readonly TimeSpan DemoSessionLifetime = TimeSpan.FromHours(12);
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     /// <summary>Döndürmeden bu kadar sonra gelen eski refresh token, çalıntı değil eşzamanlı yenileme (ör. iki sekme) sayılır.</summary>
@@ -88,11 +93,32 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     public async Task<(AuthResponse Response, string RefreshToken)> LoginWithPasskeyAsync(PasskeyLoginFinish req, string? ip, CancellationToken ct) =>
         await CompleteLoginAsync(await passkeys.FinishLoginAsync(req, ct), ip, ct);
 
+    /// <summary>
+    /// Parolasız demo girişi. Hesap yalnızca Çalışan rolündeyse açılır: ayar yanlışlıkla yetkili bir hesabı gösterse bile
+    /// o hesabın verisi herkese açılmaz. Ziyaretçinin IP adresi kaydedilmez, denetim kaydı ve son giriş zamanı yazılmaz.
+    /// </summary>
+    public async Task<(AuthResponse Response, string RefreshToken)> DemoLoginAsync(CancellationToken ct)
+    {
+        if (!demo.Enabled) throw AppException.NotFound("Sayfa");
+        var email = demo.Email.Trim().ToLowerInvariant();
+        var user = await db.Users.AsNoTracking().Include(u => u.Roles).ThenInclude(r => r.Role).FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (user is null || !user.IsActive || user.MustChangePassword || user.Roles.Count == 0 || user.Roles.Any(r => r.Role.Code != RoleCodes.Employee))
+        {
+            logger.LogWarning("Demo hesabı kullanıma uygun değil: etkin, parolası belirlenmiş ve yalnızca Çalışan rolünde olmalı");
+            throw new AppException(HttpStatusCode.ServiceUnavailable, "Demo girişi şu anda kullanılamıyor.", "DEMO_UNAVAILABLE");
+        }
+        if (db.Database.IsRelational()) await db.RefreshTokens.Where(t => t.UserId == user.Id && t.ExpiresAt < Now).ExecuteDeleteAsync(ct);
+        var refresh = IssueRefreshToken(user, null, out _);
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Demo oturumu açıldı");
+        return (await BuildAsync(user.Id, ct), refresh);
+    }
+
     private async Task<(AuthResponse Response, string RefreshToken)> CompleteLoginAsync(User user, string? ip, CancellationToken ct)
     {
         user.LastLoginAt = Now;
         db.AuditLogs.Add(new AuditLog { UserId = user.Id, UserName = user.FullName, Action = "Login", EntityType = nameof(User), EntityId = user.Id.ToString(), IpAddress = ip, CreatedAt = Now });
-        var refresh = IssueRefreshToken(user.Id, ip);
+        var refresh = IssueRefreshToken(user, ip, out _);
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Kullanıcı giriş yaptı {UserId}", user.Id);
         return (await BuildAsync(user.Id, ct), refresh);
@@ -111,6 +137,8 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
             // yeniledi; istemci kısa süre sonra yeni çerezle tekrar dener. Oturumlar kapatılmaz.
             if (token.ReplacedByHash is not null && Now - token.RevokedAt.Value < RotationGrace)
                 throw new AppException(HttpStatusCode.Unauthorized, "Oturum yenileniyor, lütfen tekrar deneyiniz.", RefreshInProgress);
+            // Demo hesabını bütün ziyaretçiler paylaşır: birinin eski çerezi diğerlerinin oturumunu kapatmamalı.
+            if (demo.IsDemo(token.User)) throw AppException.Unauthorized("Oturumunuz sona erdi. Lütfen tekrar giriş yapınız.");
             // Daha önce kullanılmış (döndürülmüş) bir token tekrar geldi: çalınmış olabilir, tüm oturumları kapat.
             logger.LogWarning("Refresh token yeniden kullanımı tespit edildi {UserId}; tüm oturumlar kapatıldı", token.UserId);
             await RevokeAllAsync(token.UserId, ct);
@@ -118,7 +146,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         }
         if (!token.IsActive(Now) || !token.User.IsActive) throw AppException.Unauthorized("Oturumunuz sona erdi. Lütfen tekrar giriş yapınız.");
 
-        var newRaw = IssueRefreshToken(token.UserId, ip, out var newHash);
+        var newRaw = IssueRefreshToken(token.User, ip, out var newHash);
         // Tek atomik adımda "sahiplen": aynı token ile eşzamanlı iki istekten yalnızca biri satırı döndürebilir
         if (!await ClaimAsync(token, newHash, ct))
             throw new AppException(HttpStatusCode.Unauthorized, "Oturum yenileniyor, lütfen tekrar deneyiniz.", RefreshInProgress);
@@ -150,7 +178,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         user.MustChangePassword = false;
         await RevokeAllAsync(user.Id, ct);
         db.AuditLogs.Add(new AuditLog { UserId = user.Id, UserName = user.FullName, Action = "PasswordChanged", EntityType = nameof(User), EntityId = user.Id.ToString(), IpAddress = ip, CreatedAt = Now });
-        var refresh = IssueRefreshToken(user.Id, ip);
+        var refresh = IssueRefreshToken(user, ip, out _);
         await db.SaveChangesAsync(ct);
         // Parola değişince çalınmış olabilecek açık erişim belirteçleri de düşer (yalnızca refresh token iptali 15 dk boşluk bırakırdı).
         // İşaret bir saniye geriye yazılır: aşağıda bu istekte verilen yeni belirteç aynı saniyede üretilir ve etkilenmemelidir.
@@ -178,24 +206,28 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         return new MeDto(u.Id, u.FirstName, u.LastName, u.FullName, u.Email, u.EmployeeNo,
             u.Department is null ? null : new DeptRef(u.Department.Id, u.Department.Name), u.JobTitle?.Name,
             u.Manager is null ? null : new Ref(u.Manager.Id, u.Manager.FullName), u.Phone, u.BirthDate, u.HireDate, u.Location, u.Bio, u.EmploymentType,
-            u.Roles.Select(r => new RoleRef(r.Role.Code, r.Role.Name)).ToList(), perms, u.MustChangePassword, u.PhotoFileId);
+            u.Roles.Select(r => new RoleRef(r.Role.Code, r.Role.Name)).ToList(), perms, u.MustChangePassword, u.PhotoFileId, demo.IsDemo(u));
     }
 
     private async Task<AuthResponse> BuildAsync(Guid userId, CancellationToken ct)
     {
         var me = await MeAsync(userId, ct);
         var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
-        var (token, expires) = jwt.CreateAccessToken(user, me.Roles.Select(r => r.Code), me.Permissions);
+        var (token, expires) = jwt.CreateAccessToken(user, me.Roles.Select(r => r.Code), me.Permissions, me.IsDemo);
         return new AuthResponse(token, expires, me);
     }
 
-    private string IssueRefreshToken(Guid userId, string? ip) => IssueRefreshToken(userId, ip, out _);
-
-    private string IssueRefreshToken(Guid userId, string? ip, out string hash)
+    private string IssueRefreshToken(User user, string? ip, out string hash)
     {
         var (raw, h) = JwtTokenService.CreateRefreshToken();
         hash = h;
-        db.RefreshTokens.Add(new RefreshToken { UserId = userId, TokenHash = h, ExpiresAt = Now.AddDays(jwtOptions.Value.RefreshTokenDays), CreatedByIp = ip, CreatedAt = Now });
+        var isDemo = demo.IsDemo(user);
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            UserId = user.Id, TokenHash = h, CreatedAt = Now,
+            ExpiresAt = isDemo ? Now + DemoSessionLifetime : Now.AddDays(jwtOptions.Value.RefreshTokenDays),
+            CreatedByIp = isDemo ? null : ip, // ziyaretçinin IP adresi saklanmaz
+        });
         return raw;
     }
 

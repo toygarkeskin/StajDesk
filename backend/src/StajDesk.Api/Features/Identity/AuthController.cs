@@ -36,10 +36,11 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
 
     /// <summary>Giriş ekranı için: kendi kendine kayıt açık mı, demo hesap listesi gösterilsin mi.</summary>
     [AllowAnonymous, HttpGet("register")]
-    public IActionResult RegistrationStatus([FromServices] RegistrationService registration)
+    public IActionResult RegistrationStatus([FromServices] RegistrationService registration, [FromServices] IOptions<DemoOptions> demo)
     {
         var info = registration.Info();
-        return Ok(new { info.Enabled, info.EmailDomain, DemoAccounts = config.GetValue("Seed:DemoData", true) });
+        // Herkese açık demoda yalnızca salt okunur giriş gösterilir; parolalı örnek hesapların listesi gizlenir.
+        return Ok(new { info.Enabled, info.EmailDomain, DemoAccounts = !demo.Value.Enabled && config.GetValue("Seed:DemoData", true), DemoLogin = demo.Value.Enabled });
     }
 
     [AllowAnonymous, EnableRateLimiting("register"), HttpPost("register")]
@@ -59,6 +60,15 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
         var (res, refresh) = await auth.LoginAsync(req, Ip, ct);
         if (refresh is not null) SetCookie(refresh);
         return Ok(res, res.Challenge switch { null => null, { UsesApp: true } => "Doğrulama uygulamanızdaki kodu giriniz.", _ => "Doğrulama kodu e-posta adresinize gönderildi." });
+    }
+
+    /// <summary>Parolasız, salt okunur demo oturumu. Demo:Enabled kapalıyken 404 döner.</summary>
+    [AllowAnonymous, EnableRateLimiting("demo"), HttpPost("demo")]
+    public async Task<IActionResult> Demo(CancellationToken ct)
+    {
+        var (res, refresh) = await auth.DemoLoginAsync(ct);
+        SetCookie(refresh);
+        return Ok(res);
     }
 
     /// <summary>2. adım: e-postaya gelen kod, doğrulama uygulamasının kodu ya da yedek kod. Başarılıysa oturum açılır.</summary>

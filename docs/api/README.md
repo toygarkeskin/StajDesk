@@ -15,7 +15,7 @@ Durum kodları: `200/201/204` başarı · `400` doğrulama · `401` oturum yok/s
 
 | Grup | Uç noktalar | Yetki |
 |---|---|---|
-| Kimlik | `POST /api/auth/login` · `POST /api/auth/login/verify` · `POST /api/auth/login/resend` · `POST /api/auth/refresh` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/change-password` · `PUT /api/auth/profile` | login/refresh/logout anonim |
+| Kimlik | `POST /api/auth/login` · `POST /api/auth/login/verify` · `POST /api/auth/login/resend` · `POST /api/auth/refresh` · `POST /api/auth/logout` · `POST /api/auth/demo` (yalnızca `DEMO_LOGIN=true`) · `GET /api/auth/me` · `POST /api/auth/change-password` · `PUT /api/auth/profile` | login/refresh/logout/demo anonim |
 | Passkey | `POST /api/auth/passkey/options` · `POST /api/auth/passkey/login` (anonim) · `GET /api/passkeys` · `POST /api/passkeys/register/options` · `POST /api/passkeys/register` · `DELETE /api/passkeys/{id}` | giriş: anonim · diğerleri: oturum (yalnızca kendi kayıtları) |
 | Doğrulama uygulaması | `GET /api/totp` · `POST /api/totp/setup` `{ currentPassword }` · `POST /api/totp/confirm` `{ code }` · `POST /api/totp/recovery-codes` `{ currentPassword }` · `POST /api/totp/disable` `{ currentPassword }` | oturum (yalnızca kendi kaydı) |
 | Kullanıcılar | `GET/POST /api/users` · `GET/PUT /api/users/{id}` · `PUT /api/users/{id}/roles` · `POST /api/users/{id}/deactivate` · `/activate` · `/reset-password` · `GET /api/users/{id}/handover` (devir önizleme) · `GET /api/users/{id}/mover?departmentId=` (departman değişikliği önizleme) | `users.manage` (roller: `roles.manage` gerekebilir). `deactivate` gövdesi `{ reason, handoverToUserId? }`, `PUT` gövdesi `handoverToUserId?` kabul eder; devredilecek kayıt varsa devralan zorunludur (`400 HANDOVER_REQUIRED`) |

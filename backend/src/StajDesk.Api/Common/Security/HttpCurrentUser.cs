@@ -14,4 +14,5 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
     public Guid? UserId => Guid.TryParse(accessor.HttpContext?.User.FindFirstValue("sub"), out var id) ? id : null;
     public string? UserName => accessor.HttpContext?.User.FindFirstValue("name");
     public string? IpAddress => accessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+    public bool IsReadOnly => accessor.HttpContext?.Items.ContainsKey(DemoReadOnlyMiddleware.ItemKey) == true;
 }
