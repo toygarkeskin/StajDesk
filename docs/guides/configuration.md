@@ -42,6 +42,7 @@ zorunlu değerlerde API ve Worker'ı durdurur ve hangi değerin eksik olduğunu 
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | E-posta sunucusu; varsayılan compose içindeki Mailpit |
 | `DEV_MAILBOX_URL` | Giriş ekranındaki "test posta kutusunu aç" bağlantısı; **üretimde boş bırakın** |
 | `RETENTION_MODE`, `RETENTION_*_DAYS` | [Saklama süreleri](#saklama-süreleri); varsayılan `Off` |
+| `DEMO_LOGIN` | [Demo girişi](#demo-girişi); varsayılan `false` |
 | `DOMAIN`, `ACME_EMAIL` | Yalnızca [canlı katman](deployment.md): alan adı ve sertifika bildirimleri |
 
 ## Gerçek SMTP sunucusu
@@ -72,6 +73,17 @@ devre dışı kalır; uygulama içi ve anlık bildirimler çalışmaya devam ede
 | `MaxAttempts` | `5` |
 | `MaxSends` | `4` |
 | `ResendCooldownSeconds` | `30` |
+
+## Demo girişi
+
+`DEMO_LOGIN=true` giriş ekranına parolasız **Demo olarak gez** düğmesini ekler. Yalnızca kurgusal verili, herkese açık
+tanıtım kurulumunda açın; gerçek çalışan verisi olan kurulumda kapalı kalmalıdır.
+
+- Oturum `Demo:Email` hesabıyla açılır (varsayılan `calisan@devoplus.local`). Hesabın tek rolü Çalışan değilse giriş reddedilir.
+- Bu hesabın her oturumu salt okunurdur: yazma istekleri `403 DEMO_READ_ONLY` döner, okuma sırasındaki sayaç ve "okundu"
+  yazmaları da veritabanına gitmez.
+- Ziyaretçinin IP adresi oturum ve denetim kaydına yazılmaz. Web sunucusu günlükleri bunun dışındadır.
+- Parolalı örnek hesapların listesi giriş ekranından kalkar. Diğer hesaplarda parola ve e-posta kodu değişmez.
 
 ## Saklama süreleri
 

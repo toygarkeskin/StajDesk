@@ -14,7 +14,7 @@ namespace StajDesk.Api.Common;
 
 public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock)
 {
-    public (string Token, DateTime ExpiresAt) CreateAccessToken(User user, IEnumerable<string> roles, IEnumerable<string> permissions)
+    public (string Token, DateTime ExpiresAt) CreateAccessToken(User user, IEnumerable<string> roles, IEnumerable<string> permissions, bool demo = false)
     {
         var o = options.Value;
         var issued = clock.GetUtcNow().UtcDateTime;
@@ -27,6 +27,7 @@ public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock)
         };
         if (user.DepartmentId is { } d) claims.Add(new Claim("dept", d.ToString()));
         if (user.MustChangePassword) claims.Add(new Claim("mcp", "1"));
+        if (demo) claims.Add(new Claim(DemoReadOnlyMiddleware.Claim, "1"));
         claims.AddRange(roles.Select(r => new Claim("role", r)));
         claims.AddRange(permissions.Select(p => new Claim("perm", p)));
 

@@ -31,6 +31,8 @@ export interface Me {
   department?: DeptRef | null; jobTitle?: string | null; manager?: Ref | null; phone?: string | null; birthDate?: string | null
   hireDate?: string | null; location?: string | null; bio?: string | null; employmentType: EmploymentType
   roles: RoleRef[]; permissions: string[]; mustChangePassword: boolean; photoFileId?: string | null
+  /** Salt okunur demo oturumu: sunucu her değişikliği reddeder. */
+  isDemo?: boolean
 }
 export interface AuthResponse { accessToken: string; expiresAt: string; user: Me }
 export interface LoginChallenge { challengeId: string; maskedEmail: string; expiresAt: string; resendAfterSeconds: number; codeLength: number; devMailboxUrl?: string | null; usesApp?: boolean }

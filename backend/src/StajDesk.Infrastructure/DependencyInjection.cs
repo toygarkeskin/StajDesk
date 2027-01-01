@@ -24,9 +24,10 @@ public static class DependencyInjection
         FieldCryptoProvider.Configure(crypto);
         services.AddSingleton(crypto);
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<ReadOnlyInterceptor>();
         services.AddDbContext<AppDbContext>((sp, o) => o
             .UseNpgsql(config.GetConnectionString("Postgres"), npg => npg.EnableRetryOnFailure(3))
-            .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<AuditInterceptor>(), sp.GetRequiredService<ReadOnlyInterceptor>()));
 
         services.Configure<RabbitMqOptions>(config.GetSection("RabbitMq"));
         services.AddSingleton<RabbitMqPublisher>();

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, Route, ShieldCheck, Workflow } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Compass, KeyRound, LogIn, Route, ShieldCheck, Workflow } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -37,10 +37,12 @@ export default function Login() {
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [canRegister, setCanRegister] = useState(false)
   const [showDemo, setShowDemo] = useState(false)
+  const [demoLogin, setDemoLogin] = useState(false)
+  const [demoBusy, setDemoBusy] = useState(false)
   useEffect(() => {
-    api.get<{ enabled: boolean; demoAccounts: boolean }>('/auth/register')
-      .then((r) => { setCanRegister(r.enabled); setShowDemo(r.demoAccounts) })
-      .catch(() => { setCanRegister(false); setShowDemo(false) })
+    api.get<{ enabled: boolean; demoAccounts: boolean; demoLogin?: boolean }>('/auth/register')
+      .then((r) => { setCanRegister(r.enabled); setShowDemo(r.demoAccounts); setDemoLogin(r.demoLogin ?? false) })
+      .catch(() => { setCanRegister(false); setShowDemo(false); setDemoLogin(false) })
   }, [])
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched' })
 
@@ -59,6 +61,18 @@ export default function Login() {
       else if (res.auth) finish(res.auth)
     } catch (e) {
       setFormError(e instanceof ApiError ? e.message : 'Giriş yapılamadı.')
+    }
+  }
+
+  const onDemo = async () => {
+    setFormError(null)
+    setDemoBusy(true)
+    try {
+      finish(await api.post<AuthResponse>('/auth/demo'))
+    } catch (e) {
+      setFormError(e instanceof ApiError ? e.message : 'Demo açılamadı.')
+    } finally {
+      setDemoBusy(false)
     }
   }
 
@@ -91,6 +105,15 @@ export default function Login() {
 
           <form className="mt-8 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
             {formError && <Alert>{formError}</Alert>}
+            {demoLogin && (
+              <section className="card-tint p-4" aria-label="Demo girişi">
+                <button type="button" className="btn-primary !h-12 w-full" disabled={isSubmitting || passkeyBusy || demoBusy} onClick={onDemo}>
+                  {demoBusy ? <Spinner /> : <Compass className="h-4 w-4" />} Demo olarak gez
+                </button>
+                <p className="mt-3 text-xs muted">Parola gerekmez. Örnek bir çalışanın ekranlarını gezersiniz, hiçbir şeyi değiştiremezsiniz. Tüm kişiler ve kayıtlar kurgusaldır.</p>
+                <p className="mt-2 text-xs muted"><b>Gizlilik:</b> Sizden bilgi istenmez ve IP adresiniz StajDesk veritabanına yazılmaz; sunucunun ve ağ sağlayıcısının güvenlik günlüklerinde görünebilir. Oturum için yalnızca zorunlu bir çerez kullanılır.</p>
+              </section>
+            )}
             <Field label="E-posta" error={errors.email?.message} htmlFor="email">
               <input id="email" type="email" autoComplete="username" className={cn('input !h-12', errors.email && 'input-error')} placeholder="ad.soyad@devoplus.local" {...register('email')} />
             </Field>
@@ -102,7 +125,7 @@ export default function Login() {
                 </button>
               </div>
             </Field>
-            <button className="btn-primary !h-12 w-full" disabled={isSubmitting}>{isSubmitting ? <Spinner /> : <LogIn className="h-4 w-4" />} Giriş yap</button>
+            <button className={cn(demoLogin ? 'btn-secondary' : 'btn-primary', '!h-12 w-full')} disabled={isSubmitting}>{isSubmitting ? <Spinner /> : <LogIn className="h-4 w-4" />} Giriş yap</button>
             {passkeySupported() && (
               <button type="button" className="btn-secondary !h-12 w-full" disabled={isSubmitting || passkeyBusy} onClick={onPasskey}>
                 {passkeyBusy ? <Spinner /> : <KeyRound className="h-4 w-4" />} Passkey ile giriş yap

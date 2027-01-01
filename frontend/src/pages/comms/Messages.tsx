@@ -93,7 +93,7 @@ export default function Messages() {
 
   const unsupported = !e2eeSupported()
   const composerOff = !client || send.isPending
-  const notice = unsupported
+  const notice = me.isDemo ? 'Demo hesabında mesaj gönderilemez; örnek sohbetleri okuyabilirsiniz.' : unsupported
     ? 'Şifreli mesajlaşma için güvenli bağlantı (HTTPS) ve güncel bir tarayıcı gerekir. Mesaj gönderemezsiniz; eski mesajlarınızı okuyabilirsiniz.'
     : e2ee.isError ? `Şifreleme başlatılamadı: ${errorMessage(e2ee.error)}` : null
 
@@ -147,7 +147,7 @@ export default function Messages() {
               })}
             </div>
             <form className="flex gap-2 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (body.trim() && !composerOff) send.mutate({ to: other, text: body.trim() }) }}>
-              <input className="input !rounded-full" value={body} onChange={(e) => setDraft(other, e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
+              <input className="input !rounded-full" value={body} onChange={(e) => setDraft(other, e.target.value)} placeholder={client ? 'Şifreli mesaj yazın…' : me.isDemo ? 'Demoda mesaj gönderme kapalı' : 'Şifreleme hazırlanıyor…'} aria-label="Mesaj" maxLength={4000} disabled={!client} />
               <button className="btn-primary btn-icon shrink-0 !rounded-full" disabled={!body.trim() || composerOff} aria-label="Gönder">{send.isPending ? <Spinner /> : <Send className="h-4 w-4" />}</button>
             </form>
           </>

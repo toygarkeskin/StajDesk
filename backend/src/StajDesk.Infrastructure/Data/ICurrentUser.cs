@@ -12,4 +12,6 @@ public interface ICurrentUser
     Guid? UserId { get; }
     string? UserName { get; }
     string? IpAddress { get; }
+    /// <summary>İstek veri değiştiremez (demo oturumu); bkz. <see cref="ReadOnlyInterceptor"/>.</summary>
+    bool IsReadOnly => false;
 }

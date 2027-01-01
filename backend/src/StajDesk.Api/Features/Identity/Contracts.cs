@@ -22,7 +22,7 @@ public record RoleRef(string Code, string Name);
 
 public record MeDto(Guid Id, string FirstName, string LastName, string FullName, string Email, string? EmployeeNo, DeptRef? Department, string? JobTitle,
     Ref? Manager, string? Phone, DateOnly? BirthDate, DateOnly? HireDate, string? Location, string? Bio, EmploymentType EmploymentType,
-    IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Permissions, bool MustChangePassword, Guid? PhotoFileId);
+    IReadOnlyList<RoleRef> Roles, IReadOnlyList<string> Permissions, bool MustChangePassword, Guid? PhotoFileId, bool IsDemo = false);
 
 public record LoginRequest(string Email, string Password);
 
