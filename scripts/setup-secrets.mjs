@@ -11,13 +11,27 @@
 //
 // Parolalar ve JWT anahtarı kriptografik rastgele üretilir. Demo parolası ekrana yazdırılmaz, yalnızca .env içinde durur.
 import { randomBytes, randomInt } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const force = process.argv.includes('--force')
 const envPath = join(root, '.env')
+
+/** Dosyayı yalnızca sahibi okuyup yazabilsin (0600). Windows'ta etkisizdir; orada klasör izinleri geçerlidir. */
+function restrict(path) {
+  try {
+    chmodSync(path, 0o600)
+  } catch (e) {
+    console.warn(`! ${path} izinleri kısıtlanamadı (${e.code}); dosyayı yalnızca sahibinin okuyabildiğini kendiniz denetleyin.`)
+  }
+}
+/** mode yalnızca yeni dosyada geçerlidir; var olan dosyanın izni restrict ile daraltılır. */
+function writeSecret(path, text) {
+  writeFileSync(path, text, { mode: 0o600 })
+  restrict(path)
+}
 
 const token = (bytes) => randomBytes(bytes).toString('base64url')
 /** Parola politikasına uyan (≥10, büyük/küçük harf, rakam, sembol) okunabilir parola */
@@ -49,6 +63,7 @@ const isUnset = (v) => !v || v.includes('CHANGE_ME')
 
 let env
 if (existsSync(envPath) && !force) {
+  restrict(envPath) // eski sürümle oluşturulmuş dosyalar için
   env = parseEnv(readFileSync(envPath, 'utf8'))
   console.log('• .env zaten var, değerleri korunuyor (yeniden üretmek için --force).')
   // Depoya yeni eklenen gizli değerler (ör. REDIS_PASSWORD) eski .env'de yoksa tamamlanır; mevcut değerlere dokunulmaz.
@@ -59,15 +74,17 @@ if (existsSync(envPath) && !force) {
       env[k] = generators[k]()
       text = new RegExp(`^${k}=.*$`, 'm').test(text) ? text.replace(new RegExp(`^${k}=.*$`, 'm'), `${k}=${env[k]}`) : `${text.replace(/\s*$/, '')}\n${k}=${env[k]}\n`
     }
-    writeFileSync(envPath, text)
-    console.log(`✓ .env tamamlandı: ${added.join(', ')} eklendi. Değişikliğin geçmesi için: docker compose up -d`)
+    writeSecret(envPath, text)
+    console.log(`✓ .env tamamlandı: ${added.join(', ')} eklendi. Değişikliğin geçmesi için sistemi yeniden başlatın.`)
+    console.log('  Geliştirme: docker compose up -d')
+    console.log('  Canlı:      docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d')
   }
 } else {
   const example = readFileSync(join(root, '.env.example'), 'utf8')
   env = parseEnv(example)
   for (const [k, gen] of Object.entries(generators)) env[k] = gen()
   const text = example.replace(/^([A-Z0-9_]+)=.*$/gm, (_, k) => `${k}=${env[k] ?? ''}`)
-  writeFileSync(envPath, text)
+  writeSecret(envPath, text)
   console.log('✓ .env oluşturuldu (rastgele parolalar ve JWT anahtarı).')
   console.log('  Demo hesaplarının parolası .env içindeki SEED_DEFAULT_PASSWORD satırındadır.')
   console.log('  (Parola ekrana yazılmaz; yalnızca .env dosyanızda durur, depoya girmez.)')
@@ -88,20 +105,21 @@ const worker = { ConnectionStrings: api.ConnectionStrings, RabbitMq: api.RabbitM
 for (const [project, content] of [['StajDesk.Api', api], ['StajDesk.Worker', worker]]) {
   const p = join(root, 'backend', 'src', project, 'appsettings.Local.json')
   if (existsSync(p) && !force) {
+    restrict(p)
     // Eski dosyada Redis parolası yoksa yalnızca bağlantı dizesi tamamlanır
     const current = JSON.parse(readFileSync(p, 'utf8'))
     if (!current.ConnectionStrings?.Redis?.includes('password=')) {
       current.ConnectionStrings = { ...current.ConnectionStrings, Redis: content.ConnectionStrings.Redis }
-      writeFileSync(p, JSON.stringify(current, null, 2) + '\n')
+      writeSecret(p, JSON.stringify(current, null, 2) + '\n')
       console.log(`✓ ${project}/appsettings.Local.json: Redis parolası eklendi.`)
     }
     if (!current.Encryption?.Keys?.['1']) {
       current.Encryption = content.Encryption
-      writeFileSync(p, JSON.stringify(current, null, 2) + '\n')
+      writeSecret(p, JSON.stringify(current, null, 2) + '\n')
       console.log(`✓ ${project}/appsettings.Local.json: şifreleme anahtarı eklendi.`)
     } else if (current.ConnectionStrings?.Redis?.includes('password=')) console.log(`• ${project}/appsettings.Local.json zaten var, korunuyor.`)
     continue
   }
-  writeFileSync(p, JSON.stringify({ '//': 'Yerel gizli değerler — depoya girmez (.gitignore). scripts/setup-secrets.mjs üretir.', ...content }, null, 2) + '\n')
+  writeSecret(p, JSON.stringify({ '//': 'Yerel gizli değerler — depoya girmez (.gitignore). scripts/setup-secrets.mjs üretir.', ...content }, null, 2) + '\n')
   console.log(`✓ ${project}/appsettings.Local.json oluşturuldu.`)
 }

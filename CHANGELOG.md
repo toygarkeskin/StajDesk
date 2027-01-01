@@ -13,6 +13,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 - Yönetim ekranından bir hesabın e-posta adresi değiştirilince eski adrese haber gidiyor. Haber gönderilemezse ekran bunu söylüyor.
 - `ws` paketi 7.5.16 ve 8.23.4 sürümlerine yükseltildi; önceki sürümlerde hizmet reddi açıkları vardı.
+- Denetim kaydına başvuru içeriği, hesap talebi ve mağaza telefonu, hesap talebi notu, ret ve hesap kapatma nedeni yazılmıyor; yalnızca alanın değiştiği görünüyor. Eski kayıtlar olduğu gibi kalır.
+- `setup-secrets` gizli değer dosyalarını yalnızca sahibinin okuyabileceği izinle yazıyor.
 - Onaylayıcısı başvuranın kendisi olan başvuru kendiliğinden onaylanmıyor: başvuranın yöneticisine, o da yoksa sistem yöneticisine gidiyor. Formda seçilen kişinin onayı, zorunlu onayın yerine geçmiyor.
 
 ## [1.5.3] - 2026-12-27

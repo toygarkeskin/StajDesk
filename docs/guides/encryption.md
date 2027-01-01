@@ -18,7 +18,7 @@ Kişisel veriler (KVKK) veritabanında **uygulama katmanında AES-256-GCM** ile 
 - Her alanın veri anahtarı, ana anahtardan HKDF-SHA256 ile `"field/Varlık.Alan"` bağlamıyla türetilir. Bağlam ve sürüm AAD olarak bağlanır; bir alanın şifreli değeri başka alanda çözülemez, kurcalanan değer reddedilir.
 - Ana anahtarlar `Encryption__Keys__{sürüm}` ortam değişkenlerinden gelir; API ve Worker aynı anahtarlara sahip olmalıdır. Anahtar yoksa uygulama **açılmaz**.
 - EF Core dönüştürücüleri `AppDbContext` içindedir. Şifrelemeden önce yazılmış düz değerler okunabilir (kademeli geçiş); açılışta `FieldEncryptionMigrator` onları yeniden şifreler.
-- Denetim günlüğü bu alanların değerini yazmaz, yalnızca `(encrypted)` yazar.
+- Denetim günlüğü bu alanların değerini yazmaz, yalnızca `(encrypted)` yazar. Şifrelenmeyen ama kişisel bilgi taşıyabilen alanlarda (hesap talebindeki telefon, not ve ret nedeni; mağaza telefonu; başvuru içeriği ve özeti; hesap kapatma nedeni) değer yerine `(masked)` yazar (`AuditInterceptor.Masked`). Bu maskeleme eklenmeden önce yazılmış kayıtlar değişmez.
 - Bu bir "envelope" (sarmalanmış veri anahtarı) yapısı **değildir**: veri anahtarları HKDF ile türetilir, ayrıca saklanmaz. Donanım/bulut KMS gerekirse ana anahtarın KMS'ten gelmesi yeterlidir (`FieldCrypto`'ya dokunmadan).
 
 ## Anahtar üretimi ve yedeği

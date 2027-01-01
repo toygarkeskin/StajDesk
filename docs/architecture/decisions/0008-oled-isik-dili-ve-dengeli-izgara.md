@@ -2,6 +2,9 @@
 
 - **Durum:** Kabul
 - **Tarih:** 2026-12-06
+- **Güncelleme (2026-12-16):** Renk bölümü artık geçerli değil. Arayüz yenilemesiyle marka rengi mor-maviye
+  (`brand-600` `#5b5ce2`) döndü. Güncel değerler
+  [`index.css`](../../../frontend/src/index.css) dosyasındadır; aşağıdaki metin o günkü kararı anlatır.
 
 ## Bağlam
 
