@@ -26,6 +26,20 @@ public class RegistrationAndStatsTests
         return new RegistrationService(w.Db, new PasswordHasher<User>(), config, NullLogger<RegistrationService>.Instance);
     }
 
+    [Fact]
+    public async Task Demo_acikken_disaridan_kayit_kapalidir()
+    {
+        var w = new TestWorld();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Auth:SelfRegistration:Enabled"] = "true", ["Auth:SelfRegistration:EmailDomain"] = "devoplus.local", ["Demo:Enabled"] = "true",
+        }).Build();
+        var service = new RegistrationService(w.Db, new PasswordHasher<User>(), config, NullLogger<RegistrationService>.Instance);
+        Assert.False(service.Info().Enabled);
+        var ex = await Assert.ThrowsAsync<AppException>(() => service.RegisterAsync(Req(), default));
+        Assert.Equal(HttpStatusCode.Forbidden, ex.Status);
+    }
+
     private static RegisterRequest Req(string email = "Yeni.Kisi@devoplus.local") => new("Yeni", "Kişi", email, "Deneme-Parola1");
 
     [Fact]

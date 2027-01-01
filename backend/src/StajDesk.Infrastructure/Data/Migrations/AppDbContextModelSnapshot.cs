@@ -1572,6 +1572,9 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ReplacedByHash")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");

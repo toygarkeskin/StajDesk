@@ -100,9 +100,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     public async Task<(AuthResponse Response, string RefreshToken)> DemoLoginAsync(CancellationToken ct)
     {
         if (!demo.Enabled) throw AppException.NotFound("Sayfa");
-        var email = demo.Email.Trim().ToLowerInvariant();
-        var user = await db.Users.AsNoTracking().Include(u => u.Roles).ThenInclude(r => r.Role).FirstOrDefaultAsync(u => u.Email == email, ct);
-        if (user is null || !user.IsActive || user.MustChangePassword || user.Roles.Count == 0 || user.Roles.Any(r => r.Role.Code != RoleCodes.Employee))
+        if (await FindDemoUserAsync(ct) is not { } user)
         {
             logger.LogWarning("Demo hesabı kullanıma uygun değil: etkin, parolası belirlenmiş ve yalnızca Çalışan rolünde olmalı");
             throw new AppException(HttpStatusCode.ServiceUnavailable, "Demo girişi şu anda kullanılamıyor.", "DEMO_UNAVAILABLE");
@@ -112,6 +110,16 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Demo oturumu açıldı");
         return (await BuildAsync(user.Id, ct), refresh);
+    }
+
+    /// <summary>Demo düğmesi yalnızca giriş gerçekten açılabilecekse gösterilir (ör. örnek verisiz kurulumda hesap yoktur).</summary>
+    public async Task<bool> IsDemoAvailableAsync(CancellationToken ct) => demo.Enabled && await FindDemoUserAsync(ct) is not null;
+
+    private async Task<User?> FindDemoUserAsync(CancellationToken ct)
+    {
+        var email = demo.Email.Trim().ToLowerInvariant();
+        var user = await db.Users.AsNoTracking().Include(u => u.Roles).ThenInclude(r => r.Role).FirstOrDefaultAsync(u => u.Email == email, ct);
+        return user is null || !user.IsActive || user.MustChangePassword || user.Roles.Count == 0 || user.Roles.Any(r => r.Role.Code != RoleCodes.Employee) ? null : user;
     }
 
     private async Task<(AuthResponse Response, string RefreshToken)> CompleteLoginAsync(User user, string? ip, CancellationToken ct)
@@ -130,6 +138,9 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         var hash = JwtTokenService.HashToken(raw);
         var token = await db.RefreshTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == hash, ct)
                     ?? throw AppException.Unauthorized("Oturumunuz sona erdi. Lütfen tekrar giriş yapınız.");
+
+        // Parolasız açılan demo oturumu, demo kapatılınca ya da başka hesaba geçince yazma yetkili gerçek oturuma dönüşmemeli.
+        if (token.IsDemo && !demo.IsDemo(token.User)) throw AppException.Unauthorized("Demo sona erdi.");
 
         if (token.RevokedAt is not null)
         {
@@ -224,7 +235,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         var isDemo = demo.IsDemo(user);
         db.RefreshTokens.Add(new RefreshToken
         {
-            UserId = user.Id, TokenHash = h, CreatedAt = Now,
+            UserId = user.Id, TokenHash = h, CreatedAt = Now, IsDemo = isDemo,
             ExpiresAt = isDemo ? Now + DemoSessionLifetime : Now.AddDays(jwtOptions.Value.RefreshTokenDays),
             CreatedByIp = isDemo ? null : ip, // ziyaretçinin IP adresi saklanmaz
         });

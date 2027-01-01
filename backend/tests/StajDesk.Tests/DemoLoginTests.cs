@@ -22,7 +22,7 @@ public class DemoLoginTests
     private readonly TestWorld w = new();
     private readonly MutableClock clock = new(TestWorld.Now);
 
-    private AuthService Auth(bool enabled = true)
+    private AuthService Auth(bool enabled = true, string? email = null)
     {
         var hasher = new PasswordHasher<User>();
         var jwt = Options.Create(new JwtOptions { Key = new string('k', 48) });
@@ -30,7 +30,7 @@ public class DemoLoginTests
         return new AuthService(w.Db, hasher, new JwtTokenService(jwt, clock), new LoginRateLimiter(memory, memory, NullLogger<LoginRateLimiter>.Instance),
             jwt, clock, new LoginCodeService(w.Db, new FakeEmailSender(false), Options.Create(new LoginCodeOptions()), clock, NullLogger<LoginCodeService>.Instance),
             null!, new TotpService(w.Db, hasher, null!, clock, NullLogger<TotpService>.Instance), new FakeSessions(), NullLogger<AuthService>.Instance,
-            Options.Create(new DemoOptions { Enabled = enabled, Email = w.Employee.Email }));
+            Options.Create(new DemoOptions { Enabled = enabled, Email = email ?? w.Employee.Email }));
     }
 
     private async Task GiveRoleAsync(User user, string code)
@@ -93,6 +93,29 @@ public class DemoLoginTests
 
         await Assert.ThrowsAsync<AppException>(() => Auth().RefreshAsync(first, null, default));
         await Auth().RefreshAsync(second, null, default); // ikinci ziyaretçi etkilenmez
+    }
+
+    [Theory]
+    [InlineData(false)] // demo kapatıldı
+    [InlineData(true)]  // demo başka hesaba geçti
+    public async Task Demo_oturumu_gercek_oturuma_donusmez(bool stillEnabled)
+    {
+        await GiveRoleAsync(w.Employee, RoleCodes.Employee);
+        var (_, raw) = await Auth().DemoLoginAsync(default);
+        var later = Auth(stillEnabled, w.OtherEmployee.Email);
+        var ex = await Assert.ThrowsAsync<AppException>(() => later.RefreshAsync(raw, "1.1.1.1", default));
+        Assert.Equal(HttpStatusCode.Unauthorized, ex.Status);
+        Assert.Single(await w.Db.RefreshTokens.AsNoTracking().ToListAsync()); // yeni oturum kaydı açılmadı
+    }
+
+    [Fact]
+    public async Task Dugme_yalnizca_hesap_uygunsa_gosterilir()
+    {
+        Assert.False(await Auth().IsDemoAvailableAsync(default)); // rolü yok
+        await GiveRoleAsync(w.Employee, RoleCodes.Employee);
+        Assert.True(await Auth().IsDemoAvailableAsync(default));
+        Assert.False(await Auth(enabled: false).IsDemoAvailableAsync(default));
+        Assert.False(await Auth(email: "yok@devoplus.local").IsDemoAvailableAsync(default));
     }
 
     [Fact]

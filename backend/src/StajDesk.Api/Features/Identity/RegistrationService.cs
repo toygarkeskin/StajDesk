@@ -31,7 +31,8 @@ public class RegistrationService(AppDbContext db, IPasswordHasher<User> hasher, 
     {
         var domain = config["Auth:SelfRegistration:EmailDomain"]?.Trim().TrimStart('@').ToLowerInvariant();
         // Alan adı tanımlı değilse kayıt açılmaz: herkese açık kurum içi portal istemiyoruz.
-        return new(config.GetValue("Auth:SelfRegistration:Enabled", false) && !string.IsNullOrEmpty(domain), domain);
+        // Herkese açık demoda da açılmaz: ziyaretçi veritabanına hesap ve ad yazamamalı.
+        return new(config.GetValue("Auth:SelfRegistration:Enabled", false) && !config.GetValue("Demo:Enabled", false) && !string.IsNullOrEmpty(domain), domain);
     }
 
     public async Task RegisterAsync(RegisterRequest req, CancellationToken ct)
