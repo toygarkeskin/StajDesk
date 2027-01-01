@@ -222,8 +222,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("register", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
     // Parolasız demo girişi: her çağrı bir oturum kaydı açar, bu yüzden giriş uçlarından dardır
+    // MaxAttemptsPerIp = 0, istemci IP'sinin çözülemediği kurulum demektir: bütün ziyaretçiler tek adresi paylaştığından sınır geniştir
+    var demoLimit = config.GetValue("Auth:RateLimit:MaxAttemptsPerIp", LoginRateLimiter.MaxAttemptsPerIp) > 0 ? 20 : 300;
     o.AddPolicy("demo", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = demoLimit, Window = TimeSpan.FromMinutes(10) }));
     // E2EE: tek kullanımlık anahtar alma (claim). Aynı kişi aynı hedef için 10 dakikada en fazla 10 kez alabilir; böylece biri
     // başkasının anahtarlarını mesaj göndermeden tüketip yeni sohbet başlatılmasını engelleyemez. Normal kullanım (yeni sohbet,
     // yeni cihaz) bunun çok altındadır.

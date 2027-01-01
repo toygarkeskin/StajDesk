@@ -27,7 +27,7 @@ export default function Notifications() {
   const q = useQuery({ queryKey: ['notifications', tab], queryFn: () => api.get<NotificationItem[]>('/notifications', { unreadOnly: tab === 'unread', take: 100 }), refetchInterval: poll })
   const refresh = () => { qc.invalidateQueries({ queryKey: ['notifications'] }); qc.invalidateQueries({ queryKey: ['notif-count'] }) }
   const readAll = useMutation({ mutationFn: () => api.post('/notifications/read-all'), onSuccess: refresh })
-  const open = async (n: NotificationItem) => { if (!n.isRead) { await api.post(`/notifications/${n.id}/read`); refresh() } if (n.link) nav(n.link) }
+  const open = async (n: NotificationItem) => { if (!n.isRead) { await api.post(`/notifications/${n.id}/read`).then(refresh).catch(() => {}) } if (n.link) nav(n.link) }
   return (
     <div className="max-w-3xl">
       <PageHeader eyebrow="Gelen kutusu" title="Bildirim Merkezi" description="Talep, onay, hesap ve iletişim bildirimleriniz. Bildirimler arka plan servisi (Worker) tarafından oluşturulur." actions={<button className="btn-secondary" onClick={() => readAll.mutate()}><CheckCheck className="h-4 w-4" /> Tümünü okundu yap</button>} />

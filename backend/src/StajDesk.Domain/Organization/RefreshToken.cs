@@ -11,5 +11,7 @@ public class RefreshToken
     public DateTime? RevokedAt { get; set; }
     public string? ReplacedByHash { get; set; }
     public string? CreatedByIp { get; set; }
+    /// <summary>Parolasız demo girişiyle mi açıldı? Demo kapatılınca ya da başka hesaba geçince yenilenemez.</summary>
+    public bool IsDemo { get; set; }
     public bool IsActive(DateTime now) => RevokedAt is null && ExpiresAt > now;
 }

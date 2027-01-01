@@ -36,11 +36,11 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
 
     /// <summary>Giriş ekranı için: kendi kendine kayıt açık mı, demo hesap listesi gösterilsin mi.</summary>
     [AllowAnonymous, HttpGet("register")]
-    public IActionResult RegistrationStatus([FromServices] RegistrationService registration, [FromServices] IOptions<DemoOptions> demo)
+    public async Task<IActionResult> RegistrationStatus([FromServices] RegistrationService registration, [FromServices] IOptions<DemoOptions> demo, CancellationToken ct)
     {
         var info = registration.Info();
         // Herkese açık demoda yalnızca salt okunur giriş gösterilir; parolalı örnek hesapların listesi gizlenir.
-        return Ok(new { info.Enabled, info.EmailDomain, DemoAccounts = !demo.Value.Enabled && config.GetValue("Seed:DemoData", true), DemoLogin = demo.Value.Enabled });
+        return Ok(new { info.Enabled, info.EmailDomain, DemoAccounts = !demo.Value.Enabled && config.GetValue("Seed:DemoData", true), DemoLogin = await auth.IsDemoAvailableAsync(ct) });
     }
 
     [AllowAnonymous, EnableRateLimiting("register"), HttpPost("register")]

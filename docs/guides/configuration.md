@@ -83,6 +83,10 @@ tanıtım kurulumunda açın; gerçek çalışan verisi olan kurulumda kapalı k
 - Bu hesabın her oturumu salt okunurdur: yazma istekleri `403 DEMO_READ_ONLY` döner, okuma sırasındaki sayaç ve "okundu"
   yazmaları da veritabanına gitmez.
 - Ziyaretçinin IP adresi oturum ve denetim kaydına yazılmaz. Web sunucusu günlükleri bunun dışındadır.
+- Demo açıkken dışarıdan kayıt (`SELF_REGISTRATION`) kapalı sayılır.
+- Demo kapatılınca açık demo oturumları yenilenmez; ellerindeki erişim en geç 15 dakikada biter ve o süre de salt okunurdur.
+- Hesap yoksa ya da uygun değilse düğme görünmez. [Canlı katman](deployment.md) örnek veri oluşturmadığı için `DEMO_LOGIN=true` orada tek
+  başına yetmez. Gerçek veri olan kurulumda örnek veriyi açmayın; tanıtım için ayrı ve boş bir veritabanı kullanın.
 - Parolalı örnek hesapların listesi giriş ekranından kalkar. Diğer hesaplarda parola ve e-posta kodu değişmez.
 
 ## Saklama süreleri
