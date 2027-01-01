@@ -164,6 +164,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         // Ayrılan kişinin passkey kayıtları silinir ve E2EE cihazları iptal edilir (tek kullanımlık anahtarlar dahil).
         var passkeys = await db.PasskeyCredentials.Where(p => p.UserId == id).ToListAsync(ct);
         db.PasskeyCredentials.RemoveRange(passkeys);
+        var totp = await TotpService.RemoveAsync(db, id, ct);
         var devices = await db.E2eeDevices.Where(d => d.UserId == id && d.RevokedAt == null).ToListAsync(ct);
         foreach (var d in devices) d.RevokedAt = now;
         var deviceIds = devices.Select(d => d.Id).ToList();
@@ -171,7 +172,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         db.AuditLogs.Add(new AuditLog
         {
             UserId = actor.Id, UserName = actor.Name, Action = "AccessRevoked", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
-            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count, e2eeDevices = devices.Count }), // sütun jsonb
+            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count, totp, e2eeDevices = devices.Count }), // sütun jsonb
         });
         if (req.HandoverToUserId is { } to)
         {
@@ -215,10 +216,12 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         // Hesabı ele geçiren biri passkey eklemiş olabilir: kalsaydı sıfırlamadan sonra da parolasız girerdi. Kişi yeniden ekleyebilir.
         var passkeys = await db.PasskeyCredentials.Where(p => p.UserId == id).ToListAsync(ct);
         db.PasskeyCredentials.RemoveRange(passkeys);
+        // Doğrulama uygulaması da aynı nedenle kalkar; telefonunu kaybeden kişinin hesabına dönüş yolu da budur.
+        var totp = await TotpService.RemoveAsync(db, id, ct);
         db.AuditLogs.Add(new AuditLog
         {
             UserId = actor.Id, UserName = actor.Name, Action = "PasswordReset", EntityType = nameof(User), EntityId = id.ToString(), CreatedAt = now,
-            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count }), // sütun jsonb
+            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = passkeys.Count, totp }), // sütun jsonb
         });
         await db.SaveChangesAsync(ct);
         // Veritabanı değişikliği kalıcı olduktan sonra: açık erişim belirteçleri de hemen düşer (refresh token iptali tek başına 15 dk boşluk bırakırdı).

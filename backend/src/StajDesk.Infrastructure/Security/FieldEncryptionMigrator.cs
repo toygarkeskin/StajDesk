@@ -30,12 +30,16 @@ public class FieldEncryptionMigrator(AppDbContext db, FieldCrypto crypto, ILogge
         var birthDates = await db.Database.SqlQuery<string>($"""
             SELECT DISTINCT ON (split_part("BirthDate", ':', 2)) "BirthDate" AS "Value" FROM users WHERE "BirthDate" LIKE 'enc:v%' ORDER BY split_part("BirthDate", ':', 2)
             """).ToListAsync(ct);
+        var totpSecrets = await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT ON (split_part("Secret", ':', 2)) "Secret" AS "Value" FROM totp_credentials WHERE "Secret" LIKE 'enc:v%' ORDER BY split_part("Secret", ':', 2)
+            """).ToListAsync(ct);
 
         EnsureReadable(crypto,
         [
             .. phones.Select(v => (v, "User.Phone")),
             .. bios.Select(v => (v, "User.Bio")),
             .. birthDates.Select(v => (v, "User.BirthDate")),
+            .. totpSecrets.Select(v => (v, "TotpCredential.Secret")),
         ]);
     }
 
@@ -82,6 +86,19 @@ public class FieldEncryptionMigrator(AppDbContext db, FieldCrypto crypto, ILogge
             db.ChangeTracker.Clear();
             total += users.Count;
             if (users.Count == 0) break; // seçilen satırlar yüklenemediyse sonsuz döngüden kaçın
+        }
+        while (true)
+        {
+            var ids = await db.Database.SqlQuery<Guid>($"""
+                SELECT "UserId" AS "Value" FROM totp_credentials WHERE "Secret" NOT LIKE {current} ORDER BY "UserId" LIMIT {Batch}
+                """).ToListAsync(ct);
+            if (ids.Count == 0) break;
+            var items = await db.TotpCredentials.Where(t => ids.Contains(t.UserId)).ToListAsync(ct);
+            foreach (var t in items) db.Entry(t).Property(x => x.Secret).IsModified = true;
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+            if (items.Count == 0) break;
+            logger.LogInformation("Doğrulama uygulaması anahtarları v{Version} anahtarıyla şifrelendi: {Count} kayıt", crypto.CurrentVersion, items.Count);
         }
         if (total > 0) logger.LogInformation("Kişisel veri alanları v{Version} anahtarıyla şifrelendi: {Count} kullanıcı", crypto.CurrentVersion, total);
         return total;

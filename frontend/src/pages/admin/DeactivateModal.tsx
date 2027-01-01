@@ -33,7 +33,7 @@ export function DeactivateModal({ userId, name, onClose, onDone }: { userId: str
     <Modal open onClose={onClose} title={`${name} hesabını devre dışı bırak`} size="md"
       footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button>
         <button className="btn-danger" disabled={!ready || go.isPending} onClick={() => go.mutate()}>{go.isPending && <Spinner />} Devre dışı bırak</button></>}>
-      <p className="text-sm">Kullanıcı sisteme giriş yapamayacak; açık oturumları, passkey kayıtları ve şifreli mesaj cihazları kapatılacak.</p>
+      <p className="text-sm">Kullanıcı sisteme giriş yapamayacak; açık oturumları, passkey kayıtları, doğrulama uygulaması ve şifreli mesaj cihazları kapatılacak.</p>
       <QueryState query={preview}>
         {(p) => (
           <div className="mt-4 space-y-4">

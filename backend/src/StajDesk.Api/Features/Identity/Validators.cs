@@ -14,6 +14,17 @@ using StajDesk.Infrastructure.Messaging;
 
 namespace StajDesk.Api.Features;
 
+public class TotpPasswordRequestValidator : AbstractValidator<TotpPasswordRequest>
+{
+    public TotpPasswordRequestValidator() => RuleFor(x => x.CurrentPassword).NotEmpty().WithMessage("Mevcut parolanızı giriniz.");
+}
+
+public class TotpConfirmRequestValidator : AbstractValidator<TotpConfirmRequest>
+{
+    public TotpConfirmRequestValidator() => RuleFor(x => x.Code).NotEmpty().WithMessage("Uygulamadaki kodu giriniz.")
+        .Matches(@"^\s*[0-9]{6}\s*$").WithMessage("Kod 6 rakamdan oluşmalıdır.");
+}
+
 public class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()

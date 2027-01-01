@@ -31,7 +31,7 @@ public class MediumFindingsTests
         var jwt = Options.Create(new JwtOptions { Key = new string('k', 48) });
         return new AuthService(w.Db, hasher, new JwtTokenService(jwt, w.Clock), limiter ??= new(new MemoryLoginCounterStore(w.Clock), new MemoryLoginCounterStore(w.Clock), NullLogger<LoginRateLimiter>.Instance),
             jwt, w.Clock, new LoginCodeService(w.Db, new FakeEmailSender(false), Options.Create(new LoginCodeOptions()), w.Clock, NullLogger<LoginCodeService>.Instance),
-            null!, sessions, NullLogger<AuthService>.Instance);
+            null!, new TotpService(w.Db, hasher, null!, w.Clock, NullLogger<TotpService>.Instance), sessions, NullLogger<AuthService>.Instance);
     }
     private LoginRateLimiter? limiter;
 

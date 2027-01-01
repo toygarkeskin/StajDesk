@@ -12,7 +12,7 @@ using StajDesk.Infrastructure.Email;
 namespace StajDesk.Api.Features;
 
 /// <summary>Parola doğrulandıktan sonra dönen ikinci adım bilgisi. Kodun kendisi hiçbir yanıtta yer almaz.</summary>
-public record LoginChallengeDto(Guid ChallengeId, string MaskedEmail, DateTime ExpiresAt, int ResendAfterSeconds, int CodeLength, string? DevMailboxUrl);
+public record LoginChallengeDto(Guid ChallengeId, string MaskedEmail, DateTime ExpiresAt, int ResendAfterSeconds, int CodeLength, string? DevMailboxUrl, bool UsesApp = false);
 
 /// <summary>Giriş sonucu: ya doğrudan oturum (kod kapalıysa) ya da doğrulama adımı.</summary>
 public record LoginResult(bool RequiresCode, LoginChallengeDto? Challenge, AuthResponse? Auth);

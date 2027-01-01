@@ -58,10 +58,10 @@ public class AuthController(AuthService auth, IOptions<JwtOptions> jwt, IWebHost
     {
         var (res, refresh) = await auth.LoginAsync(req, Ip, ct);
         if (refresh is not null) SetCookie(refresh);
-        return Ok(res, res.RequiresCode ? "Doğrulama kodu e-posta adresinize gönderildi." : null);
+        return Ok(res, res.Challenge switch { null => null, { UsesApp: true } => "Doğrulama uygulamanızdaki kodu giriniz.", _ => "Doğrulama kodu e-posta adresinize gönderildi." });
     }
 
-    /// <summary>2. adım: e-postaya gelen doğrulama kodu. Başarılıysa oturum açılır.</summary>
+    /// <summary>2. adım: e-postaya gelen kod, doğrulama uygulamasının kodu ya da yedek kod. Başarılıysa oturum açılır.</summary>
     [AllowAnonymous, EnableRateLimiting("public"), HttpPost("login/verify")]
     public async Task<IActionResult> VerifyCode(VerifyLoginCodeRequest req, CancellationToken ct)
     {

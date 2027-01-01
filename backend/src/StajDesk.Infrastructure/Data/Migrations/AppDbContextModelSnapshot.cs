@@ -1278,6 +1278,9 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("UsesApp")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "CreatedAt");
@@ -2309,6 +2312,52 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.ToTable("ticket_history", (string)null);
                 });
 
+            modelBuilder.Entity("StajDesk.Domain.TotpCredential", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("LastUsedStep")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Secret")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("totp_credentials", (string)null);
+                });
+
+            modelBuilder.Entity("StajDesk.Domain.TotpRecoveryCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("totp_recovery_codes", (string)null);
+                });
+
             modelBuilder.Entity("StajDesk.Domain.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3231,6 +3280,28 @@ namespace StajDesk.Infrastructure.Data.Migrations
                     b.Navigation("Actor");
 
                     b.Navigation("Ticket");
+                });
+
+            modelBuilder.Entity("StajDesk.Domain.TotpCredential", b =>
+                {
+                    b.HasOne("StajDesk.Domain.User", "User")
+                        .WithOne()
+                        .HasForeignKey("StajDesk.Domain.TotpCredential", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StajDesk.Domain.TotpRecoveryCode", b =>
+                {
+                    b.HasOne("StajDesk.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("StajDesk.Domain.User", b =>

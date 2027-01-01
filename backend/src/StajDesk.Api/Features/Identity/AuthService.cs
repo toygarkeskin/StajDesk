@@ -15,7 +15,7 @@ using StajDesk.Infrastructure.Messaging;
 namespace StajDesk.Api.Features;
 
 public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtTokenService jwt, LoginRateLimiter limiter,
-    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, ISessionRevocation sessions, ILogger<AuthService> logger)
+    IOptions<JwtOptions> jwtOptions, TimeProvider clock, LoginCodeService loginCodes, PasskeyService passkeys, TotpService totp, ISessionRevocation sessions, ILogger<AuthService> logger)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -23,12 +23,15 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(10);
     public const string RefreshInProgress = "REFRESH_IN_PROGRESS";
 
+    /// <summary>Oturum içinde mevcut parola sorulan işlemlerin ortak deneme sayacı.</summary>
+    public static string PasswordCheckKey(Guid userId) => $"change-password:{userId:N}";
+
     private static readonly User DummyUser = new() { FirstName = "-", LastName = "-", Email = "-" };
     private static string? dummyHash;
     private string DummyHash => dummyHash ??= hasher.HashPassword(DummyUser, Guid.NewGuid().ToString("N"));
 
     /// <summary>
-    /// 1. adım: e-posta + parola. Doğrulama kodu açıksa oturum açılmaz, e-postaya kod gönderilip meydan okuma döner;
+    /// 1. adım: e-posta + parola. Kullanıcı doğrulama uygulaması açtıysa uygulama kodu istenir. Yoksa doğrulama kodu açıksa oturum açılmaz, e-postaya kod gönderilip meydan okuma döner;
     /// kapalıysa (ör. SMTP tanımsız) doğrudan oturum açılır.
     /// </summary>
     public async Task<(LoginResult Result, string? RefreshToken)> LoginAsync(LoginRequest req, string? ip, CancellationToken ct)
@@ -55,6 +58,11 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
 
         await limiter.ResetAsync(email, ip);
         user.FailedLoginCount = 0;
+        if (await totp.IsEnabledAsync(user.Id, ct))
+        {
+            await db.SaveChangesAsync(ct);
+            return (new LoginResult(true, await totp.CreateChallengeAsync(user, ip, ct), null), null);
+        }
         if (loginCodes.IsActive)
         {
             await db.SaveChangesAsync(ct);
@@ -64,10 +72,10 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         return (new LoginResult(false, null, auth), refresh);
     }
 
-    /// <summary>2. adım: e-postaya gelen kod doğrulanınca oturum açılır.</summary>
+    /// <summary>2. adım: e-postaya gelen ya da uygulamanın ürettiği kod doğrulanınca oturum açılır.</summary>
     public async Task<(AuthResponse Response, string RefreshToken)> VerifyLoginCodeAsync(VerifyLoginCodeRequest req, string? ip, CancellationToken ct)
     {
-        var user = await loginCodes.VerifyAsync(req, ct);
+        var user = await totp.OwnsChallengeAsync(req.ChallengeId, ct) ? await totp.VerifyLoginAsync(req, ip, ct) : await loginCodes.VerifyAsync(req, ct);
         return await CompleteLoginAsync(user, ip, ct);
     }
 
@@ -129,7 +137,7 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
     {
         var user = await db.Users.FirstAsync(u => u.Id == me.Id, ct);
         // Açık kalmış bir oturumdan mevcut parola denenerek bulunamasın. Sayaç girişinkinden ayrıdır: buradaki hatalar girişi kilitlemez.
-        var attemptKey = $"change-password:{user.Id:N}";
+        var attemptKey = PasswordCheckKey(user.Id);
         if (await limiter.GetLockSecondsAsync(attemptKey, ip) is { } wait)
             throw new AppException(HttpStatusCode.TooManyRequests, "Çok fazla deneme yaptınız, lütfen birkaç dakika sonra tekrar deneyiniz.", "TOO_MANY_ATTEMPTS") { RetryAfterSeconds = wait };
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, req.CurrentPassword) == PasswordVerificationResult.Failed)

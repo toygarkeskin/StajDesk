@@ -9,6 +9,7 @@ Kişisel veriler (KVKK) veritabanında **uygulama katmanında AES-256-GCM** ile 
 | Telefon | `users."Phone"` | uzunluk sınırı (30) doğrulayıcıda |
 | Hakkımda | `users."Bio"` | uzunluk sınırı (500) doğrulayıcıda |
 | Doğum tarihi | `users."BirthDate"` | `date` → `text` (`enc:v1:…`) |
+| Doğrulama uygulaması anahtarı | `totp_credentials."Secret"` | `text` |
 
 Şifrelenmeyenler bilerek dışarıda bırakıldı: e-posta ve personel numarası (giriş, arama ve benzersizlik için kullanılır), ad, departman, unvan. Şifreli alanlarda SQL ile arama/sıralama yapılamaz; şu an bunlarda arama yoktur. Arama gerekirse `FieldCrypto.BlindIndex` (HMAC-SHA256, ayrı anahtar) ayrı sütunda saklanmalıdır. **Şu an hiçbir alan blind index kullanmıyor**; yalnızca hazır ve testli.
 
@@ -36,7 +37,7 @@ Canlıda (`docker-compose.prod.yml`) değeri gizli değer yöneticisinden verin;
 1. Yeni anahtar üretin: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
 2. Yeni anahtarı `ENCRYPTION_KEY_2` olarak ekleyin, `ENCRYPTION_CURRENT_VERSION=2` yapın. **`ENCRYPTION_KEY_1`'i silmeyin.**
 3. API/Worker'ı yeniden başlatın. Açılışta `FieldEncryptionMigrator` tüm kayıtları v2 ile yeniden şifreler (`enc:v2:`).
-4. `select count(*) from users where "Phone" like 'enc:v1:%' or "Bio" like 'enc:v1:%' or "BirthDate" like 'enc:v1:%';` sonucu 0 olduktan **sonra** eski anahtarı kaldırabilirsiniz. Bundan önce kaldırırsanız eski kayıtlar açık bir hatayla çözülemez.
+4. `select count(*) from users where "Phone" like 'enc:v1:%' or "Bio" like 'enc:v1:%' or "BirthDate" like 'enc:v1:%';` ve `select count(*) from totp_credentials where "Secret" like 'enc:v1:%';` sonuçları 0 olduktan **sonra** eski anahtarı kaldırabilirsiniz. Bundan önce kaldırırsanız eski kayıtlar açık bir hatayla çözülemez.
 
 ## Geri alma (rollback)
 

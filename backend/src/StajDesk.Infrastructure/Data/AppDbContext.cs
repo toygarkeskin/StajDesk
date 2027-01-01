@@ -59,6 +59,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<LoginChallenge> LoginChallenges => Set<LoginChallenge>();
     public DbSet<PasskeyCredential> PasskeyCredentials => Set<PasskeyCredential>();
+    public DbSet<TotpCredential> TotpCredentials => Set<TotpCredential>();
+    public DbSet<TotpRecoveryCode> TotpRecoveryCodes => Set<TotpRecoveryCode>();
     public DbSet<PasskeyChallenge> PasskeyChallenges => Set<PasskeyChallenge>();
     public DbSet<AccountRequest> AccountRequests => Set<AccountRequest>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -204,6 +206,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.CredentialId).IsUnique();
             e.HasIndex(x => x.UserId);
+        });
+        b.Entity<TotpCredential>(e =>
+        {
+            e.ToTable("totp_credentials");
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.Secret).HasConversion(EncryptedString("TotpCredential.Secret")!);
+            e.Property(x => x.LastUsedStep).IsConcurrencyToken(); // aynı kodla eşzamanlı iki girişten yalnızca biri geçer
+            e.HasOne(x => x.User).WithOne().HasForeignKey<TotpCredential>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<TotpRecoveryCode>(e =>
+        {
+            e.ToTable("totp_recovery_codes");
+            e.Property(x => x.CodeHash).HasMaxLength(64);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.UserId, x.CodeHash }).IsUnique();
         });
         b.Entity<PasskeyChallenge>(e =>
         {

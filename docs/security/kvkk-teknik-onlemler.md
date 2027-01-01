@@ -16,7 +16,7 @@
 | İletişim (şifreli) | telefon | `users."Phone"` | **AES-256-GCM** ([alan şifreleme](../guides/encryption.md)) |
 | Özlük | doğum tarihi (**şifreli**), işe giriş tarihi, çalışma türü, departman, unvan, yönetici, devre dışı bırakma gerekçesi | `users` | Doğum tarihi AES-256-GCM; diğerleri düz. Çalışan rehberi yalnızca iş iletişimini döner, doğum günü yalnızca gün/ay |
 | Profil | "hakkımda" (**şifreli**), fotoğraf | `users."Bio"`, `files` / `uploads` birimi | Metin AES-256-GCM; fotoğraf dosyası şifresiz |
-| Kimlik doğrulama | parola özeti, passkey açık anahtarı, yenileme jetonu özeti, giriş kodu özeti, son giriş, başarısız giriş sayısı | `users`, `passkey_credentials`, `refresh_tokens`, `login_challenges` | PBKDF2 (tuzlu), jetonlar yalnızca SHA-256 özeti; parolanın kendisi saklanmaz |
+| Kimlik doğrulama | parola özeti, passkey açık anahtarı, yenileme jetonu özeti, giriş kodu özeti, doğrulama uygulaması anahtarı (şifreli) ve yedek kod özetleri, son giriş, başarısız giriş sayısı | `users`, `passkey_credentials`, `refresh_tokens`, `login_challenges` | PBKDF2 (tuzlu), jetonlar yalnızca SHA-256 özeti; parolanın kendisi saklanmaz |
 | Çalışma kayıtları | talepler (yorum, ek, geçmiş), izin / avans / masraf / vardiya / ciro başvuruları, görevler, zimmet, anket yanıtları | PostgreSQL, `uploads` | Veri düzeyinde görünürlük filtresi; **diskte şifresiz** |
 | Mesajlar | birebir mesaj içeriği | `e2ee_envelopes` | **Uçtan uca şifreli**; sunucu okuyamaz. Üstveri (kim, kime, ne zaman, okundu) açık ([e2ee.md](../guides/e2ee.md)) |
 | Eski mesajlar | şifrelemeden önceki düz metin mesajlar | `messages` | **Sunucuda düz metin**, salt okunur |

@@ -151,6 +151,7 @@ Demoyu adım adım nasıl göstereceğiniz: [docs/guides/demo.md](docs/guides/de
 | **Vardiya** | 60 güne kadar ileri tarih, izinli güne ve aynı güne ikinci talep engeli; takas edilen kişi aynı departmandan olmalı ve **önce onun onayı** alınır |
 | **Güvenlik** | Parolalar PBKDF2 (100.000 tekrar) ile özetlenir; canlıda HTTPS + HSTS, sıkı içerik güvenlik politikası (CSP), altyapı servisleri parolalı ve dışarıya kapalı. Ayrıntı: [şifreleme özeti](SECURITY.md#şifreleme-özeti) |
 | **Passkey** | Parmak izi, yüz tanıma veya cihaz PIN'i ile parolasız giriş (WebAuthn). Biyometrik veri cihazdan çıkmaz; sunucu yalnızca açık anahtarı saklar |
+| **Doğrulama uygulaması** | İsteyen kullanıcı girişte e-posta kodu yerine telefonundaki uygulamanın kodunu (TOTP) kullanır; 10 yedek kod verilir |
 | **Şifreli mesajlaşma** | Birebir mesajlar uçtan uca şifreli (Olm); sunucu içeriği okuyamaz. [Ayrıntı ve sınırlar](docs/guides/e2ee.md) |
 | **Kişisel veri şifreleme** | Telefon, doğum tarihi ve "hakkımda" veritabanında AES-256-GCM ile şifreli. [Alan şifreleme](docs/guides/encryption.md) |
 | **Hesap yaşam döngüsü** | Departman değişince departmana bağlı roller kalkar; ayrılan çalışanın açık işleri devredilir, oturumları ve cihazları kapatılır |
