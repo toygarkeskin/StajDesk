@@ -41,6 +41,7 @@ zorunlu değerlerde API ve Worker'ı durdurur ve hangi değerin eksik olduğunu 
 | `SEED_DEFAULT_PASSWORD` | Demo hesaplarının başlangıç parolası (yalnızca boş veritabanı doldurulurken) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | E-posta sunucusu; varsayılan compose içindeki Mailpit |
 | `DEV_MAILBOX_URL` | Giriş ekranındaki "test posta kutusunu aç" bağlantısı; **üretimde boş bırakın** |
+| `RETENTION_MODE`, `RETENTION_*_DAYS` | [Saklama süreleri](#saklama-süreleri); varsayılan `Off` |
 | `DOMAIN`, `ACME_EMAIL` | Yalnızca [canlı katman](deployment.md): alan adı ve sertifika bildirimleri |
 
 ## Gerçek SMTP sunucusu
@@ -71,6 +72,33 @@ devre dışı kalır; uygulama içi ve anlık bildirimler çalışmaya devam ede
 | `MaxAttempts` | `5` |
 | `MaxSends` | `4` |
 | `ResendCooldownSeconds` | `30` |
+
+## Saklama süreleri
+
+API, süresi dolan teknik kayıtları günde bir kez, Türkiye saatiyle 03.00'ten sonra temizleyebilir. **Varsayılan olarak
+kapalıdır.** Talep, başvuru, mesaj, hesap ve dosyalara dokunmaz.
+
+| `RETENTION_MODE` | Ne yapar |
+|---|---|
+| `Off` | Çalışmaz |
+| `Preview` | Silmez; silinecek kayıt sayısını API günlüğüne yazar |
+| `Delete` | **Kalıcı olarak siler** ve sayıları denetim kaydına (`RetentionCleanup`) yazar |
+
+| `.env` değişkeni | Varsayılan (gün) | Kapsam |
+|---|---|---|
+| `RETENTION_SESSION_DAYS` | `30` | Süresi dolmuş oturum jetonları, giriş kodları, passkey denemeleri |
+| `RETENTION_OUTBOX_DAYS` | `30` | Kuyruğa aktarılmış olaylar; aktarılmamış olay silinmez |
+| `RETENTION_NOTIFICATION_DAYS` | `180` | Uygulama içi bildirimler (okunmamışlar dahil) |
+| `RETENTION_AUDIT_DAYS` | `730` | Denetim kayıtları |
+
+`0` o türü süresiz saklar. Daha kısa bir sınır yanlışlıkla yazılmasın diye en az 7 gün (denetim kaydında 90 gün) kabul
+edilir; geçersiz değerde API açılmaz. Süreler yasal süre değildir, kurumunuzun saklama politikasına göre belirleyin.
+
+Önce `Preview` ile başlayın, günlükteki sayıları kontrol edin, [yedek alın](backup.md), sonra `Delete` yapın:
+
+```bash
+docker compose logs api | grep "Saklama temizliği"
+```
 
 ## Gerçek kurum verisini yüklemek
 

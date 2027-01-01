@@ -135,6 +135,12 @@ services:
       Swagger__Enabled: "true"
       # Bu kurulumda herkes Docker ağ geçidi IP'siyle görünür; IP başına giriş sınırı herkesi tek sayaçta toplardı. Canlı katman açar.
       Auth__RateLimit__MaxAttemptsPerIp: "0"
+      # Süresi dolan teknik kayıtların temizliği: Off (kapalı) | Preview (yalnızca sayar) | Delete (kalıcı siler). Süreler gün; 0 süresiz.
+      Retention__Mode: ${RETENTION_MODE:-Off}
+      Retention__SessionDays: ${RETENTION_SESSION_DAYS:-30}
+      Retention__OutboxDays: ${RETENTION_OUTBOX_DAYS:-30}
+      Retention__NotificationDays: ${RETENTION_NOTIFICATION_DAYS:-180}
+      Retention__AuditDays: ${RETENTION_AUDIT_DAYS:-730}
       Smtp__Host: ${SMTP_HOST:-mailpit}
       Smtp__Port: ${SMTP_PORT:-1025}
       Smtp__User: ${SMTP_USER:-}

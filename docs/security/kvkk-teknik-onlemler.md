@@ -71,13 +71,14 @@ bu belgeye yazılmalıdır. Silme taleplerinde bilinmesi gerekenler:
 
 ## 4. Saklama ve imha
 
-Yazılımda **otomatik silme ya da saklama süresi işi yoktur.** Şu tablolar süresiz büyür: `audit_logs`, `notifications`,
-`refresh_tokens` (süresi dolanlar dahil), `login_challenges`, devre dışı hesaplar, yüklenen dosyalar. Seq günlükleri
-kendi saklama ayarına bağlıdır.
+Oturum jetonları, giriş kodları, aktarılmış olaylar, bildirimler ve denetim kayıtları için süreli temizlik vardır ama
+**varsayılan olarak kapalıdır** ([saklama süreleri](../guides/configuration.md#saklama-süreleri)). Açılmadıkça bu tablolar
+süresiz büyür. Devre dışı hesaplar, talepler, başvurular, mesajlar ve yüklenen dosyalar için **otomatik silme yoktur**.
+Seq günlükleri kendi saklama ayarına bağlıdır.
 
 KVKK'nın silme, yok etme ve anonim hale getirme yönetmeliği, kurumdan yazılı bir **saklama ve imha politikası** ve periyodik imha ister.
-Teknik tarafta yapılması gerekenler: süre belirleyip tablo bazlı temizlik işi yazmak, yedeklerin saklama süresini
-bununla uyumlu tutmak. Bunlar şu an **yapılmamıştır**.
+Kurumun yapması gerekenler: süreleri belirleyip temizliği açmak ve yedeklerin saklama süresini bununla uyumlu tutmak
+(silinen kayıt, eski yedeklerde durmaya devam eder).
 
 ## 5. Aktarım ve üçüncü taraflar
 
@@ -119,6 +120,6 @@ Etkinin kapsamını belirlemek için 1. bölümdeki envanteri kullanın. Özelli
 | Sıra | Boşluk | Öneri |
 |---|---|---|
 | 1 | Silme/anonimleştirme ve veri dışa aktarma yok | Yönetici için "kullanıcıyı anonimleştir" ve "verilerini dışa aktar" işlemleri; testli |
-| 2 | Otomatik saklama/imha yok | Tablo bazlı süreli temizlik (`refresh_tokens`, `login_challenges`, `notifications`, `audit_logs` arşivi) |
+| 2 | Otomatik saklama/imha yalnızca teknik kayıtlarda var | Hesap, talep, başvuru ve dosyalar için süre kararı ve temizlik |
 | 3 | Diskteki verinin çoğu şifresiz | Sunucuda disk şifrelemesi; kalan telefon alanlarını şifreleme |
 | 4 | Şifreleme anahtarı ortam değişkeninde | Kasa/KMS; anahtar yedekten ayrı |
