@@ -37,6 +37,7 @@ yalnızca yerel makineye açık yönetim ekranları (Seq, RabbitMQ, Mailpit), ü
 |---|---|
 | Parolalar | Geri çevrilemez özet: PBKDF2-HMAC-SHA512, 100.000 tekrar, kullanıcıya özel 128 bit tuz (ASP.NET Core Identity v3). Parolanın kendisi hiçbir yerde saklanmaz. |
 | Giriş doğrulama kodu | Saklanmaz; meydan okuma kimliğiyle tuzlanmış SHA-256 özeti, sabit zamanlı karşılaştırma. |
+| Doğrulama uygulaması (TOTP) | Gizli anahtar AES-256-GCM ile şifreli; yedek kodların yalnızca SHA-256 özeti saklanır. |
 | Yenileme jetonu | 384 bit kriptografik rastgele; veritabanında yalnızca SHA-256 özeti, her kullanımda yenilenir. |
 | Erişim jetonu (JWT) | HMAC-SHA256 ile imzalı, 15 dk; anahtar `.env`'den gelir, en az 32 karakter zorunlu. |
 | Aktarım (ağ trafiği) | Canlı katmanda TLS 1.2/1.3 + HSTS ([canlıya alma](docs/guides/deployment.md)). Geliştirme kurulumu yalnızca `localhost` içindir ve şifresiz HTTP kullanır. |

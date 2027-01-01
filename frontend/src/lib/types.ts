@@ -33,7 +33,7 @@ export interface Me {
   roles: RoleRef[]; permissions: string[]; mustChangePassword: boolean; photoFileId?: string | null
 }
 export interface AuthResponse { accessToken: string; expiresAt: string; user: Me }
-export interface LoginChallenge { challengeId: string; maskedEmail: string; expiresAt: string; resendAfterSeconds: number; codeLength: number; devMailboxUrl?: string | null }
+export interface LoginChallenge { challengeId: string; maskedEmail: string; expiresAt: string; resendAfterSeconds: number; codeLength: number; devMailboxUrl?: string | null; usesApp?: boolean }
 export interface LoginResult { requiresCode: boolean; challenge?: LoginChallenge | null; auth?: AuthResponse | null }
 
 // ---------- Talepler ----------

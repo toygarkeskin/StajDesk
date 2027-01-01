@@ -7,7 +7,7 @@ Canlı ve eksiksiz şema: **`/swagger`** (OpenAPI 3: `/openapi/v1.json`). Tüm y
 ```
 
 Kimlik doğrulama iki adımlıdır:
-1. `POST /api/auth/login` `{ email, password }` → `{ requiresCode: true, challenge: { challengeId, maskedEmail, expiresAt, resendAfterSeconds, codeLength } }`; kod e-postayla gider.
+1. `POST /api/auth/login` `{ email, password }` → `{ requiresCode: true, challenge: { challengeId, maskedEmail, expiresAt, resendAfterSeconds, codeLength, usesApp } }`; kod e-postayla gider. `usesApp: true` ise e-posta gitmez, doğrulama uygulamasının kodu ya da yedek kod beklenir.
 2. `POST /api/auth/login/verify` `{ challengeId, code }` → `accessToken` (15 dk, `Authorization: Bearer …`) + httpOnly `sd_rt` refresh çerezi (7 gün, rotasyonlu).
 
 `POST /api/auth/login/resend` `{ challengeId }` yeni kod gönderir. `POST /api/auth/refresh` çerez yoksa `204` (oturum yok), çerez geçersiz ya da süresi dolmuşsa `401` döner. SMTP tanımlı değilse (veya `Auth:LoginCode:Enabled=false`) 1. adım doğrudan `auth` döner.
@@ -17,6 +17,7 @@ Durum kodları: `200/201/204` başarı · `400` doğrulama · `401` oturum yok/s
 |---|---|---|
 | Kimlik | `POST /api/auth/login` · `POST /api/auth/login/verify` · `POST /api/auth/login/resend` · `POST /api/auth/refresh` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/change-password` · `PUT /api/auth/profile` | login/refresh/logout anonim |
 | Passkey | `POST /api/auth/passkey/options` · `POST /api/auth/passkey/login` (anonim) · `GET /api/passkeys` · `POST /api/passkeys/register/options` · `POST /api/passkeys/register` · `DELETE /api/passkeys/{id}` | giriş: anonim · diğerleri: oturum (yalnızca kendi kayıtları) |
+| Doğrulama uygulaması | `GET /api/totp` · `POST /api/totp/setup` `{ currentPassword }` · `POST /api/totp/confirm` `{ code }` · `POST /api/totp/recovery-codes` `{ currentPassword }` · `POST /api/totp/disable` `{ currentPassword }` | oturum (yalnızca kendi kaydı) |
 | Kullanıcılar | `GET/POST /api/users` · `GET/PUT /api/users/{id}` · `PUT /api/users/{id}/roles` · `POST /api/users/{id}/deactivate` · `/activate` · `/reset-password` · `GET /api/users/{id}/handover` (devir önizleme) · `GET /api/users/{id}/mover?departmentId=` (departman değişikliği önizleme) | `users.manage` (roller: `roles.manage` gerekebilir). `deactivate` gövdesi `{ reason, handoverToUserId? }`, `PUT` gövdesi `handoverToUserId?` kabul eder; devredilecek kayıt varsa devralan zorunludur (`400 HANDOVER_REQUIRED`) |
 | Uçtan uca şifreli mesaj | `POST/GET /api/e2ee/devices` · `DELETE /api/e2ee/devices/{id}` · `POST /api/e2ee/devices/{id}/keys` · `GET /api/e2ee/devices/{id}/key-count` · `GET /api/e2ee/users/{id}/devices` · `POST /api/e2ee/users/{id}/claim` · `POST /api/e2ee/messages` · `GET /api/e2ee/messages/{otherId}` · `POST /api/e2ee/messages/{otherId}/read` · `GET /api/e2ee/messages/{otherId}/receipt` · `GET /api/e2ee/conversations` | oturum; anahtar alma (`claim`) aynı kişi için aynı hedefe 10 dakikada 10, mesaj gönderimi kullanıcı başına dakikada 60 istekle sınırlı (`429`). Düz metin `POST /api/messages` artık `410`. Ayrıntı: [e2ee.md](../guides/e2ee.md) |
 | Hesap talepleri | `GET/POST /api/account-requests` · `POST /api/account-requests/{id}/approve` · `/reject` | `accounts.request` / `accounts.approve` |

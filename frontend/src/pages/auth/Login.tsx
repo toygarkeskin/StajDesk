@@ -12,6 +12,7 @@ import { loginWithPasskey, passkeyErrorMessage, passkeySupported } from '@/lib/p
 import type { AuthResponse, LoginChallenge, LoginResult } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/store/auth'
+import { AppCodeStep } from './AppCodeStep'
 import { CodeStep } from './CodeStep'
 
 const schema = z.object({
@@ -84,9 +85,9 @@ export default function Login() {
           <Link to="/welcome" className="group mb-8 inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-4 pl-3 text-xs font-semibold muted hover:border-primary hover:text-primary"><ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" /> Tanıtım sayfası</Link>
           <div className="lg:hidden"><Logo /></div>
           <h2 className="mt-6 text-[34px] leading-tight font-bold">{challenge ? 'Giriş doğrulama' : 'Çalışan girişi'}</h2>
-          <p className="mt-1 text-sm muted">{challenge ? 'Hesabınızın güvenliği için e-postanıza gelen kodu giriniz.' : 'Kurumsal e-posta adresiniz ve parolanızla giriş yapınız.'}</p>
+          <p className="mt-1 text-sm muted">{challenge ? `Hesabınızın güvenliği için ${challenge.usesApp ? 'doğrulama uygulamanızdaki' : 'e-postanıza gelen'} kodu giriniz.` : 'Kurumsal e-posta adresiniz ve parolanızla giriş yapınız.'}</p>
 
-          {challenge ? <CodeStep key={challenge.challengeId} challenge={challenge} onSuccess={finish} onBack={() => { setChallenge(null); setValue('password', '') }} /> : <>
+          {challenge?.usesApp ? <AppCodeStep key={challenge.challengeId} challenge={challenge} onSuccess={finish} onBack={() => { setChallenge(null); setValue('password', '') }} /> : challenge ? <CodeStep key={challenge.challengeId} challenge={challenge} onSuccess={finish} onBack={() => { setChallenge(null); setValue('password', '') }} /> : <>
 
           <form className="mt-8 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
             {formError && <Alert>{formError}</Alert>}

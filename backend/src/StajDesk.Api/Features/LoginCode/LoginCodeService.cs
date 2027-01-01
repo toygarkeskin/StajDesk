@@ -56,7 +56,7 @@ public class LoginCodeService(AppDbContext db, IEmailSender email, IOptions<Logi
     public async Task<LoginChallengeDto> ResendAsync(Guid challengeId, CancellationToken ct)
     {
         var c = await db.LoginChallenges.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == challengeId, ct);
-        if (c is null || c.ConsumedAt is not null || c.ExpiresAt <= Now || !c.User.IsActive)
+        if (c is null || c.UsesApp || c.ConsumedAt is not null || c.ExpiresAt <= Now || !c.User.IsActive) // uygulama kodu e-postaya düşürülemez
             throw new AppException(HttpStatusCode.BadRequest, "Doğrulama süresi doldu. Lütfen yeniden giriş yapınız.", "CODE_EXPIRED");
         var wait = O.ResendCooldownSeconds - (int)(Now - c.LastSentAt).TotalSeconds;
         if (wait > 0)
@@ -80,7 +80,7 @@ public class LoginCodeService(AppDbContext db, IEmailSender email, IOptions<Logi
     public async Task<User> VerifyAsync(VerifyLoginCodeRequest req, CancellationToken ct)
     {
         var c = await db.LoginChallenges.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == req.ChallengeId, ct);
-        if (c is null || c.ConsumedAt is not null || c.ExpiresAt <= Now)
+        if (c is null || c.UsesApp || c.ConsumedAt is not null || c.ExpiresAt <= Now)
             throw new AppException(HttpStatusCode.BadRequest, "Doğrulama kodunun süresi doldu. Lütfen yeniden giriş yapınız.", "CODE_EXPIRED");
         if (c.Attempts >= O.MaxAttempts)
             throw new AppException(HttpStatusCode.TooManyRequests, "Çok fazla hatalı deneme yapıldı. Lütfen yeniden giriş yapınız.", "TOO_MANY_ATTEMPTS");

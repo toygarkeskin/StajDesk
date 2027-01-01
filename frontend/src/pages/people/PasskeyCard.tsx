@@ -37,7 +37,7 @@ export function PasskeyCard() {
               <span className="flex min-w-0 items-center gap-2"><Fingerprint className="h-5 w-5 shrink-0 text-teal" /><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span>
                 <span className="block text-xs muted">Eklenme {fmt.date(p.createdAt)} · {p.lastUsedAt ? `son kullanım ${fmt.date(p.lastUsedAt)}` : 'henüz kullanılmadı'}</span></span></span>
               <button type="button" className="p-1 text-muted hover:text-danger-fg" aria-label={`${p.name} passkey'ini sil`} disabled={remove.isPending}
-                onClick={async () => { if (await confirm({ title: 'Passkey silinsin mi?', message: `"${p.name}" ile artık giriş yapılamaz. Parola ve e-posta kodu girişiniz etkilenmez.`, confirmText: 'Sil', danger: true })) remove.mutate(p.id) }}>
+                onClick={async () => { if (await confirm({ title: 'Passkey silinsin mi?', message: `"${p.name}" ile artık giriş yapılamaz. Parola ve doğrulama koduyla girişiniz etkilenmez.`, confirmText: 'Sil', danger: true })) remove.mutate(p.id) }}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>

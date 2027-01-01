@@ -17,6 +17,6 @@ public class VerifyLoginCodeValidator : AbstractValidator<VerifyLoginCodeRequest
     {
         RuleFor(x => x.ChallengeId).NotEmpty();
         RuleFor(x => x.Code).NotEmpty().WithMessage("Doğrulama kodunu giriniz.")
-            .Matches("^[0-9]{4,8}$").WithMessage("Doğrulama kodu yalnızca rakamlardan oluşmalıdır.");
+            .Matches(@"^\s*([0-9]{4,8}|([A-Za-z2-7]{4}[- ]?){3}[A-Za-z2-7]{4})\s*$").WithMessage("Doğrulama kodu rakamlardan, yedek kod 16 harf ve rakamdan oluşmalıdır.");
     }
 }

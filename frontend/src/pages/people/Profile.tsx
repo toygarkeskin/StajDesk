@@ -11,6 +11,7 @@ import type { Asset, LeaveBalance, Me, Paged } from '@/lib/types'
 import { useAuth } from '@/store/auth'
 import { PasswordForm } from '../auth/SetPassword'
 import { PasskeyCard } from './PasskeyCard'
+import { TotpCard } from './TotpCard'
 
 export default function Profile() {
   const user = useAuth((s) => s.user)!
@@ -65,6 +66,7 @@ export default function Profile() {
             <PasswordForm />
             <p className="mt-4 text-xs muted">Parolanızı değiştirdiğinizde diğer cihazlardaki oturumlarınız güvenlik amacıyla kapatılır.</p>
           </Card>
+          <TotpCard />
           <PasskeyCard />
         </div>
       )}

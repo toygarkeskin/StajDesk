@@ -17,4 +17,6 @@ public class LoginChallenge
     public int SendCount { get; set; } = 1;
     public DateTime? ConsumedAt { get; set; }
     public string? Ip { get; set; }
+    /// <summary>İkinci adım doğrulama uygulamasıyla mı yapılacak? O zaman e-posta kodu yoktur ve e-postayla kod istenemez.</summary>
+    public bool UsesApp { get; set; }
 }

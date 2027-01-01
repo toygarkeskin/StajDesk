@@ -17,3 +17,4 @@ Yeni kayıt için [0000-template.md](0000-template.md) dosyasını kopyalayın, 
 | [0008](0008-oled-isik-dili-ve-dengeli-izgara.md) | OLED esintili koyu tema, seçici ışık dili, dengeli kart ızgarası | Kabul |
 | [0009](0009-surum-bildirimi-ve-gecmisi.md) | Sürüm numarası, güncelleme bildirimi ve Sürüm Geçmişi | Kabul |
 | [0010](0010-holding-ik-kapsami.md) | Holding / grup şirketi şartnamesinin kapsamı | Kabul |
+| [0011](0011-dogrulama-uygulamasi.md) | İsteğe bağlı doğrulama uygulaması (TOTP) | Kabul |

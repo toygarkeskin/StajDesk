@@ -24,7 +24,7 @@ public class PasswordSessionTests
         var memory = new MemoryLoginCounterStore(clock);
         return new AuthService(w.Db, hasher, new JwtTokenService(jwtOptions, clock), new LoginRateLimiter(memory, memory, NullLogger<LoginRateLimiter>.Instance),
             jwtOptions, clock, new LoginCodeService(w.Db, new FakeEmailSender(false), Options.Create(new LoginCodeOptions()), clock, NullLogger<LoginCodeService>.Instance),
-            null!, sessions, NullLogger<AuthService>.Instance); // PasskeyService bu testlerde kullanılmaz
+            null!, new TotpService(w.Db, hasher, null!, clock, NullLogger<TotpService>.Instance), sessions, NullLogger<AuthService>.Instance); // PasskeyService bu testlerde kullanılmaz
     }
 
     private UserService Users => new(w.Db, hasher, w.Events, new NullCache(), sessions, new AccountHandover(w.Db), w.Clock, NullLogger<UserService>.Instance);
