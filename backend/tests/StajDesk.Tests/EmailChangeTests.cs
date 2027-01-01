@@ -1,6 +1,8 @@
+using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using StajDesk.Api.Common;
 using StajDesk.Api.Features;
 using StajDesk.Domain;
 using StajDesk.Infrastructure.Email;
@@ -42,6 +44,51 @@ public class EmailChangeTests
         var r = await Users.UpdateAsync(w.Employee.Id, Req(w.Employee, w.Employee.Email.ToUpperInvariant()), TestWorld.Ctx(w.Agent), default);
 
         Assert.Null(r.PreviousEmail);
+    }
+
+    private async Task GiveRoleAsync(User user, string code)
+    {
+        user.Roles.Add(new UserRole { User = user, Role = new Role { Code = code, Name = code, Permissions = [] } });
+        await w.Db.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(RoleCodes.Manager)]
+    [InlineData(RoleCodes.DepartmentManager)]
+    [InlineData(RoleCodes.Director)]
+    public async Task IT_onay_veren_hesabin_adresini_degistiremez(string code)
+    {
+        await GiveRoleAsync(w.OtherEmployee, code);
+        var old = w.OtherEmployee.Email;
+
+        var ex = await Assert.ThrowsAsync<AppException>(() => Users.UpdateAsync(w.OtherEmployee.Id, Req(w.OtherEmployee, "yeni@test"), TestWorld.Ctx(w.Agent), default));
+
+        Assert.Equal(HttpStatusCode.Forbidden, ex.Status);
+        Assert.Equal(old, w.OtherEmployee.Email);
+    }
+
+    [Fact]
+    public async Task IT_onay_veren_hesabin_diger_bilgilerini_duzenler_ve_parolasini_sifirlar()
+    {
+        await GiveRoleAsync(w.OtherEmployee, RoleCodes.Manager);
+
+        var r = await Users.UpdateAsync(w.OtherEmployee.Id, Req(w.OtherEmployee, w.OtherEmployee.Email) with { Location = "Ankara" }, TestWorld.Ctx(w.Agent), default);
+
+        Assert.Equal("Ankara", r.User.Location);
+        Assert.NotEmpty(await Users.ResetPasswordAsync(w.OtherEmployee.Id, TestWorld.Ctx(w.Agent), default));
+    }
+
+    [Theory]
+    [InlineData(RoleCodes.Admin)]
+    [InlineData(RoleCodes.SuperAdmin)]
+    public async Task Yonetici_onay_veren_hesabin_adresini_degistirir(string actorRole)
+    {
+        await GiveRoleAsync(w.OtherEmployee, RoleCodes.Director);
+        var actor = new UserContext(w.Agent.Id, w.Agent.FullName, null, new HashSet<string> { actorRole }, new HashSet<string> { Permissions.UsersManage });
+
+        var r = await Users.UpdateAsync(w.OtherEmployee.Id, Req(w.OtherEmployee, "yeni@test"), actor, default);
+
+        Assert.Equal("yeni@test", r.User.Email);
     }
 
     [Fact]

@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Güvenlik
+
+- Müdür, departman yöneticisi ve direktör hesaplarının e-posta adresini yalnızca Super Admin ya da Admin değiştirebiliyor. IT bu hesaplarda parola sıfırlamaya ve diğer bilgileri düzenlemeye devam ediyor.
+
 ## [1.6.0] - 2027-01-01
 
 ### Eklendi

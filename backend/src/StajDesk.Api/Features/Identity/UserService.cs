@@ -28,6 +28,9 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         Permissions.SubmissionsViewAll, Permissions.AuditView, Permissions.LimitsManage,
     ];
 
+    /// <summary>Onay veren roller. Hesaplarını IT yönetir ama e-posta adreslerini yalnızca Super Admin ya da Admin değiştirir.</summary>
+    private static readonly string[] ApproverRoles = [RoleCodes.Director, RoleCodes.Manager, RoleCodes.DepartmentManager];
+
     public Task<PagedResult<UserListItem>> ListAsync(UserQuery q, CancellationToken ct)
     {
         var query = db.Users.AsNoTracking().AsQueryable();
@@ -83,6 +86,7 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         await EnsureCanManageAsync(id, actor, ct);
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email && u.Id != id, ct)) throw AppException.Conflict("Bu e-posta adresi başka bir hesapta kullanılıyor.");
+        if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)) await EnsureCanChangeEmailAsync(id, actor, ct);
         if (req.ManagerId == id) throw AppException.BadRequest("Kullanıcı kendi yöneticisi olamaz.");
         // Onaylayıcı yöneticiden ve departmandan, izin hakkı işe giriş tarihinden bulunur: kişi bunları kendisi için değiştirip kendi onaycısını seçemez.
         if (id == actor.Id && !CanManageRoles(actor) && (req.ManagerId != user.ManagerId || req.DepartmentId != user.DepartmentId || req.HireDate != user.HireDate))
@@ -279,6 +283,17 @@ public class UserService(AppDbContext db, IPasswordHasher<User> hasher, IEventBu
         var roles = await db.Users.Where(u => u.Id == targetId).SelectMany(u => u.Roles).Select(r => r.Role).ToListAsync(ct);
         if (roles.Any(r => PrivilegedRoles.Contains(r.Code) || IsBeyond(r.Permissions, actor)))
             throw AppException.Forbidden("Bu hesabı yalnızca Super Admin ya da Admin yönetebilir.");
+    }
+
+    /// <summary>
+    /// Giriş kodu e-postaya gider: adresi değiştirip parolayı sıfırlayan kişi onay veren birinin yerine girebilirdi.
+    /// Parola sıfırlama ve diğer alanlar IT'ye açık kalır; kod eski adrese gittiği için bunlar tek başına giriş sağlamaz.
+    /// </summary>
+    private async Task EnsureCanChangeEmailAsync(Guid targetId, UserContext actor, CancellationToken ct)
+    {
+        if (targetId == actor.Id || CanManageRoles(actor) || actor.IsAdmin) return;
+        if (await db.Users.AnyAsync(u => u.Id == targetId && u.Roles.Any(r => ApproverRoles.Contains(r.Role.Code)), ct))
+            throw AppException.Forbidden("Müdür ve direktör hesaplarının e-posta adresini yalnızca Super Admin ya da Admin değiştirebilir.");
     }
 
     private async Task SetRolesInternalAsync(User user, List<string> codes, UserContext actor, CancellationToken ct)
