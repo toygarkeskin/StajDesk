@@ -223,6 +223,7 @@ frontend/
 
 docs/                             mimari, karar kayıtları, API, rehberler, görseller
 scripts/setup-secrets.mjs         yerel gizli değerleri üretir
+scripts/backup.mjs                veritabanını ve yüklenen dosyaları yedekler
 ```
 
 Her C# dosyasında tek bir tip bulunur; bir alanın controller'ı, servisi, sözleşmeleri ve doğrulayıcıları

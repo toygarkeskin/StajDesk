@@ -1,11 +1,12 @@
 # Yedekleme ve geri yükleme
 
-Kalıcı veri iki yerdedir; bunları okuyabilmek için ayrıca `.env` dosyası gerekir:
+Kalıcı veri üç yerdedir; bunları okuyabilmek için ayrıca `.env` dosyası gerekir:
 
 | Birim | İçerik |
 |---|---|
 | `pgdata` | PostgreSQL: kullanıcılar, talepler, başvurular, bildirimler, denetim kayıtları |
 | `uploads` | Talep ve başvurulara eklenen dosyalar |
+| `dpkeys` | ASP.NET veri koruma anahtarları (`/app/data/keys`) |
 
 > **`.env` dosyasını da yedekleyin.** Telefon, hakkımda ve doğum tarihi alanları `ENCRYPTION_KEY_*`
 > anahtarlarıyla şifrelidir; anahtar olmadan veritabanı yedeğindeki bu veri geri getirilemez. Anahtarı
@@ -14,7 +15,28 @@ Kalıcı veri iki yerdedir; bunları okuyabilmek için ayrıca `.env` dosyası g
 Redis yalnızca önbellek ve hız sınırı tutar; RabbitMQ'daki olaylar zaten veritabanındaki outbox'tan
 üretilir. Bu ikisinin yedeği gerekmez.
 
-## Yedek almak
+## Betikle yedek almak
+
+Sistem açıkken depo kökünde çalıştırın (Windows, Linux ve macOS):
+
+```bash
+node scripts/backup.mjs                          # ~/StajDesk-yedek klasörüne yazar
+node scripts/backup.mjs --dir /yedek --keep 30   # başka klasör, 30 gün saklama
+```
+
+Her çalıştırmada iki dosya oluşur: `stajdesk-gunluk-<tarih>-<saat>.dump` (veritabanı) ve
+`stajdesk-gunluk-<tarih>-<saat>-dosyalar.tar.gz` (`uploads` ve `keys`).
+
+- Yedek geri okunarak denetlenir; alınamazsa betik hata koduyla (`1`) biter ve eski yedeklere dokunmaz.
+- Başarılı yedekten sonra `--keep` gününden (varsayılan 7) eski `stajdesk-gunluk-…` dosyalarını **kalıcı olarak siler**.
+  Elle aldığınız, adı bu kalıba uymayan yedekler silinmez.
+- Yedekler kişisel veri içerir ve **şifrelenmez**; klasör depo içinde olamaz. Diski ya da klasörü şifreli tutun ve
+  yedeğin bir kopyasını başka bir makinede saklayın: betik dosyayı yalnızca bu bilgisayara yazar.
+
+Betik kendiliğinden çalışmaz; her gün çalışması için işletim sisteminin zamanlayıcısına (Linux'ta `cron`, Windows'ta
+Görev Zamanlayıcı) eklemeniz gerekir.
+
+## Elle yedek almak
 
 Komutlar depo kökünde çalıştırılır; `.env` içindeki kullanıcı ve veritabanı adlarını kullanır.
 
@@ -26,7 +48,7 @@ Komutları Linux kabuğunda ya da Git Bash'te çalıştırın. **Windows PowerSh
 docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > stajdesk-$(date +%F).dump
 
 # Yüklenen dosyalar
-docker compose exec -T api tar -C /app/data -czf - uploads > stajdesk-uploads-$(date +%F).tar.gz
+docker compose exec -T api tar -C /app/data -czf - uploads keys > stajdesk-uploads-$(date +%F).tar.gz
 ```
 
 Yedek dosyaları kişisel veri içerir. Depoya koymayın, şifreli bir yerde saklayın.
