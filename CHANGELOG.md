@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+## [1.6.0] - 2027-01-01
+
 ### Eklendi
 
 - Yılbaşı görünümü: kar, ışıklar ve kar örtüsü. İçerik & Banner sayfasındaki "Yılbaşı görünümü" sekmesinden açılır; kapatılana ya da isteğe bağlı bitiş tarihine kadar sürer.
@@ -337,7 +339,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - İletişim modülleri, raporlar, genel tanıtım sitesi.
 - CI (derleme, test, lint, gizli bilgi taraması) ve sürümde `ghcr.io` imajları.
 
-[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.3...HEAD
+[Yayınlanmadı]: https://github.com/toygarkeskin/StajDesk/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/toygarkeskin/StajDesk/compare/v1.5.0...v1.5.1
