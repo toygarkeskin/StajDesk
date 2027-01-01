@@ -10,8 +10,8 @@ import { rowProps } from '@/lib/rowProps'
 const actionTone: Record<string, 'green' | 'blue' | 'red' | 'violet' | 'amber' | 'gray'> = {
   Create: 'green', Update: 'blue', Delete: 'red', Login: 'violet', PasswordChanged: 'amber', PasswordReset: 'amber',
   PasskeyAdded: 'green', PasskeyRemoved: 'red', E2eeDeviceAdded: 'green', E2eeDeviceRevoked: 'red',
-  DepartmentMoved: 'blue', AccessRevoked: 'red', AccountHandover: 'amber',
   TotpEnabled: 'green', TotpDisabled: 'red', TotpRecoveryUsed: 'amber', TotpRecoveryRenewed: 'blue',
+  DepartmentMoved: 'blue', AccessRevoked: 'red', AccountHandover: 'amber', RetentionCleanup: 'gray',
 }
 
 export default function Audit() {
