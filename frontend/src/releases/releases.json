@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "1.6.0",
+      "date": "2027-01-01",
+      "features": [
+        "Girişte e-posta kodu yerine telefonunuzdaki doğrulama uygulamasının kodunu kullanabilirsiniz. Profilinizdeki \"Parola ve güvenlik\" sekmesinden açılır; telefonunuz yanınızda değilse yedek kodlar kullanılır.",
+        "Yöneticiler, İçerik & Banner sayfasından yılbaşı görünümünü (kar ve ışıklar) açıp kapatabilir."
+      ],
+      "improvements": [
+        "Hesabınızın e-posta adresi yönetim ekranından değiştirilirse eski adresinize haber gider.",
+        "Denetim kayıtlarında başvuru içeriği, telefon ve ret nedeni gibi bilgiler artık yazılmıyor."
+      ],
+      "fixes": [
+        "Onaylayıcısı siz olan başvurunuz kendiliğinden onaylanmıyor; yöneticinize, o da yoksa sistem yöneticisine gidiyor."
+      ]
+    },
+    {
       "version": "1.5.3",
       "date": "2026-12-27",
       "features": [],
