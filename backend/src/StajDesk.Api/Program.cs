@@ -176,6 +176,11 @@ builder.Services.AddScoped<SystemService>();
 builder.Services.AddScoped<AppCatalogService>();
 builder.Services.AddHostedService<OutboxPublisherService>();
 builder.Services.AddHostedService<LeaveYearService>();
+builder.Services.AddOptions<RetentionOptions>().Bind(config.GetSection("Retention"))
+    .Validate(o => o.IsValid(), $"Retention süreleri geçersiz: 0 (süresiz) ya da en az {RetentionOptions.MinDays} gün, AuditDays için en az {RetentionOptions.MinAuditDays} gün olmalı.")
+    .ValidateOnStart();
+builder.Services.AddScoped<RetentionService>();
+builder.Services.AddHostedService<RetentionJob>();
 
 // ---------- Gerçek zamanlı bildirim (SignalR + Redis pub/sub) ----------
 builder.Services.AddSignalR();

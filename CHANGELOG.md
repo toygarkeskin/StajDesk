@@ -9,6 +9,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 - Yılbaşı görünümü: kar, ışıklar ve kar örtüsü. İçerik & Banner sayfasındaki "Yılbaşı görünümü" sekmesinden açılır; kapatılana ya da isteğe bağlı bitiş tarihine kadar sürer.
 - `scripts/backup.mjs`: veritabanını ve yüklenen dosyaları yedekler, yedeğin okunabildiğini denetler ve 7 günden eski günlük yedekleri siler.
+- Süresi dolan oturum, giriş kodu, kuyruk, bildirim ve denetim kayıtları için günlük temizlik. Varsayılan olarak kapalı; `RETENTION_MODE=Preview` yalnızca sayar, `Delete` kalıcı olarak siler.
 
 ### Güvenlik
 
