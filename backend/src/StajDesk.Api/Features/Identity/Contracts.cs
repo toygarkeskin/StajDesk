@@ -26,7 +26,7 @@ public record MeDto(Guid Id, string FirstName, string LastName, string FullName,
 
 public record LoginRequest(string Email, string Password);
 
-public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword, bool RemovePasskeys = false);
 
 public record UpdateProfileRequest(string? Phone, string? Location, string? Bio);
 

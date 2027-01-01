@@ -1,6 +1,7 @@
 using System.Text;
 using Fido2NetLib;
 using Fido2NetLib.Objects;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using StajDesk.Api.Common;
 using StajDesk.Domain;
@@ -12,6 +13,9 @@ public record PasskeyDto(Guid Id, string Name, DateTime CreatedAt, DateTime? Las
 
 public record PasskeyBegin(Guid ChallengeId, object Options);
 
+/// <summary>Kaydı başlatmak mevcut parolayı ister: açık kalmış bir oturumdan hesaba kalıcı giriş anahtarı eklenemesin.</summary>
+public record PasskeyRegisterBegin(string CurrentPassword);
+
 public record PasskeyRegisterFinish(Guid ChallengeId, string? Name, AuthenticatorAttestationRawResponse Response);
 
 public record PasskeyLoginFinish(Guid ChallengeId, AuthenticatorAssertionRawResponse Response);
@@ -21,9 +25,9 @@ public record PasskeyLoginFinish(Guid ChallengeId, AuthenticatorAssertionRawResp
 /// meydan okuma sunucuda üretilir/saklanır, 5 dakika geçerlidir ve tek kullanımlıktır;
 /// kaynak (origin) ve RP kimliği (domain) Fido2 kütüphanesince doğrulanır (yapılandırılmış değerlere karşı);
 /// kullanıcı doğrulaması (biyometrik/PIN, cihazda) zorunludur; imza sayacı geriye gidemez (klon tespiti).
-/// Sunucuya yalnızca açık anahtar gelir; biyometrik veri cihazdan çıkmaz.
+/// Sunucuya yalnızca açık anahtar gelir; biyometrik veri cihazdan çıkmaz. Yeni passkey eklemek mevcut parolayı ister.
 /// </summary>
-public class PasskeyService(AppDbContext db, IFido2 fido2, TimeProvider clock, ILogger<PasskeyService> logger)
+public class PasskeyService(AppDbContext db, IFido2 fido2, IPasswordHasher<User> hasher, LoginRateLimiter limiter, TimeProvider clock, ILogger<PasskeyService> logger)
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(5);
     private const int MaxPerUser = 10;
@@ -34,9 +38,9 @@ public class PasskeyService(AppDbContext db, IFido2 fido2, TimeProvider clock, I
             .Select(p => new PasskeyDto(p.Id, p.Name, p.CreatedAt, p.LastUsedAt)).ToListAsync(ct);
 
     // ------------------------------------------------------------------ kayıt
-    public async Task<PasskeyBegin> BeginRegisterAsync(Guid userId, CancellationToken ct)
+    public async Task<PasskeyBegin> BeginRegisterAsync(Guid userId, string password, string? ip, CancellationToken ct)
     {
-        var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
+        var user = await PasswordCheck.RequireAsync(db, hasher, limiter, userId, password, ip, ct);
         var existing = await db.PasskeyCredentials.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.CredentialId).ToListAsync(ct);
         if (existing.Count >= MaxPerUser) throw AppException.BadRequest($"En fazla {MaxPerUser} passkey kaydedebilirsiniz.");
 

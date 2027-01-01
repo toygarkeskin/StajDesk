@@ -55,7 +55,8 @@ public class ShiftService(AppDbContext db, LeaveService leave, TimeProvider cloc
         var all = me.IsAdmin || me.Has(Permissions.LeaveManage);
         var q = db.FormSubmissions.AsNoTracking().Where(x => x.FormDefinition.Kind == FormKinds.Shift && WorkflowData.LiveStatuses.Contains(x.Status));
         // Takas yalnızca aynı departman içinde yapılabildiği için departman filtresi yeterlidir
-        if (!all) q = q.Where(x => x.DepartmentId == me.DepartmentId || x.SubmitterId == me.Id);
+        // Departmanı olmayan kullanıcı "departmanı olmayan herkes"i görmesin: yalnızca kendi kayıtlarını görür
+        if (!all) q = q.Where(x => (me.DepartmentId != null && x.DepartmentId == me.DepartmentId) || x.SubmitterId == me.Id);
         var subs = await q.Select(x => new { x.Id, x.Data, x.Status, User = new UserRef(x.Submitter.Id, x.Submitter.FirstName + " " + x.Submitter.LastName, x.Submitter.Email) })
             .ToListAsync(ct);
         var list = new List<ShiftChangeEntry>();

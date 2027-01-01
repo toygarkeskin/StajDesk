@@ -28,7 +28,7 @@ public class PublicSiteService(AppDbContext db, CollaborationService collab, ICa
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var banners = (await collab.BannersAsync(ct)).Where(b => b.IsLive).ToList();
-        var news = await db.Announcements.AsNoTracking().Where(a => a.IsPublic && a.PublishAt <= now && (a.ExpiresAt == null || a.ExpiresAt > now))
+        var news = await db.Announcements.AsNoTracking().Where(a => a.IsPublic && a.DepartmentId == null && a.PublishAt <= now && (a.ExpiresAt == null || a.ExpiresAt > now))
             .OrderByDescending(a => a.PublishAt).Take(6).Select(a => new AnnouncementDto(a.Id, a.Title, a.Summary, a.Body, a.Kind, true, a.IsPinned, a.PublishAt, a.ExpiresAt, null,
                 new UserRef(Guid.Empty, "Kurumsal İletişim", ""))).ToListAsync(ct);
         var jobs = await collab.JobsAsync(true, true, ct);

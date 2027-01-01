@@ -77,4 +77,12 @@ public static class LeaveRules
         var years = asOf.Year - hireDate.Value.Year - (asOf < hireDate.Value.AddYears(asOf.Year - hireDate.Value.Year) ? 1 : 0);
         return years switch { < 1 => 0, < 5 => 14, < 15 => 20, _ => 26 };
     }
+
+    /// <summary>Bu yılın işe giriş yıldönümü geçtiyse ve hak kademesini değiştirdiyse eski ve yeni hak; değilse null.</summary>
+    public static (int From, int To)? EntitlementChange(DateOnly hireDate, DateOnly today)
+    {
+        if (hireDate.Year >= today.Year) return null;
+        var (from, to) = (AnnualEntitlement(hireDate, new DateOnly(today.Year, 1, 1).AddDays(-1)), AnnualEntitlement(hireDate, today));
+        return from == to ? null : (from, to);
+    }
 }

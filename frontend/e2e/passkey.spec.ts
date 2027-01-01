@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, users } from './helpers'
+import { demoPassword, login, users } from './helpers'
 
 /**
  * Passkey (WebAuthn) uçtan uca: tarayıcının sanal doğrulayıcısıyla (CDP) kayıt → parolasız giriş → silme.
@@ -27,6 +27,7 @@ test('passkey: kaydet → parola yazmadan giriş yap → sil', async ({ page, co
   await login(page, users.employee)
   await page.goto('/profile?tab=security')
   await page.getByLabel('Passkey adı').fill(name)
+  await page.getByLabel('Passkey eklemek için mevcut parolanız').fill(demoPassword())
   await page.getByRole('button', { name: 'Passkey ekle' }).click()
   await expect(page.getByText('Passkey eklendi.')).toBeVisible()
   await expect(page.getByRole('list', { name: "Kayıtlı passkey'ler" }).getByText(name)).toBeVisible()

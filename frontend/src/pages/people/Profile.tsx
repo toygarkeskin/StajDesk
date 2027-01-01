@@ -63,7 +63,7 @@ export default function Profile() {
       ) : (
         <div className="space-y-6">
           <Card title="Parolayı değiştir" className="max-w-lg">
-            <PasswordForm />
+            <PasswordForm offerPasskeyRemoval />
             <p className="mt-4 text-xs muted">Parolanızı değiştirdiğinizde diğer cihazlardaki oturumlarınız güvenlik amacıyla kapatılır.</p>
           </Card>
           <TotpCard />

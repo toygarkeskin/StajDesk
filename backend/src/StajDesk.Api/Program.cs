@@ -187,6 +187,7 @@ builder.Services.AddHostedService<RetentionJob>();
 // ---------- Gerçek zamanlı bildirim (SignalR + Redis pub/sub) ----------
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubClaimUserIdProvider>();
+builder.Services.AddSingleton<RealtimeConnections>();
 builder.Services.AddHostedService<RealtimeRelayService>();
 builder.Services.AddHttpClient("external", c =>
 {

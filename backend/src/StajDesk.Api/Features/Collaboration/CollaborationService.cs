@@ -49,7 +49,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
 
     public async Task DeleteAnnouncementAsync(int id, CancellationToken ct)
     {
-        await db.Announcements.Where(a => a.Id == id).ExecuteDeleteAsync(ct);
+        await db.DeleteTrackedAsync(db.Announcements.Where(a => a.Id == id), ct);
         await cache.RemoveAsync(CacheKeys.PublicHome);
     }
 
@@ -84,7 +84,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
 
     public async Task DeleteBannerAsync(int id, CancellationToken ct)
     {
-        await db.Banners.Where(b => b.Id == id).ExecuteDeleteAsync(ct);
+        await db.DeleteTrackedAsync(db.Banners.Where(b => b.Id == id), ct);
         await cache.RemoveAsync(CacheKeys.PublicHome);
     }
 
@@ -122,7 +122,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         return existing is null;
     }
 
-    public Task DeleteEventAsync(int id, CancellationToken ct) => db.Events.Where(e => e.Id == id).ExecuteDeleteAsync(ct);
+    public Task DeleteEventAsync(int id, CancellationToken ct) => db.DeleteTrackedAsync(db.Events.Where(e => e.Id == id), ct);
 
     // ---------------- İş ilanları ----------------
     public Task<List<JobDto>> JobsAsync(bool activeOnly, bool publicOnly, CancellationToken ct)
@@ -149,7 +149,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
 
     public async Task DeleteJobAsync(int id, CancellationToken ct)
     {
-        await db.JobPostings.Where(j => j.Id == id).ExecuteDeleteAsync(ct);
+        await db.DeleteTrackedAsync(db.JobPostings.Where(j => j.Id == id), ct);
         await cache.RemoveAsync(CacheKeys.PublicHome);
     }
 
@@ -354,7 +354,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         return (await DocumentsAsync(me, null, null, ct)).First(x => x.Id == d.Id);
     }
 
-    public Task DeleteDocumentAsync(int id, CancellationToken ct) => db.Documents.Where(d => d.Id == id).ExecuteDeleteAsync(ct);
+    public Task DeleteDocumentAsync(int id, CancellationToken ct) => db.DeleteTrackedAsync(db.Documents.Where(d => d.Id == id), ct);
 
     // ---------------- Mesajlaşma ----------------
     public async Task<List<ConversationDto>> ConversationsAsync(UserContext me, CancellationToken ct)
@@ -532,7 +532,7 @@ public class CollaborationService(AppDbContext db, IEventBus events, ICacheServi
         return (await OnCallAsync(false, ct, s.Id)).Single();
     }
 
-    public Task DeleteOnCallAsync(int id, CancellationToken ct) => db.OnCallShifts.Where(s => s.Id == id).ExecuteDeleteAsync(ct);
+    public Task DeleteOnCallAsync(int id, CancellationToken ct) => db.DeleteTrackedAsync(db.OnCallShifts.Where(s => s.Id == id), ct);
 
     // ---------------- Bildirimler ----------------
     public Task<List<NotificationDto>> NotificationsAsync(Guid userId, bool unreadOnly, int take, CancellationToken ct) =>

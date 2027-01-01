@@ -31,6 +31,9 @@ public class OrganizationService(AppDbContext db, ICacheService cache, ISessionR
         if (id is { } existing) d = await db.Departments.FirstOrDefaultAsync(x => x.Id == existing, ct) ?? throw AppException.NotFound("Departman");
         else db.Departments.Add(d = new Department { Name = name });
         if (req.ParentId == id && id is not null) throw AppException.BadRequest("Departman kendi üst birimi olamaz.");
+        // Kapalı hesap yeni müdür olarak atanamaz; eskiden kalmış atama adı düzeltmeyi engellemez (onay akışı kapalı hesabı zaten atlar)
+        if (req.ManagerId is { } m && m != d.ManagerId && !await db.Users.AnyAsync(u => u.Id == m && u.IsActive, ct))
+            throw new ValidationAppException(new() { ["managerId"] = ["Departman müdürü etkin bir hesap olmalıdır."] });
         d.Name = name; d.Code = req.Code?.Trim(); d.Type = req.Type; d.ParentId = req.ParentId; d.ManagerId = req.ManagerId; d.IsActive = req.IsActive;
         await db.SaveChangesAsync(ct);
         await cache.RemoveAsync(CacheKeys.Departments);
@@ -88,7 +91,7 @@ public class OrganizationService(AppDbContext db, ICacheService cache, ISessionR
     public async Task DeleteGroupAsync(int id, CancellationToken ct)
     {
         if (await db.Tickets.AnyAsync(t => t.GroupId == id && t.Status != TicketStatus.Closed, ct)) throw AppException.Conflict("Gruba atanmış açık talepler olduğu için silinemez.");
-        await db.Groups.Where(g => g.Id == id).ExecuteDeleteAsync(ct);
+        await db.DeleteTrackedAsync(db.Groups.Where(g => g.Id == id), ct);
     }
 
     public Task<List<RoleDto>> RolesAsync(CancellationToken ct) =>

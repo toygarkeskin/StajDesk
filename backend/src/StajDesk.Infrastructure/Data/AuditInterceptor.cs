@@ -21,6 +21,8 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider cloc
         [typeof(User)] = [nameof(User.DeactivationReason)],
         [typeof(AccountRequest)] = [nameof(AccountRequest.Phone), nameof(AccountRequest.Note), nameof(AccountRequest.RejectReason)],
         [typeof(Store)] = [nameof(Store.Phone)],
+        // Talep metni kişisel bilgi içerebilir; talep silinince denetim günlüğünde kalmasın. Başlık, kaydın hangi talebe ait olduğu anlaşılsın diye yazılır.
+        [typeof(Ticket)] = [nameof(Ticket.Description)],
         // Form içeriği: izin gerekçesi, personel kartındaki yeni değer vb. Özet de bu içerikten üretilir.
         [typeof(FormSubmission)] = [nameof(FormSubmission.Data), nameof(FormSubmission.Summary)],
     };

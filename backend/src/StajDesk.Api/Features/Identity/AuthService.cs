@@ -188,7 +188,14 @@ public class AuthService(AppDbContext db, IPasswordHasher<User> hasher, JwtToken
         user.PasswordHash = hasher.HashPassword(user, req.NewPassword);
         user.MustChangePassword = false;
         await RevokeAllAsync(user.Id, ct);
-        db.AuditLogs.Add(new AuditLog { UserId = user.Id, UserName = user.FullName, Action = "PasswordChanged", EntityType = nameof(User), EntityId = user.Id.ToString(), IpAddress = ip, CreatedAt = Now });
+        // Passkey parolasız ve ikinci adımsız girer: hesabına başkasının eriştiğinden şüphelenen kişi onları da kapatabilmeli
+        var removed = req.RemovePasskeys ? await db.PasskeyCredentials.Where(p => p.UserId == user.Id).ToListAsync(ct) : [];
+        db.PasskeyCredentials.RemoveRange(removed);
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = user.Id, UserName = user.FullName, Action = "PasswordChanged", EntityType = nameof(User), EntityId = user.Id.ToString(), IpAddress = ip, CreatedAt = Now,
+            Changes = System.Text.Json.JsonSerializer.Serialize(new { passkeys = removed.Count }), // sütun jsonb
+        });
         var refresh = IssueRefreshToken(user, ip, out _);
         await db.SaveChangesAsync(ct);
         // Parola değişince çalınmış olabilecek açık erişim belirteçleri de düşer (yalnızca refresh token iptali 15 dk boşluk bırakırdı).

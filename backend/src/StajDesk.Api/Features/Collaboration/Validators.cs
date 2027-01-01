@@ -18,6 +18,7 @@ public class SaveAnnouncementValidator : AbstractValidator<SaveAnnouncementReque
         RuleFor(x => x.Summary).NotEmpty().WithMessage("Özet zorunludur.").MaximumLength(400);
         RuleFor(x => x.Body).NotEmpty().WithMessage("İçerik zorunludur.").MaximumLength(10000);
         RuleFor(x => x.ExpiresAt).GreaterThan(x => x.PublishAt ?? DateTime.UtcNow).When(x => x.ExpiresAt.HasValue).WithMessage("Bitiş tarihi yayın tarihinden sonra olmalıdır.");
+        RuleFor(x => x.IsPublic).Equal(false).When(x => x.DepartmentId.HasValue).WithMessage("Tek bir departmana yönelik duyuru genel sitede gösterilemez.");
     }
 }
 

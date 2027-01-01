@@ -53,7 +53,7 @@ function AnnDrawer({ a, onClose }: { a: Announcement | null; onClose: () => void
   const [v, setV] = useState({ title: a?.title ?? '', summary: a?.summary ?? '', body: a?.body ?? '', kind: a?.kind ?? 'Announcement' as AnnouncementKind, isPublic: a?.isPublic ?? false, isPinned: a?.isPinned ?? false, publishAt: toInputDateTime(a?.publishAt), expiresAt: toInputDateTime(a?.expiresAt), departmentId: a?.department?.id?.toString() ?? '', notify: !a })
   const save = useSave('/announcements', 'announcements', onClose)
   return (
-    <Drawer open onClose={onClose} width="max-w-2xl" title={a ? 'İçeriği düzenle' : 'Yeni duyuru / haber'} footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate({ id: a?.id, body: { ...v, publishAt: iso(v.publishAt), expiresAt: iso(v.expiresAt), departmentId: v.departmentId ? Number(v.departmentId) : null } })}>{save.isPending && <Spinner />} Yayınla</button></>}>
+    <Drawer open onClose={onClose} width="max-w-2xl" title={a ? 'İçeriği düzenle' : 'Yeni duyuru / haber'} footer={<><button className="btn-secondary" onClick={onClose}>Vazgeç</button><button className="btn-primary" disabled={save.isPending} onClick={() => save.mutate({ id: a?.id, body: { ...v, isPublic: v.isPublic && !v.departmentId, publishAt: iso(v.publishAt), expiresAt: iso(v.expiresAt), departmentId: v.departmentId ? Number(v.departmentId) : null } })}>{save.isPending && <Spinner />} Yayınla</button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Tür"><select className="input" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as AnnouncementKind })}><option value="Announcement">Duyuru</option><option value="News">Haber</option></select></Field>
         <Field label="Hedef kitle"><select className="input" value={v.departmentId} onChange={(e) => setV({ ...v, departmentId: e.target.value })}><option value="">Tüm çalışanlar</option><DepartmentOptions departments={departments.data} /></select></Field>
@@ -63,7 +63,8 @@ function AnnDrawer({ a, onClose }: { a: Announcement | null; onClose: () => void
         <Field label="Yayın tarihi"><input type="datetime-local" className="input" value={v.publishAt} onChange={(e) => setV({ ...v, publishAt: e.target.value })} /></Field>
         <Field label="Bitiş tarihi"><input type="datetime-local" className="input" value={v.expiresAt} onChange={(e) => setV({ ...v, expiresAt: e.target.value })} /></Field>
         <div className="space-y-3 sm:col-span-2">
-          <Toggle checked={v.isPublic} onChange={(x) => setV({ ...v, isPublic: x })} label="Genel tanıtım sitesinde göster (kişisel bilgi içermemeli)" />
+          {v.departmentId ? <p className="text-sm muted">Tek bir departmana yönelik duyuru genel tanıtım sitesinde gösterilmez.</p>
+            : <Toggle checked={v.isPublic} onChange={(x) => setV({ ...v, isPublic: x })} label="Genel tanıtım sitesinde göster (kişisel bilgi içermemeli)" />}
           <Toggle checked={v.isPinned} onChange={(x) => setV({ ...v, isPinned: x })} label="Sabitle" />
           {!a && <Toggle checked={v.notify} onChange={(x) => setV({ ...v, notify: x })} label="Hedef kitleye bildirim gönder" />}
         </div>

@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, KeyRound, X } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -20,15 +22,21 @@ const passwordSchema = z.object({
   .refine((v) => v.newPassword !== v.currentPassword, { message: 'Yeni parola mevcut paroladan farklı olmalıdır.', path: ['newPassword'] })
 type Values = z.infer<typeof passwordSchema>
 
-export function PasswordForm({ onDone }: { onDone?: () => void }) {
+/** `offerPasskeyRemoval`: kişinin kayıtlı passkey'i varsa parola değişirken onları da silmeyi sorar (profil sayfası). */
+export function PasswordForm({ onDone, offerPasskeyRemoval = false }: { onDone?: () => void; offerPasskeyRemoval?: boolean }) {
+  const qc = useQueryClient()
+  const passkeys = useQuery({ queryKey: ['passkeys'], queryFn: () => api.get<unknown[]>('/passkeys'), enabled: offerPasskeyRemoval })
+  const count = (offerPasskeyRemoval && passkeys.data?.length) || 0
+  const [removePasskeys, setRemovePasskeys] = useState(false)
   const setSession = useAuth((s) => s.setSession)
   const { register, control, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(passwordSchema), mode: 'onTouched' })
   const pw = useWatch({ control, name: 'newPassword' }) ?? ''
   const rules = [['En az 10 karakter', pw.length >= 10], ['Büyük harf', /[A-ZÇĞİÖŞÜ]/.test(pw)], ['Küçük harf', /[a-zçğıöşü]/.test(pw)], ['Rakam', /\d/.test(pw)]] as const
   const submit = async (v: Values) => {
     try {
-      const r = await api.post<AuthResponse>('/auth/change-password', { currentPassword: v.currentPassword, newPassword: v.newPassword })
+      const r = await api.post<AuthResponse>('/auth/change-password', { currentPassword: v.currentPassword, newPassword: v.newPassword, removePasskeys: removePasskeys && count > 0 })
       setSession(r)
+      if (offerPasskeyRemoval) { setRemovePasskeys(false); qc.invalidateQueries({ queryKey: ['passkeys'] }) }
       toast.success('Parolanız güncellendi.')
       onDone?.()
     } catch (e) {
@@ -52,6 +60,12 @@ export function PasswordForm({ onDone }: { onDone?: () => void }) {
       <Field label="Yeni parola (tekrar)" error={errors.confirm?.message}>
         <input type="password" autoComplete="new-password" className={cn('input', errors.confirm && 'input-error')} {...register('confirm')} />
       </Field>
+      {count > 0 && (
+        <label className="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--primary)]" checked={removePasskeys} onChange={(e) => setRemovePasskeys(e.target.checked)} />
+          <span>Kayıtlı {count} passkey'i de sil<span className="block text-xs muted">Hesabınıza başkasının eriştiğinden şüpheleniyorsanız işaretleyin. İşaretlemezseniz passkey'ler yeni paroladan sonra da giriş yapar.</span></span>
+        </label>
+      )}
       <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting ? <Spinner /> : <KeyRound className="h-4 w-4" />} Parolayı kaydet</button>
     </form>
   )

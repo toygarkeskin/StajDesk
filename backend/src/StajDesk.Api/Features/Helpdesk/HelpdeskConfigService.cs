@@ -32,7 +32,7 @@ public class HelpdeskConfigService(AppDbContext db, ICacheService cache)
     public async Task DeleteCategoryAsync(int id, CancellationToken ct)
     {
         if (await db.Tickets.AnyAsync(t => t.CategoryId == id, ct)) throw AppException.Conflict("Bu kategoride talepler bulunduğu için silinemez; pasif hâle getirebilirsiniz.");
-        await db.TicketCategories.Where(c => c.Id == id).ExecuteDeleteAsync(ct);
+        await db.DeleteTrackedAsync(db.TicketCategories.Where(c => c.Id == id), ct);
         await cache.RemoveAsync(CacheKeys.Categories);
     }
 
@@ -54,7 +54,7 @@ public class HelpdeskConfigService(AppDbContext db, ICacheService cache)
         return (await RulesAsync(ct)).First(x => x.Id == r.Id);
     }
 
-    public Task DeleteRuleAsync(int id, CancellationToken ct) => db.RoutingRules.Where(r => r.Id == id).ExecuteDeleteAsync(ct);
+    public Task DeleteRuleAsync(int id, CancellationToken ct) => db.DeleteTrackedAsync(db.RoutingRules.Where(r => r.Id == id), ct);
 
     public async Task<RoutingRuleDto?> TestAsync(TestRoutingRequest req, CancellationToken ct)
     {

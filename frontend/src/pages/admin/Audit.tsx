@@ -11,7 +11,7 @@ const actionTone: Record<string, 'green' | 'blue' | 'red' | 'violet' | 'amber' |
   Create: 'green', Update: 'blue', Delete: 'red', Login: 'violet', PasswordChanged: 'amber', PasswordReset: 'amber',
   PasskeyAdded: 'green', PasskeyRemoved: 'red', E2eeDeviceAdded: 'green', E2eeDeviceRevoked: 'red',
   TotpEnabled: 'green', TotpDisabled: 'red', TotpRecoveryUsed: 'amber', TotpRecoveryRenewed: 'blue',
-  DepartmentMoved: 'blue', AccessRevoked: 'red', AccountHandover: 'amber', RetentionCleanup: 'gray',
+  DepartmentMoved: 'blue', AccessRevoked: 'red', AccountHandover: 'amber', RetentionCleanup: 'gray', LeaveEntitlementRaised: 'blue',
 }
 
 export default function Audit() {
