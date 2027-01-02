@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Fido2NetLib;
 using Fido2NetLib.Objects;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using StajDesk.Api.Common;
@@ -15,18 +16,29 @@ namespace StajDesk.Tests;
 /// </summary>
 public class PasskeyTests
 {
+    private const string Password = "Dogru-Parola-1";
     private readonly TestWorld w = new();
+    private readonly PasswordHasher<User> hasher = new();
+    private readonly LoginRateLimiter limiter;
+
+    public PasskeyTests()
+    {
+        var memory = new MemoryLoginCounterStore(w.Clock);
+        limiter = new LoginRateLimiter(memory, memory, NullLogger<LoginRateLimiter>.Instance);
+        w.Employee.PasswordHash = hasher.HashPassword(w.Employee, Password);
+        w.Db.SaveChanges();
+    }
 
     private PasskeyService Service(TimeProvider? clock = null) => new(w.Db,
         new Fido2(new Fido2Configuration { RPID = "localhost", RPName = "StajDesk", Origins = new HashSet<string> { "http://localhost:3100" } }),
-        clock ?? w.Clock, NullLogger<PasskeyService>.Instance);
+        hasher, limiter, clock ?? w.Clock, NullLogger<PasskeyService>.Instance);
 
     private static JsonElement Json(object o) => JsonSerializer.SerializeToElement(o, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
     [Fact]
     public async Task Kayit_secenekleri_kullanici_dogrulamasini_ve_kesfedilebilir_kimligi_zorunlu_kilar()
     {
-        var begin = await Service().BeginRegisterAsync(w.Employee.Id, default);
+        var begin = await Service().BeginRegisterAsync(w.Employee.Id, Password, "1.1.1.1", default);
         var o = (CredentialCreateOptions)begin.Options;
         Assert.Equal("localhost", o.Rp.Id);
         Assert.Equal(UserVerificationRequirement.Required, o.AuthenticatorSelection!.UserVerification);
@@ -36,6 +48,21 @@ public class PasskeyTests
         var stored = await w.Db.PasskeyChallenges.SingleAsync();
         Assert.Equal(PasskeyPurpose.Register, stored.Purpose);
         Assert.Equal(w.Employee.Id, stored.UserId);
+    }
+
+    [Fact]
+    public async Task Kayit_mevcut_parolayi_ister_ve_denemeler_sinirlidir()
+    {
+        var s = Service();
+        for (var i = 0; i < 5; i++)
+        {
+            var wrong = await Assert.ThrowsAsync<ValidationAppException>(() => s.BeginRegisterAsync(w.Employee.Id, "Yanlis-Parola-9", "1.1.1.1", default));
+            Assert.True(wrong.Errors.ContainsKey("currentPassword"));
+        }
+        // Kilitlendikten sonra doğru parola da beklemeye takılır
+        var locked = await Assert.ThrowsAsync<AppException>(() => s.BeginRegisterAsync(w.Employee.Id, Password, "1.1.1.1", default));
+        Assert.Equal("TOO_MANY_ATTEMPTS", locked.Code);
+        Assert.Empty(await w.Db.PasskeyChallenges.ToListAsync());
     }
 
     [Fact]
@@ -78,7 +105,7 @@ public class PasskeyTests
     public async Task Kayit_meydan_okumasi_baska_kullanici_veya_baska_amacla_kullanilamaz()
     {
         var s = Service();
-        var begin = await s.BeginRegisterAsync(w.Employee.Id, default);
+        var begin = await s.BeginRegisterAsync(w.Employee.Id, Password, "1.1.1.1", default);
         var fake = new AuthenticatorAttestationRawResponse { Id = "AQ", RawId = [1], Type = PublicKeyCredentialType.PublicKey,
             Response = new AuthenticatorAttestationRawResponse.AttestationResponse { AttestationObject = [0], ClientDataJson = [0] } };
         // Başka kullanıcı
@@ -101,6 +128,6 @@ public class PasskeyTests
 
         for (var i = 0; i < 10; i++) w.Db.PasskeyCredentials.Add(new PasskeyCredential { UserId = w.Employee.Id, CredentialId = [(byte)(i + 10)], PublicKey = [1], Name = "k", CreatedAt = TestWorld.Now });
         await w.Db.SaveChangesAsync();
-        await Assert.ThrowsAsync<AppException>(() => s.BeginRegisterAsync(w.Employee.Id, default));
+        await Assert.ThrowsAsync<AppException>(() => s.BeginRegisterAsync(w.Employee.Id, Password, "1.1.1.1", default));
     }
 }

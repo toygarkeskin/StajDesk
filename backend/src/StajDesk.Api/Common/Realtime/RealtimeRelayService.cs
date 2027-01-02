@@ -10,7 +10,7 @@ namespace StajDesk.Api.Common;
 /// SignalR bağlantılarına iletir. Böylece API birden çok örnekle çalışsa da her örnek kendi bağlantılarına iletir.
 /// Redis kapalıysa istemciler periyodik sorguya geri düşer; bildirim kaybolmaz (kalıcı kayıt PostgreSQL'dedir).
 /// </summary>
-public sealed class RealtimeRelayService(IConnectionMultiplexer redis, IHubContext<NotificationHub> hub, ILogger<RealtimeRelayService> logger) : BackgroundService
+public sealed class RealtimeRelayService(IConnectionMultiplexer redis, IHubContext<NotificationHub> hub, RealtimeConnections connections, ILogger<RealtimeRelayService> logger) : BackgroundService
 {
     public const string Channel = "stajdesk:realtime";
 
@@ -21,7 +21,9 @@ public sealed class RealtimeRelayService(IConnectionMultiplexer redis, IHubConte
             try
             {
                 var queue = await redis.GetSubscriber().SubscribeAsync(RedisChannel.Literal(Channel));
-                queue.OnMessage(ForwardAsync);
+                var revoked = await redis.GetSubscriber().SubscribeAsync(RedisChannel.Literal(RedisSessionRevocation.Channel));
+                queue.OnMessage(ForwardAsync); // ikisine de abone olunduktan sonra: yeniden denemede bildirim iki kez iletilmesin
+                revoked.OnMessage(m => CloseRevoked((string?)m.Message));
                 logger.LogInformation("Gerçek zamanlı bildirim kanalı dinleniyor");
                 return;
             }
@@ -31,6 +33,14 @@ public sealed class RealtimeRelayService(IConnectionMultiplexer redis, IHubConte
                 await Task.Delay(TimeSpan.FromSeconds(Math.Min(30, attempt * 3)), stoppingToken);
             }
         }
+    }
+
+    /// <summary>Oturumu iptal edilen kişinin açık bağlantılarını kapatır ("kullanıcı:an" iletisi).</summary>
+    private void CloseRevoked(string? message)
+    {
+        if (message?.Split(':') is not [var user, var at] || !Guid.TryParse(user, out var userId) || !long.TryParse(at, out var until)) return;
+        var closed = connections.Close(userId, until);
+        if (closed > 0) logger.LogInformation("Oturumu iptal edilen kullanıcının {Count} canlı bağlantısı kapatıldı {UserId}", closed, userId);
     }
 
     private async Task ForwardAsync(ChannelMessage message)

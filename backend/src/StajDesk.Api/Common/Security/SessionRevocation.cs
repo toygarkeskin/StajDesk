@@ -20,12 +20,20 @@ public interface ISessionRevocation
 /// <summary>Redis uygulaması. İşaret, bir erişim belirtecinin en uzun ömründen biraz uzun yaşar; sonra kendiliğinden silinir. Redis erişilemezse istek engellenmez (uyarı günlüğe yazılır): refresh token iptali yine geçerlidir.</summary>
 public sealed class RedisSessionRevocation(IConnectionMultiplexer redis, IOptions<JwtOptions> jwt, ILogger<RedisSessionRevocation> logger) : ISessionRevocation
 {
+    /// <summary>İptal, açık anlık bildirim bağlantılarını da kapatsın diye bu kanaldan bütün API kopyalarına duyurulur.</summary>
+    public const string Channel = "stajdesk:session-revoked";
+
     private static string Key(Guid id) => $"stajdesk:session:revoked:{id:N}";
     private TimeSpan Ttl => TimeSpan.FromMinutes(jwt.Value.AccessTokenMinutes + 2);
 
     public async Task RevokeAsync(Guid userId, DateTime at)
     {
-        try { await redis.GetDatabase().StringSetAsync(Key(userId), new DateTimeOffset(at, TimeSpan.Zero).ToUnixTimeSeconds(), Ttl); }
+        var until = new DateTimeOffset(at, TimeSpan.Zero).ToUnixTimeSeconds();
+        try
+        {
+            await redis.GetDatabase().StringSetAsync(Key(userId), until, Ttl);
+            await redis.GetSubscriber().PublishAsync(RedisChannel.Literal(Channel), $"{userId:N}:{until}");
+        }
         catch (Exception e) { logger.LogWarning(e, "Oturum iptal işareti yazılamadı {UserId}", userId); }
     }
 

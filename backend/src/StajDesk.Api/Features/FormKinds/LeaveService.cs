@@ -46,6 +46,40 @@ public class LeaveService(AppDbContext db, TimeProvider clock, ILogger<LeaveServ
         return missing.Count;
     }
 
+    public const string EntitlementRaised = "LeaveEntitlementRaised";
+
+    /// <summary>
+    /// Yıl içinde kıdem kademesi (1, 5, 15 yıl) dolan çalışanların bu yılki hakkını yeni kademeye çıkarır. Yalnızca eski kademenin hakkı olduğu gibi
+    /// duruyorsa değişir: İK'nın girdiği farklı değer korunur. Bakiye başına bir kez yapılır (denetim kaydıyla işaretlenir); İK sonradan
+    /// eski değere dönerse üzerine yazılmaz. Yükseltilen bakiye sayısını döner.
+    /// </summary>
+    public async Task<int> RaiseEntitlementsAsync(CancellationToken ct)
+    {
+        var (year, today) = (CurrentYear, BusinessTime.DateOf(Now));
+        var rows = await db.LeaveBalances.Include(b => b.User).Where(b => b.Year == year && b.User.IsActive && b.User.HireDate != null).ToListAsync(ct);
+        var due = rows.Select(b => (Balance: b, Change: LeaveRules.EntitlementChange(b.User.HireDate!.Value, today)))
+            .Where(x => x.Change is { } c && x.Balance.Entitled == c.From).ToList();
+        if (due.Count == 0) return 0;
+        var ids = due.Select(x => x.Balance.Id.ToString()).ToList();
+        var done = (await db.AuditLogs.Where(l => l.EntityType == nameof(LeaveBalance) && l.Action == EntitlementRaised && ids.Contains(l.EntityId!))
+            .Select(l => l.EntityId).ToListAsync(ct)).ToHashSet();
+        var raised = 0;
+        foreach (var (b, change) in due.Where(x => !done.Contains(x.Balance.Id.ToString())))
+        {
+            b.Entitled = change!.Value.To;
+            db.AuditLogs.Add(new AuditLog
+            {
+                Action = EntitlementRaised, EntityType = nameof(LeaveBalance), EntityId = b.Id.ToString(), CreatedAt = Now,
+                Changes = JsonSerializer.Serialize(new { userId = b.UserId, year, from = change.Value.From, to = change.Value.To }), // sütun jsonb
+            });
+            raised++;
+        }
+        if (raised == 0) return 0;
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Kıdemi dolan {Count} çalışanın izin hakkı yükseltildi", raised);
+        return raised;
+    }
+
     private async Task<LeaveBalanceDto> MyLeaveForYearAsync(Guid userId, int year, CancellationToken ct) =>
         (await BalancesAsync([userId], null, year, ct)).FirstOrDefault() ?? new LeaveBalanceDto(userId, "", null, year, 0, 0, 0, 0, 0);
 

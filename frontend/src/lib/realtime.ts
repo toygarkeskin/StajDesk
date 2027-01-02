@@ -69,7 +69,12 @@ export function useRealtime(onNotify?: (n: RealtimeNotification) => void) {
       qc.invalidateQueries({ queryKey: ['notif-count'] })
       qc.invalidateQueries({ queryKey: ['msg-count'] })
     })
-    conn.onclose(() => setConnected(false))
+    conn.onclose(() => {
+      setConnected(false)
+      // Sunucu bağlantıyı kapattı (ör. oturum iptali) ya da yeniden denemeler bitti: oturum sürüyorsa yeni belirteçle yeniden bağlanılır.
+      // Oturum gerçekten kapandıysa kullanıcı düşer ve `stopped` olur.
+      if (!stopped) setTimeout(() => !stopped && start(1), 5000)
+    })
 
     const start = async (attempt = 0) => {
       try {

@@ -11,7 +11,8 @@ public class PasskeyController(PasskeyService passkeys) : ApiController
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await passkeys.ListAsync(Me.Id, ct));
 
     [HttpPost("register/options")]
-    public async Task<IActionResult> RegisterOptions(CancellationToken ct) => Ok(await passkeys.BeginRegisterAsync(Me.Id, ct));
+    public async Task<IActionResult> RegisterOptions(PasskeyRegisterBegin req, CancellationToken ct) =>
+        Ok(await passkeys.BeginRegisterAsync(Me.Id, req.CurrentPassword, HttpContext.Connection.RemoteIpAddress?.ToString(), ct));
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(PasskeyRegisterFinish req, CancellationToken ct) =>

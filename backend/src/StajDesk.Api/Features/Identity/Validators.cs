@@ -19,6 +19,11 @@ public class TotpPasswordRequestValidator : AbstractValidator<TotpPasswordReques
     public TotpPasswordRequestValidator() => RuleFor(x => x.CurrentPassword).NotEmpty().WithMessage("Mevcut parolanızı giriniz.");
 }
 
+public class PasskeyRegisterBeginValidator : AbstractValidator<PasskeyRegisterBegin>
+{
+    public PasskeyRegisterBeginValidator() => RuleFor(x => x.CurrentPassword).NotEmpty().WithMessage("Mevcut parolanızı giriniz.");
+}
+
 public class TotpConfirmRequestValidator : AbstractValidator<TotpConfirmRequest>
 {
     public TotpConfirmRequestValidator() => RuleFor(x => x.Code).NotEmpty().WithMessage("Uygulamadaki kodu giriniz.")

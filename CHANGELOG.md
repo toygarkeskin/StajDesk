@@ -5,8 +5,20 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- Yıl içinde kıdemi 1, 5 ya da 15 yılı dolan çalışanın yıllık izin hakkı kendiliğinden yükseliyor. Önceden bir sonraki yılı bekliyordu. İK'nın elle girdiği farklı değere dokunulmaz.
+- Formun sahibi departmanın müdürü, görebildiği başvurunun ekini de açabiliyor.
+- Kapalı bir hesap departman müdürü olarak seçilemiyor; müdürü ya da yöneticisi kapalı olan başvurular o kişide takılmıyor.
+- Tek bir departmana yönelik duyuru genel tanıtım sitesinde gösterilemiyor.
+
 ### Güvenlik
 
+- Passkey eklemek mevcut parolayı istiyor. Parola değiştirilirken kayıtlı passkey'ler de istenirse silinebiliyor.
+- Duyuru, banner, etkinlik, ilan, doküman, nöbet, grup, makale, talep kategorisi ve yönlendirme kuralı silinince denetim kaydı oluşuyor.
+- Destek talebinin açıklaması denetim kaydına yazılmıyor. Eski kayıtlar olduğu gibi kalır.
+- Departmanı olmayan çalışan, departmansız diğer kişilerin vardiya değişikliklerini görmüyor.
+- Oturumu iptal edilen ya da hesabı kapatılan kişinin açık sayfasındaki anlık bildirim bağlantısı hemen kesiliyor.
 - Müdür, departman yöneticisi ve direktör hesaplarının e-posta adresini yalnızca Super Admin ya da Admin değiştirebiliyor. IT bu hesaplarda parola sıfırlamaya ve diğer bilgileri düzenlemeye devam ediyor.
 
 ## [1.6.0] - 2027-01-01

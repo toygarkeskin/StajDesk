@@ -38,6 +38,8 @@ public class FilesController(FileStorage storage, AppDbContext db, ITicketServic
         var subs = await db.SubmissionFiles.Where(s => s.FileId == file.Id).Select(s => s.Submission).ToListAsync(ct);
         if (subs.Any(s => s.SubmitterId == me.Id || s.AssigneeId == me.Id || s.PendingApproverIds.Contains(me.Id)) || (subs.Count > 0 && me.Has(Permissions.SubmissionsViewAll))) return true;
         if (subs.Count > 0 && await db.SubmissionActions.AnyAsync(a => subs.Select(s => s.Id).Contains(a.SubmissionId) && a.ActorId == me.Id, ct)) return true;
+        // Başvuruyu gören form sahibi departmanın müdürü ekini de açabilir (bkz. WorkflowService.CanViewAsync)
+        if (subs.Count > 0 && await db.SubmissionFiles.AnyAsync(s => s.FileId == file.Id && s.Submission.FormDefinition.OwnerDepartment!.ManagerId == me.Id, ct)) return true;
         var doc = await db.Documents.AsNoTracking().FirstOrDefaultAsync(d => d.FileId == file.Id, ct);
         return doc is not null && (doc.DepartmentId is null || doc.DepartmentId == me.DepartmentId || me.Has(Permissions.DocumentsManage));
     }

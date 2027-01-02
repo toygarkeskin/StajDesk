@@ -70,6 +70,6 @@ public class KnowledgeService(AppDbContext db)
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        if (await db.KnowledgeArticles.Where(a => a.Id == id).ExecuteDeleteAsync(ct) == 0) throw AppException.NotFound("Makale");
+        if (await db.DeleteTrackedAsync(db.KnowledgeArticles.Where(a => a.Id == id), ct) == 0) throw AppException.NotFound("Makale");
     }
 }

@@ -56,8 +56,9 @@ export function passkeyErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Passkey işlemi başarısız oldu.'
 }
 
-export async function registerPasskey(name: string) {
-  const { challengeId, options } = await api.post<Begin<CreationJson>>('/passkeys/register/options')
+/** Yeni passkey eklemek mevcut parolayı ister; yanlışsa sunucu `currentPassword` alan hatası döner. */
+export async function registerPasskey(name: string, currentPassword: string) {
+  const { challengeId, options } = await api.post<Begin<CreationJson>>('/passkeys/register/options', { currentPassword })
   const cred = (await navigator.credentials.create({
     publicKey: {
       ...options,

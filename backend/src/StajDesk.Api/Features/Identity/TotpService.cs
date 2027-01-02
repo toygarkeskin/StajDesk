@@ -186,19 +186,8 @@ public class TotpService(AppDbContext db, IPasswordHasher<User> hasher, LoginRat
     }
 
     /// <summary>Açık kalmış bir oturumdan ikinci adım değiştirilemesin. Sayaç parola değiştirmeyle ortaktır.</summary>
-    private async Task<User> RequirePasswordAsync(Guid userId, string password, string? ip, CancellationToken ct)
-    {
-        var user = await db.Users.FirstAsync(u => u.Id == userId, ct);
-        var key = AuthService.PasswordCheckKey(userId);
-        await EnsureNotLockedAsync(key, ip);
-        if (hasher.VerifyHashedPassword(user, user.PasswordHash, password) == PasswordVerificationResult.Failed)
-        {
-            await limiter.RegisterFailureAsync(key, ip);
-            throw new ValidationAppException(new() { ["currentPassword"] = ["Mevcut parolanız hatalıdır."] });
-        }
-        await limiter.ResetAsync(key, ip);
-        return user;
-    }
+    private Task<User> RequirePasswordAsync(Guid userId, string password, string? ip, CancellationToken ct) =>
+        PasswordCheck.RequireAsync(db, hasher, limiter, userId, password, ip, ct);
 
     private async Task<TotpRecoveryCodesDto> ReplaceRecoveryCodesAsync(Guid userId, CancellationToken ct)
     {

@@ -172,7 +172,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         s.Status = SubmissionStatus.Approved;
         s.CurrentStep = form.Steps.Count;
         s.PendingApproverIds = [];
-        s.AssigneeId = form.OwnerDepartment?.ManagerId ?? (form.OwnerDepartmentId is { } od ? await db.Departments.Where(d => d.Id == od).Select(d => d.ManagerId).FirstOrDefaultAsync(ct) : null);
+        s.AssigneeId = await ActiveAsync(form.OwnerDepartment?.ManagerId ?? (form.OwnerDepartmentId is { } od ? await db.Departments.Where(d => d.Id == od).Select(d => d.ManagerId).FirstOrDefaultAsync(ct) : null), ct);
 
         await kinds.For(form.Kind).OnApprovedAsync(s, WorkflowData.Parse(s.Data), ct);
         var recipients = new List<Guid> { s.SubmitterId };
@@ -180,17 +180,22 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
         events.Enqueue(new WorkflowEvent("approved", s.Id, s.Number, form.Name, s.SubmitterId, recipients));
     }
 
+    /// <summary>Hesabı açıksa kişinin kendisi, kapalıysa null: kapalı hesaba düşen iş orada takılır.</summary>
+    private async Task<Guid?> ActiveAsync(Guid? id, CancellationToken ct) =>
+        id is { } x && await db.Users.AnyAsync(u => u.Id == x && u.IsActive, ct) ? x : null;
+
     private async Task<List<Guid>> ResolveApproversAsync(WorkflowStep step, FormDefinition form, User submitter, Dictionary<string, JsonElement> data, CancellationToken ct)
     {
         async Task<List<Guid>> Admins() => await db.Users.Where(u => u.IsActive && u.Roles.Any(r => r.Role.Code == RoleCodes.Admin)).Select(u => u.Id).ToListAsync(ct);
-        Guid? deptManager = submitter.Department?.ManagerId;
+        var deptManager = submitter.Department?.ManagerId;
         switch (step.ApproverType)
         {
             case ApproverType.Manager:
-                var m = submitter.ManagerId ?? deptManager;
+                var m = await ActiveAsync(submitter.ManagerId, ct) ?? await ActiveAsync(deptManager, ct);
                 return m is { } mid ? [mid] : await Admins();
             case ApproverType.DepartmentManager:
-                return deptManager is { } dm && dm != submitter.Id ? [dm] : submitter.ManagerId is { } sm ? [sm] : await Admins();
+                if (await ActiveAsync(deptManager, ct) is { } dm && dm != submitter.Id) return [dm];
+                return await ActiveAsync(submitter.ManagerId, ct) is { } sm ? [sm] : await Admins();
             case ApproverType.Role:
                 var ids = await db.Users.Where(u => u.IsActive && u.Roles.Any(r => r.Role.Code == step.RoleCode)).Select(u => u.Id).ToListAsync(ct);
                 return ids.Count > 0 ? ids : await Admins();
@@ -205,7 +210,7 @@ public class WorkflowService(AppDbContext db, IEventBus events, FormKindRegistry
                 return [];
             case ApproverType.ResponsibleDepartment:
                 var owner = form.OwnerDepartmentId is { } od ? await db.Departments.Where(d => d.Id == od).Select(d => d.ManagerId).FirstOrDefaultAsync(ct) : null;
-                return owner is { } o ? [o] : await Admins();
+                return await ActiveAsync(owner, ct) is { } o ? [o] : await Admins();
             default:
                 return await Admins();
         }
